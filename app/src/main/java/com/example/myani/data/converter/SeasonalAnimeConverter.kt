@@ -57,7 +57,7 @@ fun SearchSeasonalQuery.Data.convert() : PagedMediaResponse<Media> {
                     repeat = it.mediaListEntry?.repeat ?: 0,
                     private = it.mediaListEntry?.private ?: false,
                     hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists ?: false,
-                    customLists = (it.mediaListEntry?.customLists ?: listOf<Any>()) as List<String>,
+                    customLists = it.mediaListEntry?.customLists ?: 0,
                     startedAt = com.example.myani.data.response.Date(
                         it.mediaListEntry?.startedAt?.year ?: 0,
                         it.mediaListEntry?.startedAt?.month ?: 0,
