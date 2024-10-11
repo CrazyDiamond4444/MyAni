@@ -245,7 +245,13 @@ private fun MediaDetailsLayout(
             backgroundColor = if (isAtTop) Color.Transparent else MaterialTheme.colorScheme.background,
             isAtTop = isAtTop
         )
-    }
+    },
+        floatingActionButton = {
+            FloatingMediaButton(
+                mediaListEntry = media.mediaListEntry,
+                viewModel = viewModel
+            )
+        }
     )
     {
         LazyColumn(
@@ -2132,19 +2138,19 @@ private fun StreamingLinksSection(links: List<ExternalLink>?) {
 fun FloatingMediaButton(mediaListEntry: MediaListEntry?, viewModel: AnimeDetailsViewModel) {
 
     val (icon, backgroundColor) = when (mediaListEntry?.status?.rawValue) {
-        "CURRENT" -> Icons.Filled.PlayArrow to Color.Green
-        "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color.Blue
-        "COMPLETED" -> Icons.Filled.Check to Color.Cyan
+        "CURRENT" -> Icons.Filled.PlayArrow to Color(0xFF1AAF00)
+        "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
+        "COMPLETED" -> Icons.Filled.Check to Color.Blue
         "DROPPED" -> Icons.Filled.Close to Color.Red
-        "PAUSED"-> painterResource(id = R.drawable.ic_stop) to Color.Yellow
+        "PAUSED"-> painterResource(id = R.drawable.ic_stop) to Color(0xFFB2C000)
         "REPEATING" -> Icons.Filled.Refresh to Color.Magenta
         else -> Icons.Filled.Add to Color.White
     }
 
     FloatingActionButton(
         onClick ={ /*TODO*/ },
-        modifier = Modifier.background(backgroundColor),
-        shape = CircleShape
+        containerColor = backgroundColor,
+        shape = CircleShape,
     ) {
         when (icon) {
             is ImageVector -> {
