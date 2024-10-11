@@ -292,7 +292,7 @@ fun CharacterInfo(characterDetails: Character?) {
         OverviewItem("Blood Type", characterDetails?.bloodType ?: "Unknown")
         OverviewItem(
             label = "Date of Birth",
-            value = if (characterDetails?.birthday?.day == 0) "Unknown" else "${characterDetails?.birthday?.day}/${characterDetails?.birthday?.month}/${characterDetails?.birthday?.year}"
+            value = if (characterDetails?.birthday?.day == 0) "Unknown" else "${characterDetails?.birthday?.day}/${if (characterDetails?.birthday?.month != 0) characterDetails?.birthday?.month else "Unknown"}/${if (characterDetails?.birthday?.year != 0) characterDetails?.birthday?.year else "Unknown"}"
         )
     }
 }
@@ -327,7 +327,7 @@ fun CharacterDescription(description: String?) {
         }
 
         Spacer(modifier = Modifier.height(8.dp))
-        description?.let { SpoilerText(text = if (!description.isNullOrEmpty() && description.isNotBlank()) it else "No Description Available") }
+        description?.let { SpoilerText(text = if (description.isNotEmpty() && description.isNotBlank()) it else "No Description Available") }
     }
 }
 

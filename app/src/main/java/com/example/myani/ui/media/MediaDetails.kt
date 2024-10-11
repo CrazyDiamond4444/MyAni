@@ -1238,10 +1238,10 @@ data class HeaderInfo(
 private fun EpisodeInfo(anime: MediaDetails) {
     val isAiring =
         anime.nextAiringEpisode?.episode != 0 && anime.nextAiringEpisode?.episode != null && anime.status == "RELEASING"
-    val episodeInfo = if (isAiring) {
-        "Episodes: ${(anime.nextAiringEpisode?.episode ?: 1) - 1}/${anime.episodes ?: "??"}"
+    val episodeInfo = if (isAiring && anime.type == "ANIME") {
+        "Episodes: ${(anime.nextAiringEpisode?.episode)?.minus(1) ?: "??"}/${anime.episodes ?: "??"}"
     } else {
-        "Episodes: ${anime.episodes ?: "??"}"
+        "Episodes: ${if (anime.type == "ANIME") anime.episodes else anime.chapters ?: "??"}"
     }
 
     val startDate = anime.startDate.let { "Start Date: ${it.day}/${it.month}/${it.year}" }
