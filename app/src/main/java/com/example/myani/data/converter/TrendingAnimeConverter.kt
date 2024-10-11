@@ -57,7 +57,7 @@ fun SearchAnimeTrendQuery.Data.convert() : PagedMediaResponse<Media> {
                     repeat = it.mediaListEntry?.repeat ?: 0,
                     private = it.mediaListEntry?.private ?: false,
                     hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists ?: false,
-                    customLists = (it.mediaListEntry?.customLists ?: listOf<Any>()) as List<String>,
+                    customLists = it.mediaListEntry?.customLists ?: listOf<Any>(),
                     startedAt = com.example.myani.data.response.Date(
                         year = it.mediaListEntry?.startedAt?.year ?: 0,
                         month = it.mediaListEntry?.startedAt?.month ?: 0,

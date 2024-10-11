@@ -125,7 +125,7 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                         repeat = it.node?.mediaListEntry?.repeat ?: 0,
                         private = it.node?.mediaListEntry?.private ?: false,
                         hiddenFromStatusLists = it.node?.mediaListEntry?.hiddenFromStatusLists ?: false,
-                        customLists = (it.node?.mediaListEntry?.customLists ?: listOf<String>()) as List<String>,
+                        customLists = it.node?.mediaListEntry?.customLists ?: 0,
                         startedAt = Date(
                             day = it.node?.mediaListEntry?.startedAt?.day ?: 0,
                             month = it.node?.mediaListEntry?.startedAt?.month ?: 0,

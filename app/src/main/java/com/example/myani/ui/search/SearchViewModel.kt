@@ -264,7 +264,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                     repeat = media.mediaListEntry?.repeat ?: 0,
                                     private = media.mediaListEntry?.private ?: false,
                                     hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists ?: false,
-                                    customLists = (media.mediaListEntry?.customLists ?: emptyList<String>()) as List<String>,
+                                    customLists = media.mediaListEntry?.customLists ?: 0,
                                     startedAt = com.example.myani.data.response.Date(
                                         day = media.mediaListEntry?.startedAt?.day ?: 0,
                                         month = media.mediaListEntry?.startedAt?.month ?: 0,
