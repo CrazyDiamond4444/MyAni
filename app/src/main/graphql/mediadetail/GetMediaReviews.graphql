@@ -1,0 +1,37 @@
+query MediaReviews($sort: [ReviewSort], $page: Int, $perPage: Int, $mediaId: Int!, $asHtml: Boolean) {
+  Media(id: $mediaId) {
+    reviews(sort: $sort, page: $page, perPage: $perPage) {
+      edges {
+        node {
+          body(asHtml: $asHtml)
+          createdAt
+          id
+          rating
+          ratingAmount
+          score
+          siteUrl
+          summary
+          updatedAt
+          user {
+            avatar {
+              large
+              medium
+            }
+            id
+            name
+          }
+          userId
+          userRating
+          mediaId
+        }
+      }
+      pageInfo {
+        currentPage
+        hasNextPage
+        lastPage
+        perPage
+        total
+      }
+    }
+  }
+}

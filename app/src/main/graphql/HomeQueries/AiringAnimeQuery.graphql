@@ -1,0 +1,71 @@
+query AiringAnimeQuery($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAtLesser: Int, $sort: [AiringSort]) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      total
+      currentPage
+      lastPage
+      hasNextPage
+      perPage
+    }
+    airingSchedules(airingAt_greater: $airingAtGreater, airingAt_lesser: $airingAtLesser, sort: $sort) {
+      media {
+        bannerImage
+        genres
+        episodes
+        averageScore
+        meanScore
+        coverImage {
+          color
+          large
+          medium
+          extraLarge
+        }
+        title {
+          english
+          native
+          romaji
+          userPreferred
+        }
+        id
+        isAdult
+        nextAiringEpisode {
+           airingAt
+           episode
+           timeUntilAiring
+        }
+        isFavourite
+        mediaListEntry {
+          id
+          userId
+          mediaId
+          status
+          score
+          progress
+          progressVolumes
+          repeat
+          private
+          hiddenFromStatusLists
+          customLists
+          startedAt {
+            day
+            month
+            year
+          }
+          completedAt {
+            day
+            month
+            year
+          }
+          updatedAt
+          createdAt
+        }
+        isFavouriteBlocked
+        status
+      }
+
+      episode
+      timeUntilAiring
+      airingAt
+    }
+  }
+}

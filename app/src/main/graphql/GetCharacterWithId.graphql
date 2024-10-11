@@ -1,0 +1,50 @@
+query GetCharacterWithIdQuery(
+  $characterId: Int!,
+) {
+  Character(id: $characterId) {
+    age
+    id
+    bloodType
+    description
+    gender
+    isFavourite
+    isFavouriteBlocked
+    siteUrl
+    favourites
+    modNotes
+    name {
+      full
+      native
+      userPreferred
+    }
+    image {
+      medium
+      large
+    }
+    media {
+      nodes {
+        id
+        format
+        title {
+          romaji
+          english
+          native
+          userPreferred
+        }
+        coverImage {
+          extraLarge
+          large
+          medium
+          color
+        }
+        averageScore
+        meanScore
+      }
+    }
+    dateOfBirth {
+      day
+      month
+      year
+    }
+  }
+}

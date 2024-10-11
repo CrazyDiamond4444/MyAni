@@ -1,0 +1,222 @@
+query GetAnimeDetailsQuery($id: Int!, $page: Int, $perPage: Int, $version: Int, $sort: [RecommendationSort] = RATING_DESC) {
+  Media(id: $id) {
+    id
+    title {
+      romaji
+      english
+      native
+      userPreferred
+    }
+    coverImage {
+      extraLarge
+      large
+      medium
+      color
+    }
+    averageScore
+    isAdult
+    bannerImage
+    description
+    startDate {
+      day
+      month
+      year
+    }
+    episodes
+    duration
+    status
+    seasonYear
+    season
+    genres
+    type
+    format
+    favourites
+    popularity
+    rankings {
+      allTime
+      context
+      rank
+    }
+
+    studios {
+      nodes {
+        name
+        isAnimationStudio
+      }
+    }
+    tags {
+       name
+       rank
+    }
+
+    characters(sort: [RELEVANCE, ROLE, FAVOURITES_DESC]) {
+      edges {
+        node {
+          name {
+            full
+            native
+            userPreferred
+          }
+          age
+          description
+          gender
+          favourites
+          isFavourite
+          id
+          image {
+            large
+            medium
+          }
+        }
+        id
+        role
+        voiceActors {
+          id
+          isFavourite
+          image {
+            large
+            medium
+          }
+          favourites
+          languageV2
+          name {
+            userPreferred
+          }
+        }
+      }
+    }
+    nextAiringEpisode {
+       airingAt
+       episode
+       timeUntilAiring
+    }
+    source
+    externalLinks {
+      color
+      icon
+      site
+      siteId
+      url
+      type
+      language
+    }
+    isFavourite
+    mediaListEntry {
+      id
+      userId
+      mediaId
+      status
+      score
+      progress
+      progressVolumes
+      repeat
+      private
+      hiddenFromStatusLists
+      customLists
+      startedAt {
+        day
+        month
+        year
+      }
+      completedAt {
+        day
+        month
+        year
+      }
+      updatedAt
+      createdAt
+    }
+    isFavouriteBlocked
+    siteUrl
+    updatedAt
+    staff(sort: [RELEVANCE, ROLE]) {
+      edges {
+        id
+        role
+        node {
+          id
+          image {
+            large
+            medium
+          }
+          isFavourite
+          favourites
+          languageV2
+          name {
+            userPreferred
+          }
+        }
+      }
+    }
+    relations {
+      edges {
+        relationType(version: $version)
+        node {
+          id
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          meanScore
+          format
+        }
+      }
+    }
+    recommendations(page: $page, perPage: $perPage, sort: $sort) {
+      edges {
+        node {
+          id
+          mediaRecommendation {
+            id
+            title {
+              romaji
+              english
+              native
+              userPreferred
+            }
+            coverImage {
+              extraLarge
+              large
+              medium
+              color
+            }
+            averageScore
+            meanScore
+            format
+          }
+          rating
+        }
+      }
+    }
+    chapters
+    volumes
+    trailer {
+      id
+      site
+      thumbnail
+    }
+    synonyms
+    countryOfOrigin
+    endDate {
+      day
+      month
+      year
+    }
+    meanScore
+    streamingEpisodes {
+      site
+      thumbnail
+      title
+      url
+    }
+  }
+}

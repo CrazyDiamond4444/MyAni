@@ -1,0 +1,208 @@
+package com.example.myani.data.user.datastore
+
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.stringPreferencesKey
+import com.example.ViewerInformationQuery
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) {
+
+    private val USER_ID = stringPreferencesKey("user_id")
+    private val USER_NAME = stringPreferencesKey("user_name")
+    private val USER_AVATAR = stringPreferencesKey("user_avatar")
+    private val USER_BANNER_IMAGE = stringPreferencesKey("user_banner_image")
+    private val USER_SCORE_FORMAT = stringPreferencesKey("user_score_format")
+    private val USER_DISPLAY_ADULT_CONTENT = stringPreferencesKey("user_display_adult_content")
+    private val USER_TITLE_LANGUAGE = stringPreferencesKey("user_title_language")
+    private val USER_PROFILE_COLOR = stringPreferencesKey("user_profile_color")
+    private val USER_UPDATED_AT = stringPreferencesKey("user_updated_at")
+    private val ANIME_EPISODES_WATCHED = stringPreferencesKey("anime_episodes_watched")
+    private val MANGA_CHAPTERS_READ = stringPreferencesKey("manga_episodes_read")
+
+
+    //These variables are to use in media detail genre backgrounds. Thought it would be more aesthetic.
+    private val GENRE_ACTION = stringPreferencesKey("genre_action")
+    private val GENRE_ADVENTURE = stringPreferencesKey("genre_adventure")
+    private val GENRE_COMEDY = stringPreferencesKey("genre_comedy")
+    private val GENRE_DRAMA = stringPreferencesKey("genre_drama")
+    private val GENRE_ECCHI = stringPreferencesKey("genre_ecchi")
+    private val GENRE_FANTASY = stringPreferencesKey("genre_fantasy")
+    private val GENRE_HENTAI = stringPreferencesKey("genre_hentai")
+    private val GENRE_HORROR = stringPreferencesKey("genre_horror")
+    private val GENRE_MAHOU_SHOUJO = stringPreferencesKey("genre_magic")
+    private val GENRE_MECHA = stringPreferencesKey("genre_mecha")
+    private val GENRE_MUSIC = stringPreferencesKey("genre_music")
+    private val GENRE_MYSTERY = stringPreferencesKey("genre_mystery")
+    private val GENRE_PSYCHOLOGICAL = stringPreferencesKey("genre_psychological")
+    private val GENRE_ROMANCE = stringPreferencesKey("genre_romance")
+    private val GENRE_SCI_FI = stringPreferencesKey("genre_sci_fi")
+    private val GENRE_SLICE_OF_LIFE = stringPreferencesKey("genre_slice_of_life")
+    private val GENRE_SPORTS = stringPreferencesKey("genre_sports")
+    private val GENRE_SUPERNATURAL = stringPreferencesKey("genre_supernatural")
+    private val GENRE_THRILLER = stringPreferencesKey("genre_thriller")
+
+
+    private val lastExecutionKey = stringPreferencesKey("last_execution")
+
+    suspend fun saveLastExecution(date: String) {
+        dataStore.edit { preferences ->
+            preferences[lastExecutionKey] = date
+        }
+    }
+
+    fun getLastExecution(): Flow<String?> {
+        return dataStore.data.map { preferences ->
+            preferences[lastExecutionKey]
+        }
+    }
+
+
+
+    val userName: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_NAME] }
+    val userAvatar: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_AVATAR] }
+    val userBannerImage: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_BANNER_IMAGE] }
+    val userScoreFormat: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_SCORE_FORMAT] }
+    val userDisplayAdultContent: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_DISPLAY_ADULT_CONTENT] }
+    val userTitleLanguage: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_TITLE_LANGUAGE] }
+    val userProfileColor: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_PROFILE_COLOR] }
+    val userUpdatedAt: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[USER_UPDATED_AT] }
+    val animeEpisodesWatched: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[ANIME_EPISODES_WATCHED] }
+    val mangaChaptersRead: Flow<String?> = dataStore.data
+        .map { preferences -> preferences[MANGA_CHAPTERS_READ] }
+
+    suspend fun saveViewer(viewer: ViewerInformationQuery.Data?) {
+        dataStore.edit { preferences ->
+            if (viewer != null) {
+                preferences[USER_UPDATED_AT] = viewer.Viewer?.updatedAt.toString()
+                preferences[USER_PROFILE_COLOR] = viewer.Viewer?.options?.profileColor.toString()
+                preferences[USER_TITLE_LANGUAGE] = viewer.Viewer?.options?.titleLanguage.toString()
+                preferences[USER_DISPLAY_ADULT_CONTENT] = viewer.Viewer?.options?.displayAdultContent.toString()
+                preferences[USER_SCORE_FORMAT] = viewer.Viewer?.mediaListOptions?.scoreFormat.toString()
+                preferences[USER_BANNER_IMAGE] = viewer.Viewer?.bannerImage.toString()
+                preferences[USER_AVATAR] = viewer.Viewer?.avatar?.large.toString()
+                preferences[USER_NAME] = viewer.Viewer?.name.toString()
+                preferences[USER_ID] = viewer.Viewer?.id.toString()
+                preferences[ANIME_EPISODES_WATCHED] = viewer.Viewer?.statistics?.anime?.episodesWatched.toString()
+                preferences[MANGA_CHAPTERS_READ] = viewer.Viewer?.statistics?.manga?.chaptersRead.toString()
+            }
+        }
+    }
+
+    suspend fun saveGenre(genres: Genre) {
+        dataStore.edit { preferences ->
+            preferences[GENRE_ACTION] = genres.action.toString()
+            preferences[GENRE_ADVENTURE] = genres.adventure.toString()
+            preferences[GENRE_COMEDY] = genres.comedy.toString()
+            preferences[GENRE_DRAMA] = genres.drama.toString()
+            preferences[GENRE_ECCHI] = genres.ecchi.toString()
+            preferences[GENRE_FANTASY] = genres.fantasy.toString()
+            preferences[GENRE_HENTAI] = genres.hentai.toString()
+            preferences[GENRE_HORROR] = genres.horror.toString()
+            preferences[GENRE_MAHOU_SHOUJO] = genres.mahouShoujo.toString()
+            preferences[GENRE_MECHA] = genres.mecha.toString()
+            preferences[GENRE_MUSIC] = genres.music.toString()
+            preferences[GENRE_MYSTERY] = genres.mystery.toString()
+            preferences[GENRE_PSYCHOLOGICAL] = genres.psychological.toString()
+            preferences[GENRE_ROMANCE] = genres.romance.toString()
+            preferences[GENRE_SCI_FI] = genres.sciFi.toString()
+            preferences[GENRE_SLICE_OF_LIFE] = genres.sliceOfLife.toString()
+            preferences[GENRE_SPORTS] = genres.sports.toString()
+            preferences[GENRE_SUPERNATURAL] = genres.supernatural.toString()
+            preferences[GENRE_THRILLER] = genres.thriller.toString()
+        }
+    }
+
+    fun getUser(): Flow<User?> = dataStore.data.map { preferences ->
+        User(
+            id = preferences[USER_ID],
+            name = preferences[USER_NAME],
+            avatar = preferences[USER_AVATAR],
+            bannerImage = preferences[USER_BANNER_IMAGE],
+            scoreFormat = preferences[USER_SCORE_FORMAT],
+            displayAdultContent = preferences[USER_DISPLAY_ADULT_CONTENT],
+            titleLanguage = preferences[USER_TITLE_LANGUAGE],
+            profileColor = preferences[USER_PROFILE_COLOR],
+            updatedAt = preferences[USER_UPDATED_AT]?.toLong(),
+            animeEpisodesWatched = preferences[ANIME_EPISODES_WATCHED],
+            mangaChaptersRead = preferences[MANGA_CHAPTERS_READ]
+        )
+    }
+
+    fun getGenre(): Flow<Genre?> = dataStore.data.map { preferences ->
+        Genre(
+            action = preferences[GENRE_ACTION],
+            adventure = preferences[GENRE_ADVENTURE],
+            comedy = preferences[GENRE_COMEDY],
+            drama = preferences[GENRE_DRAMA],
+            ecchi = preferences[GENRE_ECCHI],
+            fantasy = preferences[GENRE_FANTASY],
+            hentai = preferences[GENRE_HENTAI],
+            horror = preferences[GENRE_HORROR],
+            mahouShoujo = preferences[GENRE_MAHOU_SHOUJO],
+            mecha = preferences[GENRE_MECHA],
+            music = preferences[GENRE_MUSIC],
+            mystery = preferences[GENRE_MYSTERY],
+            psychological = preferences[GENRE_PSYCHOLOGICAL],
+            romance = preferences[GENRE_ROMANCE],
+            sciFi = preferences[GENRE_SCI_FI],
+            sliceOfLife = preferences[GENRE_SLICE_OF_LIFE],
+            sports = preferences[GENRE_SPORTS],
+            supernatural = preferences[GENRE_SUPERNATURAL],
+            thriller = preferences[GENRE_THRILLER]
+        )
+    }
+
+    suspend fun clearViewer() {
+        dataStore.edit { preferences ->
+            preferences.clear()
+        }
+    }
+}
+
+data class Genre(
+    val action: String?,
+    val adventure: String?,
+    val comedy: String?,
+    val drama: String?,
+    val ecchi: String?,
+    val fantasy: String?,
+    val hentai: String?,
+    val horror: String?,
+    val mahouShoujo: String?,
+    val mecha: String?,
+    val music: String?,
+    val mystery: String?,
+    val psychological: String?,
+    val romance: String?,
+    val sciFi: String?,
+    val sliceOfLife: String?,
+    val sports: String?,
+    val supernatural: String?,
+    val thriller: String?
+)
+
+data class User(
+    val id: String?,
+    val name: String?,
+    val avatar: String?,
+    val bannerImage: String?,
+    val scoreFormat: String?,
+    val displayAdultContent: String?,
+    val titleLanguage: String?,
+    val profileColor: String?,
+    val updatedAt: Long?,
+    val animeEpisodesWatched: String?,
+    val mangaChaptersRead: String?
+)

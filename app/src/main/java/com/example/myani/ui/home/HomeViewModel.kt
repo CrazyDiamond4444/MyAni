@@ -1,0 +1,240 @@
+package com.example.myani.ui.home
+
+import androidx.lifecycle.ViewModel
+import com.apollographql.apollo.api.Optional
+import com.example.SearchAnimeTrendQuery
+import com.example.myani.data.converter.convert
+import com.example.myani.data.response.Media
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.apollographql.apollo.ApolloClient
+import com.example.AiringAnimeQuery
+import com.example.SearchSeasonalQuery
+import com.example.myani.data.converter.AiringSchedule
+import com.example.myani.helper.getNextSeason
+import com.example.myani.helper.getSeason
+import com.example.myani.helper.getSeasonYear
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+// ViewModel to handle data fetching
+class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult: Boolean?) : ViewModel() {
+    private val _trendingAnime = MutableStateFlow<List<Media>>(emptyList())
+    val trendingAnime: StateFlow<List<Media>> = _trendingAnime.asStateFlow()
+
+    private val _seasonAnime = MutableStateFlow<List<Media>>(emptyList())
+    val seasonAnime: StateFlow<List<Media>> = _seasonAnime.asStateFlow()
+
+    private val _nextSeason = MutableStateFlow<List<Media>>(emptyList())
+    val nextSeason: StateFlow<List<Media>> = _nextSeason.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    private val _airingAnime = MutableStateFlow<List<AiringSchedule>>(emptyList())
+    val airingAnime: StateFlow<List<AiringSchedule>> = _airingAnime.asStateFlow()
+
+    //Idk but without initialization it doesn't work
+    init {
+        fetchTrendingAnime()
+        fetchSeasonAnime()
+        fetchAiringAnime()
+        fetchNextSeason()
+    }
+
+
+    private fun fetchTrendingAnime() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                when(isAdult) {
+                    true -> {
+                        apolloClient.query(
+                            SearchAnimeTrendQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25)
+                            )
+                        ).execute().let {
+                            _trendingAnime.value = it.data?.convert() ?: emptyList()
+                        }
+                    }
+
+                    false -> {
+                        apolloClient.query(
+                            SearchAnimeTrendQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute().let {
+                            _trendingAnime.value = it.data?.convert() ?: emptyList()
+                        }
+                    }
+
+                    null -> {
+                        apolloClient.query(
+                            SearchAnimeTrendQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute().let {
+                            _trendingAnime.value = it.data?.convert() ?: emptyList()
+                        }
+                    }
+                }
+
+            } catch (e: Exception) {
+                // Handle error
+                println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun fetchSeasonAnime() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val season = getSeason()
+                val seasonYear = getSeasonYear(getSeason())
+
+                when(isAdult) {
+                    true -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = season,
+                                seasonYear = seasonYear,
+                            )
+                        ).execute()
+                        _seasonAnime.value = query.data?.convert() ?: emptyList()
+                    }
+                    false -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = season,
+                                seasonYear = seasonYear,
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute()
+                        _seasonAnime.value = query.data?.convert() ?: emptyList()
+                    }
+                    null -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = season,
+                                seasonYear = seasonYear,
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute()
+                        _seasonAnime.value = query.data?.convert() ?: emptyList()
+                    }
+                }
+            } catch (e: Exception) {
+                // Handle error
+                println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun fetchAiringAnime() {
+
+        viewModelScope.launch {
+
+            val airingAtGreater: Long = System.currentTimeMillis() / 1000
+
+            _isLoading.value = true
+            try {
+                val query = apolloClient.query(
+                    AiringAnimeQuery(
+                        page = Optional.present(1),
+                        perPage = Optional.present(21),
+                        airingAtGreater = Optional.presentIfNotNull(airingAtGreater.toInt())
+                    )
+                ).execute()
+                if (isAdult == true) _airingAnime.value = (query.data?.convert() ?: emptyList())
+                else _airingAnime.value = (query.data?.convert() ?: emptyList()).filter { !it.media.isAdult!! }
+            } catch (e: Exception) {
+                // Handle error
+                println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    private fun fetchNextSeason() {
+        viewModelScope.launch {
+            _isLoading.value = true
+
+            try {
+
+                val nextSeason = getNextSeason()
+                val seasonYear = getSeasonYear(nextSeason)
+
+                when(isAdult) {
+                    true -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = nextSeason,
+                                seasonYear = seasonYear,
+                            )
+                        ).execute()
+                        _nextSeason.value = query.data?.convert() ?: emptyList()
+                    }
+                    false -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = nextSeason,
+                                seasonYear = seasonYear,
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute()
+                        _nextSeason.value = query.data?.convert() ?: emptyList()
+                    }
+                    null -> {
+                        val query = apolloClient.query(
+                            SearchSeasonalQuery(
+                                page = Optional.present(1),
+                                perPage = Optional.present(25),
+                                season = nextSeason,
+                                seasonYear = seasonYear,
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute()
+                        _nextSeason.value = query.data?.convert() ?: emptyList()
+                    }
+                }
+            } catch (e: Exception) {
+                println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+}
+
+//ViewModelFactory to create the ViewModel
+class HomeViewModelFactory(private val apolloClient: ApolloClient, private val isAdult: Boolean?) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return HomeViewModel(apolloClient, isAdult) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}

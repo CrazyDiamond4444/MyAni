@@ -1,0 +1,28 @@
+query SearchCharacterQuery($search: String, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+    characters(search: $search) {
+      name {
+        full
+        native
+        userPreferred
+      }
+      age
+      description
+      gender
+      favourites
+      isFavourite
+      id
+      image {
+        large
+        medium
+      }
+    }
+  }
+}

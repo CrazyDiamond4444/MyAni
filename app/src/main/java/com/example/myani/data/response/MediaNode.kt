@@ -1,0 +1,10 @@
+package com.example.myani.data.response
+
+data class MediaNode (
+    val id : Int,
+    val title : Title,
+    val coverImage : CoverImage,
+    val averageScore : Int,
+    val format : String?,
+    val meanScore : Int,
+)

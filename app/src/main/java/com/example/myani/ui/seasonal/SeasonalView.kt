@@ -1,0 +1,208 @@
+package com.example.myani.ui.seasonal
+
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+//noinspection UsingMaterialAndMaterial3Libraries
+//noinspection UsingMaterialAndMaterial3Libraries
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import coil.ImageLoader
+import coil.compose.AsyncImage
+import com.example.myani.data.response.Media
+import com.example.myani.helper.LoadingScreen
+import com.example.myani.ui.animeitems.SeasonalCard
+import kotlinx.coroutines.delay
+import kotlin.random.Random
+
+@Composable
+fun SeasonalView(
+    navController: NavHostController,
+    s: String,
+    viewModel: SeasonalViewModel,
+) {
+
+    viewModel.loadMoreAnimeSeason(s)
+
+    val seasonalAnime by viewModel.seasonAnime.collectAsState()
+    val isLoading by viewModel.isLoading.collectAsState()
+
+    val listState = rememberLazyListState()
+
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        if (seasonalAnime.isEmpty() && isLoading) {
+            LoadingScreen()
+        } else {
+            SeasonalHeader(navController, seasonalAnime)
+            SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s)
+        }
+    }
+}
+
+@Composable
+fun SeasonalHeader(
+    navController: NavHostController,
+    seasonalAnimes: List<Media>,
+) {
+
+    val banners = rememberSaveable {
+        seasonalAnimes.filter{ it.bannerImage?.isNotBlank() == true }.map { it.bannerImage }
+    }
+    var currentBannerIndex by rememberSaveable { mutableIntStateOf(0) }
+
+    // Use this to trigger a new animation cycle
+    var animationKey by remember { mutableIntStateOf(0) }
+
+    val transition = rememberInfiniteTransition(label = "")
+
+    val scale by transition.animateFloat(
+        initialValue = 1f,
+        targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(10000, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "scale$animationKey" // Use the key to force recomposition
+    )
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            var newIndex: Int
+            do {
+                newIndex = Random.nextInt(banners.size)
+            } while (newIndex == currentBannerIndex)
+            delay(10000) // Wait for 10 seconds
+            currentBannerIndex = newIndex
+            animationKey++ // Increment to reset the animation
+        }
+    }
+
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(200.dp)
+            .clip(RoundedCornerShape(0.dp))
+    ) {
+        Crossfade(
+            targetState = currentBannerIndex,
+            animationSpec = tween(durationMillis = 1000), label = ""
+        ) { index ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer(
+                        scaleX = scale,
+                        scaleY = scale
+                    )
+            ) {
+                AsyncImage(
+                    model = banners[index],
+                    contentDescription = "Seasonal Anime Banner",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background),
+                        startY = 100f
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(16.dp)
+        ) {
+            Text(
+                text = "Seasonal Anime",
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.tertiary,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = "Discover this season's top anime",
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.tertiaryContainer
+            )
+        }
+        IconButton(
+            onClick = { navController.popBackStack() },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(top = 48.dp, start = 16.dp)
+                .size(20.dp)
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                contentDescription = "Back",
+                tint = Color.White
+            )
+        }
+    }
+}
+
+@Composable
+fun SeasonalAnimeList(
+    animeList: List<Media>,
+    navController: NavHostController,
+    listState: LazyListState,
+    viewModel: SeasonalViewModel,
+    s: String,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            state = listState
+        ) {
+            items(animeList, key = { it.id }) { anime ->
+                SeasonalCard(anime, navController)
+            }
+        }
+
+    }
+
+    LaunchedEffect(listState) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
+            .collect { lastIndex ->
+                if (lastIndex != null && lastIndex >= animeList.size - 2) {
+                    viewModel.loadMoreAnimeSeason(s)
+                }
+            }
+    }
+}

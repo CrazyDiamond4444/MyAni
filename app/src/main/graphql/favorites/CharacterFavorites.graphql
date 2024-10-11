@@ -1,0 +1,18 @@
+query CharacterFavorites($userId: Int = 6022867, $page: Int, $charactersPage2: Int, $perPage: Int) {
+  User(id: $userId) {
+    favourites(page: $page) {
+      characters(page: $charactersPage2, perPage: $perPage) {
+        nodes {
+          id
+          image {
+            large
+            medium
+          }
+          name {
+            userPreferred
+          }
+        }
+      }
+    }
+  }
+}

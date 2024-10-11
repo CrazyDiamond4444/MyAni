@@ -1,0 +1,107 @@
+package com.example.myani.ui.staff
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
+import com.example.StaffCharactersQuery
+import com.example.StaffDetailsQuery
+import com.example.StaffMediaQuery
+import com.example.myani.data.converter.convert
+import com.example.myani.data.response.Staff
+import com.example.myani.data.response.StaffCharacters
+import com.example.myani.data.response.StaffDetails
+import com.example.myani.data.response.StaffMedia
+import com.example.myani.ui.character.CharacterDetailsUiState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class StaffUIState(
+    val staffDetails: StaffDetails? = null,
+    val staffMedia: StaffMedia? = null,
+    val staffCharacters: StaffCharacters? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
+
+class StaffDetailViewModel(private val apolloClient: ApolloClient): ViewModel() {
+    private val _uiState = MutableStateFlow(StaffUIState())
+    val uiState : StateFlow<StaffUIState> = _uiState.asStateFlow()
+
+    fun fetchStaffDetails(staffId: Int) {
+        if (_uiState.value.staffDetails == null) {
+            viewModelScope.launch {
+                _uiState.update { it.copy(isLoading = true) }
+                try {
+                    apolloClient.query(StaffDetailsQuery(staffId = Optional.presentIfNotNull(staffId))).execute()
+                        .let { response ->
+                            _uiState.update {
+                                it.copy(
+                                    staffDetails = response.data?.convert(),
+                                    isLoading = false
+                                )
+                            }
+                        }
+
+                } catch (e : Exception) {
+                    _uiState.update { it.copy(error = e.message, isLoading = false) }
+                }
+            }
+        }
+    }
+
+    fun fetchStaffMedia(staffId: Int) {
+        if(_uiState.value.staffMedia == null) {
+            viewModelScope.launch {
+                try {
+                    apolloClient.query(StaffMediaQuery(staffId = Optional.presentIfNotNull(staffId))).execute()
+                        .let { response ->
+                            _uiState.update {
+                                it.copy(
+                                    staffMedia = response.data?.convert(),
+                                    isLoading = false
+                                )
+                            }
+                        }
+
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(error = e.message) }
+                }
+            }
+        }
+    }
+
+    fun fetchStaffCharacters(staffId: Int) {
+        if (_uiState.value.staffCharacters == null) {
+            viewModelScope.launch {
+                try {
+                    apolloClient.query(StaffCharactersQuery(staffId = Optional.presentIfNotNull(staffId))).execute()
+                        .let { response ->
+                            _uiState.update {
+                                it.copy(
+                                    staffCharacters = response.data?.convert(),
+                                    isLoading = false
+                                )
+                            }
+                        }
+                } catch (e: Exception) {
+                    _uiState.update { it.copy(error = e.message) }
+                }
+            }
+        }
+    }
+}
+
+class StaffDetailViewModelFactory(private val apolloClient: ApolloClient) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(StaffDetailViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return StaffDetailViewModel(apolloClient) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}

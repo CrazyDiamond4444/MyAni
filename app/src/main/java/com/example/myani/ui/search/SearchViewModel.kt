@@ -1,0 +1,508 @@
+package com.example.myani.ui.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
+import com.example.SearchAnimeQuery
+import com.example.SearchCharacterQuery
+import com.example.SearchStuffQuery
+import com.example.myani.data.response.CharacterImage
+import com.example.myani.data.response.CharacterName
+import com.example.myani.data.response.CharacterNode
+import com.example.myani.data.response.Media
+import com.example.myani.data.response.Staff
+import com.example.myani.data.response.StaffName
+import com.example.type.MediaFormat
+import com.example.type.MediaSeason
+import com.example.type.MediaSort
+import com.example.type.MediaStatus
+import com.example.type.MediaType
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+
+class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
+
+    private val _mediaSearchResults = MutableStateFlow<List<Media>>(emptyList())
+    val mediaSearchResults: StateFlow<List<Media>> = _mediaSearchResults.asStateFlow()
+    private val _characterSearchResults = MutableStateFlow<List<CharacterNode>>(emptyList())
+    val characterSearchResults: StateFlow<List<CharacterNode>> = _characterSearchResults.asStateFlow()
+    private val _staffSearchResults = MutableStateFlow<List<Staff>>(emptyList())
+    val staffSearchResults: StateFlow<List<Staff>> = _staffSearchResults.asStateFlow()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+
+    val year = Instant.now().atZone(ZoneId.systemDefault()).year
+
+
+
+    // Filter options
+    val seasonYears = (year+2 downTo 1917).map { it.toString() }
+    val seasons = listOf("WINTER", "SPRING", "SUMMER", "FALL")
+    val types = listOf("ANIME", "MANGA", "CHARACTER", "STAFF", "STUDIO", "USER")
+    val formats = listOf("TV", "TV_SHORT", "MOVIE", "OVA", "SPECIAL", "ONA", "MUSIC")
+    val formatsManga = listOf("MANGA", "NOVEL", "ONE_SHOT")
+    val genres = listOf(
+        "Action",
+        "Adventure",
+        "Comedy",
+        "Drama",
+        "Ecchi",
+        "Fantasy",
+        "Hentai",
+        "Horror",
+        "Mahou Shoujo",
+        "Mecha",
+        "Music",
+        "Mystery",
+        "Psychological",
+        "Romance",
+        "Sci-Fi",
+        "Slice of Life",
+        "Sports",
+        "Supernatural",
+        "Thriller"
+    )
+    val countries = listOf("Japan", "South Korea", "China", "Taiwan") // Add more as needed
+    val statuses = listOf("FINISHED", "RELEASING", "NOT_YET_RELEASED", "CANCELLED", "HIATUS")
+
+    // Filter state
+    private val _selectedSeasonYear = MutableStateFlow<String?>(null)
+    private val _selectedSeason = MutableStateFlow<String?>(null)
+    private val _selectedType = MutableStateFlow<String?>("ANIME")
+    private val _selectedFormat = MutableStateFlow<String?>(null)
+    private val _isAdult = MutableStateFlow(false)
+    private val _selectedGenre = MutableStateFlow<List<String>?>(null)
+    private val _isOnMyList = MutableStateFlow(false)
+    private val _selectedCountry = MutableStateFlow<String?>(null)
+    private val _selectedStatus = MutableStateFlow<String?>(null)
+
+    // Sort state
+    private val _currentSortOption = MutableStateFlow("Matching")
+    val currentSortOption: StateFlow<String> = _currentSortOption.asStateFlow()
+
+    val selectedSeasonYear: StateFlow<String?> = _selectedSeasonYear.asStateFlow()
+    val selectedSeason: StateFlow<String?> = _selectedSeason.asStateFlow()
+    val selectedType: StateFlow<String?> = _selectedType.asStateFlow()
+    val selectedFormat: StateFlow<String?> = _selectedFormat.asStateFlow()
+    val selectedGenre: StateFlow<List<String>?> = _selectedGenre.asStateFlow()
+    val selectedCountry: StateFlow<String?> = _selectedCountry.asStateFlow()
+    val selectedStatus: StateFlow<String?> = _selectedStatus.asStateFlow()
+
+    val isAdult: StateFlow<Boolean> = _isAdult.asStateFlow()
+    val isOnMyList: StateFlow<Boolean> =_isOnMyList.asStateFlow()
+
+    private var searchQuery: String = ""
+
+
+    private val _currentPage = MutableStateFlow(1)
+    val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
+
+    private val _hasNextPage = MutableStateFlow(false)
+    val hasNextPage: StateFlow<Boolean> = _hasNextPage.asStateFlow()
+
+    private val _isLoadingMore = MutableStateFlow(false)
+    val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+
+    fun performSearchResetPage(search: String) {
+        _currentPage.value = 1
+        _mediaSearchResults.value = emptyList()
+        _characterSearchResults.value = emptyList()
+        _staffSearchResults.value = emptyList()
+        performSearch(search)
+    }
+
+
+    private fun performSearch(query: String) {
+
+        viewModelScope.launch {
+            when (_selectedType.value) {
+                "ANIME", "MANGA" -> {
+                    _isLoading.value = true
+                    try {
+                        lateinit var response: com.apollographql.apollo.api.ApolloResponse<SearchAnimeQuery.Data>
+
+                        //I know this looks dumb. Planning to change in the future
+                        when(query) {
+                            "" -> {
+                                when(_isOnMyList.value){
+                                    true -> {
+                                        response = apolloClient.query(
+                                            SearchAnimeQuery(
+                                                search = Optional.absent(),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
+                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                isAdult = Optional.presentIfNotNull(_isAdult.value),
+                                                genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
+                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
+                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                perPage = Optional.present(50),
+                                                page = Optional.present(_currentPage.value),
+                                                onList = Optional.presentIfNotNull(_isOnMyList.value)
+                                            )
+                                        ).execute()
+                                    }
+
+                                    false -> {
+                                        response = apolloClient.query(
+                                            SearchAnimeQuery(
+                                                search = Optional.absent(),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
+                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                isAdult = Optional.presentIfNotNull(_isAdult.value),
+                                                genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
+                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
+                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                perPage = Optional.present(50),
+                                                page = Optional.present(_currentPage.value),
+                                            )
+                                        ).execute()
+                                    }
+
+                                }
+                            }
+
+                            else -> {
+                                when(_isOnMyList.value){
+                                    true -> {
+                                        response = apolloClient.query(
+                                            SearchAnimeQuery(
+                                                search = Optional.presentIfNotNull(query),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
+                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                isAdult = Optional.presentIfNotNull(_isAdult.value),
+                                                genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
+                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
+                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                perPage = Optional.present(50),
+                                                page = Optional.present(_currentPage.value),
+                                                onList = Optional.presentIfNotNull(_isOnMyList.value)
+                                            )
+                                        ).execute()
+                                    }
+
+                                    false -> {
+                                        response = apolloClient.query(
+                                            SearchAnimeQuery(
+                                                search = Optional.presentIfNotNull(query),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
+                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                isAdult = Optional.presentIfNotNull(_isAdult.value),
+                                                genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
+                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
+                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                perPage = Optional.present(50),
+                                                page = Optional.present(_currentPage.value),
+                                            )
+                                        ).execute()
+                                    }
+                                }
+                            }
+                        }
+
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+
+                        searchQuery = query
+
+                        val animeList = response.data?.Page?.media?.filterNotNull()?.map { media ->
+                            Media(
+                                id = media.id,
+                                format = media.format.toString(),
+                                title = com.example.myani.data.response.Title(
+                                    romaji = media.title?.romaji ?: "",
+                                    english = media.title?.english ?: "",
+                                    native = media.title?.native ?: "",
+                                    userPreferred = media.title?.userPreferred ?: ""
+                                ),
+                                genres = media.genres?.filterNotNull() ?: emptyList(),
+                                averageScore = media.averageScore ?: 0,
+                                coverImage = com.example.myani.data.response.CoverImage(
+                                    large = media.coverImage?.large ?: "",
+                                    medium = media.coverImage?.medium ?: "",
+                                    color = media.coverImage?.color ?: "",
+                                    extraLarge = media.coverImage?.extraLarge ?: ""
+                                ),
+                                isAdult = media.isAdult ?: false,
+                                episodes = media.episodes ?: 0,
+                                bannerImage = media.bannerImage ?: "",
+                                nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
+                                    airingAt = media.nextAiringEpisode?.airingAt ?: 0,
+                                    episode = media.nextAiringEpisode?.episode ?: 0,
+                                    timeUntilAiring = media.nextAiringEpisode?.timeUntilAiring ?: 0
+                                ),
+                                isFavourite = media.isFavourite,
+                                isFavouriteBlocked = media.isFavouriteBlocked,
+                                status = media.status.toString(),
+                                mediaListEntry = com.example.myani.data.response.MediaListEntry(
+                                    id = media.id,
+                                    status = com.example.myani.data.response.MediaListStatus(
+                                        rawValue = media.mediaListEntry?.status?.rawValue ?: ""
+                                    ),
+                                    score = media.mediaListEntry?.score ?: 0.0,
+                                    progress = media.mediaListEntry?.progress ?: 0,
+                                    progressVolumes = media.mediaListEntry?.progressVolumes ?: 0,
+                                    repeat = media.mediaListEntry?.repeat ?: 0,
+                                    private = media.mediaListEntry?.private ?: false,
+                                    hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists ?: false,
+                                    customLists = (media.mediaListEntry?.customLists ?: emptyList<String>()) as List<String>,
+                                    startedAt = com.example.myani.data.response.Date(
+                                        day = media.mediaListEntry?.startedAt?.day ?: 0,
+                                        month = media.mediaListEntry?.startedAt?.month ?: 0,
+                                        year = media.mediaListEntry?.startedAt?.year ?: 0
+                                    ),
+                                    completedAt = com.example.myani.data.response.Date(
+                                        day = media.mediaListEntry?.completedAt?.day ?: 0,
+                                        month = media.mediaListEntry?.completedAt?.month ?: 0,
+                                        year = media.mediaListEntry?.completedAt?.year ?: 0
+                                    ),
+                                    updatedAt = media.mediaListEntry?.updatedAt ?: 0,
+                                    createdAt = media.mediaListEntry?.createdAt ?: 0,
+                                    mediaId = media.id,
+                                    userId = media.mediaListEntry?.userId ?: 0
+                                ),
+                                meanScore = media.meanScore ?: 0
+                            )
+                        } ?: emptyList()
+
+                        _mediaSearchResults.value += animeList
+                    } catch (e: Exception) {
+                        _mediaSearchResults.value = emptyList()
+                    } finally {
+                        _isLoading.value = false
+                    }
+                }
+                "CHARACTER" -> {
+                    _isLoading.value = true
+                    try {
+                        val response: com.apollographql.apollo.api.ApolloResponse<SearchCharacterQuery.Data> =
+                            apolloClient.query(
+                                SearchCharacterQuery(
+                                    search = Optional.presentIfNotNull(query),
+                                    page = Optional.present(_currentPage.value),
+                                    perPage = Optional.present(50)
+                                )
+                            ).execute()
+
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+
+                        searchQuery = query
+
+                        val list = response.data?.Page?.characters?.filterNotNull()?.map {
+                            CharacterNode(
+                                name = CharacterName(
+                                    full = it.name?.full ?: "",
+                                    native = it.name?.native ?: "",
+                                    userPreferred = it.name?.userPreferred ?: ""
+                                ),
+                                id = it.id,
+                                age = it.age.toString(),
+                                description = it.description.toString(),
+                                gender = it.gender.toString(),
+                                favourites = it.favourites ?: 0,
+                                image = CharacterImage(
+                                    large = it.image?.large ?: "",
+                                    medium = it.image?.medium ?: ""
+                                ),
+                                isFavourite = it.isFavourite,
+                            )
+                        } ?: emptyList()
+
+                        _characterSearchResults.value += list
+                    }catch (e: Exception) {
+                        _mediaSearchResults.value = emptyList()
+                    } finally {
+                        _isLoading.value = false
+                    }
+                }
+                "STAFF" -> {
+                    _isLoading.value = true
+                    try {
+                        val response: com.apollographql.apollo.api.ApolloResponse<SearchStuffQuery.Data> =
+                            apolloClient.query(
+                                SearchStuffQuery(
+                                    search = Optional.presentIfNotNull(query),
+                                    page = Optional.present(_currentPage.value),
+                                    perPage = Optional.present(50)
+                                )
+                            ).execute()
+
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+
+                        searchQuery = query
+
+                        val list = response.data?.Page?.staff?.filterNotNull()?.map {
+                            Staff(
+                                id = it.id,
+                                image = CharacterImage(
+                                    large = it.image?.large ?: "",
+                                    medium = it.image?.medium ?: ""
+                                ),
+                                isFavourite = it.isFavourite,
+                                name = StaffName(
+                                    full = it.name?.full ?: "",
+                                    native = it.name?.native ?: "",
+                                    userPreferred = it.name?.userPreferred ?: "",
+                                    first = it.name?.first ?: "",
+                                    middle = it.name?.middle ?: "",
+                                    last = it.name?.last ?: "",
+                                    alternative = (it.name?.alternative ?: "").toString()
+                                ),
+                                favourites = it.favourites ?: 0,
+                            )
+                        }
+
+                        _staffSearchResults.value += list ?: emptyList()
+
+                    }catch (e: Exception) {
+                        _mediaSearchResults.value = emptyList()
+                    } finally {
+                        _isLoading.value = false
+                    }
+                }
+            }
+        }
+    }
+
+    fun resetFilters() {
+        _selectedSeasonYear.value = null
+        _selectedSeason.value = null
+        _selectedFormat.value = null
+        _isAdult.value = false
+        _selectedGenre.value = null
+        _isOnMyList.value = false
+        _selectedCountry.value = null
+        _selectedStatus.value = null
+    }
+
+    fun setSeasonYear(year: String) {
+        _selectedSeasonYear.value = year
+    }
+
+    fun setSeason(season: String) {
+        _selectedSeason.value = season
+    }
+
+    fun setType(type: String) {
+        _selectedType.value = type
+        if (type == "ANIME" || type == "MANGA") applyFilters()
+    }
+
+    fun setFormat(format: String) {
+        _selectedFormat.value = format
+    }
+
+    fun resetFormat() {
+        _selectedFormat.value = null
+    }
+
+    fun setAdult(isAdult: Boolean) {
+        _isAdult.value = isAdult
+    }
+
+    fun setGenre(genre: List<String>?) {
+        _selectedGenre.value = genre
+    }
+
+    fun setOnMyList(isOnMyList: Boolean) {
+        _isOnMyList.value = isOnMyList
+    }
+
+    fun setCountry(country: String) {
+        _selectedCountry.value = country
+    }
+
+    fun setStatus(status: String) {
+        _selectedStatus.value = status
+    }
+
+    fun setSortOption(option: String) {
+        _currentSortOption.value = option
+        performSearchResetPage(searchQuery)
+    }
+
+    fun applyFilters() {
+        performSearchResetPage(searchQuery)
+    }
+
+    private fun MediaType.Companion.safeValue(value: String): MediaType? =
+        MediaType.entries.find { it.name == value }
+
+    private fun MediaSeason.Companion.safeValue(value: String): MediaSeason? =
+        MediaSeason.entries.find { it.name == value }
+
+    private fun MediaFormat.Companion.safeValue(value: String): MediaFormat? =
+        MediaFormat.entries.find { it.name == value }
+
+    private fun MediaStatus.Companion.safeValue(value: String): MediaStatus? =
+        MediaStatus.entries.find { it.name == value }
+
+
+    private fun mapSortOption(option: String): MediaSort {
+        return when (option) {
+            "Matching" -> MediaSort.SEARCH_MATCH
+            "Score" -> MediaSort.SCORE_DESC
+            "Popularity" -> MediaSort.POPULARITY_DESC
+            "Trending" -> MediaSort.TRENDING_DESC
+            "Just Updated" -> MediaSort.UPDATED_AT_DESC
+            "Favorites" -> MediaSort.FAVOURITES_DESC
+            else -> MediaSort.SEARCH_MATCH
+        }
+    }
+
+    fun deleteGenre(genre: String) {
+        _selectedGenre.value = _selectedGenre.value?.filter { it != genre }
+        if (_selectedGenre.value?.isEmpty() == true) {
+            _selectedGenre.value = null
+        }
+    }
+
+    fun resetGenres() {
+        val emptyList = emptyList<String>()
+        _selectedGenre.value = emptyList
+    }
+
+    fun loadNextPage() {
+        if (_hasNextPage.value && !_isLoadingMore.value) {
+            _currentPage.value++
+            performSearch(searchQuery)
+        }
+    }
+}
+
+class SearchViewModelFactory(private val apolloClient: ApolloClient) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(SearchViewModel::class.java)) {
+            return SearchViewModel(apolloClient) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+
+    companion object {
+        fun provideFactory(apolloClient: ApolloClient): ViewModelProvider.Factory = viewModelFactory {
+            initializer {
+                SearchViewModel(apolloClient)
+            }
+        }
+    }
+}

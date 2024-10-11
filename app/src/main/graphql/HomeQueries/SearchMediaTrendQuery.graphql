@@ -1,0 +1,66 @@
+query SearchAnimeTrendQuery($id: Int, $page: Int, $perPage: Int, $isAdult: Boolean) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      total
+      currentPage
+      lastPage
+      hasNextPage
+      perPage
+    }
+    media(id: $id, sort: TRENDING_DESC, type:ANIME, isAdult: $isAdult) {
+      id
+      format
+      bannerImage
+      title {
+        romaji
+        english
+        native
+        userPreferred
+      }
+      coverImage {
+        extraLarge
+        large
+        medium
+        color
+      }
+      averageScore
+      meanScore
+      isAdult
+      genres
+      episodes
+      nextAiringEpisode {
+         airingAt
+         episode
+         timeUntilAiring
+      }
+      isFavourite
+      mediaListEntry {
+        id
+        userId
+        mediaId
+        status
+        score
+        progress
+        progressVolumes
+        repeat
+        private
+        hiddenFromStatusLists
+        customLists
+        startedAt {
+          day
+          month
+          year
+        }
+        completedAt {
+          day
+          month
+          year
+        }
+        updatedAt
+        createdAt
+      }
+      status
+      isFavouriteBlocked
+    }
+  }
+}

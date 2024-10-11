@@ -1,0 +1,119 @@
+package com.example.myani.ui.navbar
+
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemColors
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import com.example.myani.R
+import com.example.myani.data.user.LoginManager
+
+@ExperimentalAnimationApi
+@Composable
+fun BottomNavBar(
+    navController: NavHostController
+) {
+    val navBackStackEntry by navController.currentBackStackEntryAsState()
+    val currentDestination = navBackStackEntry?.destination?.route
+
+    val loginManager = LoginManager(navController.context)
+
+    val isLoggedIn by remember { mutableStateOf(loginManager.isLoggedIn()) }
+
+    Surface(modifier = Modifier.shadow(16.dp)) {
+        NavigationBar(
+            containerColor = MaterialTheme.colorScheme.background
+        ) {
+            NavigationBarItem(
+                colors = NavigationBarItemColors(
+                    MaterialTheme.colorScheme.background,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary
+                ),
+                icon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_anime),
+                        contentDescription = "Anime"
+                    )
+                },
+                label = { Text("Anime") },
+                selected = currentDestination == "anime",
+                onClick = {
+                    if (isLoggedIn) {
+
+
+//                        navController.navigate("anime")
+                    }
+                    else {
+                        navController.navigate("login")
+                    }
+                }
+            )
+            NavigationBarItem(
+                colors = NavigationBarItemColors(
+                    MaterialTheme.colorScheme.background,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary
+                ),
+                icon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_home),
+                        contentDescription = "Home"
+                    )
+                },
+                label = { Text("Home") },
+                selected = currentDestination == "home",
+                onClick = { navController.navigate("home") }
+            )
+            NavigationBarItem(
+                colors = NavigationBarItemColors(
+                    MaterialTheme.colorScheme.background,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary,
+                    MaterialTheme.colorScheme.primary
+                ),
+                icon = {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_manga),
+                        contentDescription = "Manga"
+                    )
+                },
+                label = { Text("Manga") },
+                selected = currentDestination == "manga",
+                onClick = {
+                    if (isLoggedIn) {
+                        navController.navigate("manga")
+                    }
+                    else {
+                        navController.navigate("login")
+                    }
+                }
+            )
+        }
+    }
+
+}

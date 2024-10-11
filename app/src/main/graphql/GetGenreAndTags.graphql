@@ -1,0 +1,9 @@
+query GetGenreAndTags {
+  GenreCollection
+  MediaTagCollection {
+    description
+    id
+    isAdult
+    name
+  }
+}

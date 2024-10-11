@@ -1,0 +1,144 @@
+query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $charactersPage2: Int, $charactersPerPage2: Int, $mangaPage2: Int, $mangaPerPage2: Int, $staffPage2: Int, $staffPerPage2: Int, $asHtml: Boolean) {
+  Viewer {
+    updatedAt
+    statistics {
+      anime {
+        count
+        episodesWatched
+      }
+      manga {
+        chaptersRead
+        count
+      }
+    }
+    unreadNotificationCount
+    name
+    bannerImage
+    avatar {
+      large
+      medium
+    }
+    options {
+      profileColor
+      titleLanguage
+      displayAdultContent
+    }
+    mediaListOptions {
+      animeList {
+        advancedScoringEnabled
+        customLists
+        sectionOrder
+      }
+      mangaList {
+        advancedScoringEnabled
+        customLists
+        sectionOrder
+      }
+      rowOrder
+      scoreFormat
+    }
+    id
+    favourites(page: $page) {
+      anime(page: $animePage2, perPage: $perPage) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+        }
+      }
+      characters(page: $charactersPage2, perPage: $charactersPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          name {
+            full
+            native
+            userPreferred
+          }
+          age
+          description
+          gender
+          favourites
+          id
+          image {
+            large
+            medium
+          }
+        }
+      }
+      manga(page: $mangaPage2, perPage: $mangaPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+        }
+      }
+      staff(page: $staffPage2, perPage: $staffPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          image {
+            large
+            medium
+          }
+          name {
+            userPreferred
+          }
+        }
+      }
+    }
+    about(asHtml: $asHtml)
+    previousNames {
+      createdAt
+      name
+      updatedAt
+    }
+    siteUrl
+  }
+}

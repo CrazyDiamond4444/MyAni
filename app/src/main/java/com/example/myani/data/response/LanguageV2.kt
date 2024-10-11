@@ -1,0 +1,30 @@
+package com.example.myani.data.response
+
+data class LanguageV2(
+    val japanese: String = "Japanese",
+    val english: String = "English",
+    val korean: String = "Korean",
+    val italian: String = "Italian",
+    val spanish: String = "Spanish",
+    val portuguese: String = "Portuguese",
+    val french: String = "French",
+    val german: String = "German",
+    val hebrew: String = "Hebrew",
+    val hungarian: String = "Hungarian",
+    val chinese: String = "Chinese",
+    val arabic: String = "Arabic",
+    val filipino: String = "Filipino",
+    val catalan: String = "Catalan",
+    val finnish: String = "Finnish",
+    val turkish: String = "Turkish",
+    val dutch: String = "Dutch",
+    val swedish: String = "Swedish",
+    val thai: String = "Thai",
+    val tagalog: String = "Tagalog",
+    val malaysian: String = "Malaysian",
+    val indonesian: String = "Indonesian",
+    val vietnamese: String = "Vietnamese",
+    val nepali: String = "Nepali",
+    val hindi: String = "Hindi",
+    val urdu: String = "Urdu"
+)
