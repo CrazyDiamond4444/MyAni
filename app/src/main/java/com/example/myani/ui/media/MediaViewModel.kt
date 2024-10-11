@@ -64,6 +64,7 @@ class AnimeDetailsViewModel(
                                 isLoading = false
                             )
                         }
+                        println(response.data?.Media?.mediaListEntry)
                     }
 
                 } catch (e: Exception) {

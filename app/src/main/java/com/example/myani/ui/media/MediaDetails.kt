@@ -52,10 +52,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
@@ -67,6 +71,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -240,13 +245,7 @@ private fun MediaDetailsLayout(
             backgroundColor = if (isAtTop) Color.Transparent else MaterialTheme.colorScheme.background,
             isAtTop = isAtTop
         )
-    },
-        floatingActionButton = {
-            FloatingMediaButton(
-                media.mediaListEntry,
-                viewModel
-            )
-        }
+    }
     )
     {
         LazyColumn(
@@ -2131,5 +2130,36 @@ private fun StreamingLinksSection(links: List<ExternalLink>?) {
 
 @Composable
 fun FloatingMediaButton(mediaListEntry: MediaListEntry?, viewModel: AnimeDetailsViewModel) {
-    TODO("Not yet implemented")
+
+    val (icon, backgroundColor) = when (mediaListEntry?.status?.rawValue) {
+        "CURRENT" -> Icons.Filled.PlayArrow to Color.Green
+        "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color.Blue
+        "COMPLETED" -> Icons.Filled.Check to Color.Cyan
+        "DROPPED" -> Icons.Filled.Close to Color.Red
+        "PAUSED"-> painterResource(id = R.drawable.ic_stop) to Color.Yellow
+        "REPEATING" -> Icons.Filled.Refresh to Color.Magenta
+        else -> Icons.Filled.Add to Color.White
+    }
+
+    FloatingActionButton(
+        onClick ={ /*TODO*/ },
+        modifier = Modifier.background(backgroundColor),
+        shape = CircleShape
+    ) {
+        when (icon) {
+            is ImageVector -> {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = "Status: ${mediaListEntry?.status?.rawValue}"
+                )
+            }
+
+            else -> {
+                Icon(
+                    painter = icon as Painter,
+                    contentDescription = "Status: ${mediaListEntry?.status?.rawValue}"
+                )
+            }
+        }
+    }
 }
