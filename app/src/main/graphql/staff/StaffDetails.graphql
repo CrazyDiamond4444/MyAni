@@ -1,0 +1,36 @@
+query StaffDetails($staffId: Int = 97619) {
+  Staff(id: $staffId) {
+    age
+    bloodType
+    description
+    favourites
+    gender
+    homeTown
+    id
+    image {
+      large
+      medium
+    }
+    isFavourite
+    name {
+      userPreferred
+      alternative
+      first
+      full
+      last
+      middle
+      native
+    }
+    siteUrl
+    dateOfBirth {
+      day
+      month
+      year
+    }
+    dateOfDeath {
+      day
+      month
+      year
+    }
+  }
+}

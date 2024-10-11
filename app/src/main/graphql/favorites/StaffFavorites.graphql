@@ -1,0 +1,17 @@
+query UserFavorites($userId: Int = 6022867, $page: Int) {
+  User(id: $userId) {
+    favourites(page: $page) {
+      staff {
+        nodes {
+          image {
+            large
+            medium
+          }
+          name {
+            userPreferred
+          }
+        }
+      }
+    }
+  }
+}

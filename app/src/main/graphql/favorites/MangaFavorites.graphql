@@ -1,0 +1,28 @@
+query MangaFavorites($userId: Int = 6022867, $page: Int) {
+  User(id: $userId) {
+    favourites(page: $page) {
+      manga {
+        nodes {
+          id
+          bannerImage
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          isAdult
+          genres
+          chapters
+        }
+      }
+    }
+  }
+}

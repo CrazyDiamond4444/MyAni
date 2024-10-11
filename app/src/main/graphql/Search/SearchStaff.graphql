@@ -1,0 +1,29 @@
+query SearchStuffQuery($search: String, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+    staff(search: $search) {
+      id
+      image {
+        large
+        medium
+      }
+      isFavourite
+      name {
+        userPreferred
+        first
+        middle
+        last
+        full
+        native
+        alternative
+      }
+      favourites
+    }
+  }
+}

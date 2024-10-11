@@ -1,0 +1,36 @@
+query MediaListCollection($userId: Int, $type: MediaType, $format: ScoreFormat, $sort: [MediaListSort] = UPDATED_TIME_DESC) {
+  MediaListCollection(userId: $userId, type: $type,sort: $sort) {
+    lists {
+      entries {
+        score(format: $format)
+        status
+        media {
+          id
+          bannerImage
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          isAdult
+          genres
+          episodes
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+        }
+        progress
+      }
+    }
+  }
+}

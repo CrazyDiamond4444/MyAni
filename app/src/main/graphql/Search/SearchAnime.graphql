@@ -1,0 +1,70 @@
+query SearchAnimeQuery($search: String, $seasonYear: Int, $season: MediaSeason, $type: MediaType, $format: MediaFormat, $isAdult: Boolean, $genre: String, $onList: Boolean, $sort: [MediaSort], $countryOfOrigin: CountryCode, $status: MediaStatus, $page: Int, $perPage: Int, $genreIn: [String]) {
+  Page(page: $page, perPage: $perPage) {
+    media(search: $search, seasonYear: $seasonYear, season: $season,
+    type: $type, format: $format, isAdult: $isAdult, genre: $genre,
+    onList: $onList, sort: $sort, countryOfOrigin: $countryOfOrigin,
+    status: $status,
+    genre_in: $genreIn) {
+      id
+      bannerImage
+      format
+      title {
+        romaji
+        english
+        native
+        userPreferred
+      }
+      coverImage {
+        extraLarge
+        large
+        medium
+        color
+      }
+      averageScore
+      meanScore
+      isAdult
+      genres
+      episodes
+      nextAiringEpisode {
+         airingAt
+         episode
+         timeUntilAiring
+      }
+      isFavourite
+      mediaListEntry {
+        id
+        userId
+        mediaId
+        status
+        score
+        progress
+        progressVolumes
+        repeat
+        private
+        hiddenFromStatusLists
+        customLists
+        startedAt {
+          day
+          month
+          year
+        }
+        completedAt {
+          day
+          month
+          year
+        }
+        updatedAt
+        createdAt
+      }
+      isFavouriteBlocked
+      status
+    }
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+  }
+}

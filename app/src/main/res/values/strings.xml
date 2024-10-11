@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">MyAni</string>
+    <string name="winter">Winter</string>
+    <string name="spring">Spring</string>
+    <string name="summer">Summer</string>
+    <string name="fall">Fall</string>
+    <string name="unknown">Unknown</string>
+    <string name="favorite">Favorite</string>
+    <string name="share">Share</string>
+    <string name="back">Back</string>
+    <string name="mean_score">Mean Score</string>
+    <string name="favorites">Favorites</string>
+    <string name="popularity">Popularity</string>
+    <string name="no_description">No Description</string>
+    <string name="show_less">Show Less</string>
+    <string name="show_more">Show More</string>
+    <string name="copy">Copy</string>
+    <string name="edit">Edit</string>
+    <string name="not_logged_text">Please login to view your list</string>
+    <string name="login">Login</string>
+    <string name="no_app_found_for_this_action">No app found for this action</string>
+</resources>

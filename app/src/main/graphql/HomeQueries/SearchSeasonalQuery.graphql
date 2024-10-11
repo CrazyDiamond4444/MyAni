@@ -1,0 +1,84 @@
+query SearchSeasonalQuery(
+  $id: Int,
+  $page: Int,
+  $perPage: Int,
+  $season: MediaSeason!,
+  $seasonYear: Int!,
+  $isAdult: Boolean,
+
+) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      total
+      currentPage
+      lastPage
+      hasNextPage
+      perPage
+    }
+    media(
+      id: $id,
+      season: $season,
+      seasonYear: $seasonYear,
+      sort: POPULARITY_DESC,
+      type: ANIME,
+      isAdult: $isAdult
+    ) {
+      id
+      format
+      title {
+        romaji
+        english
+        native
+        userPreferred
+      }
+      coverImage {
+        extraLarge
+        large
+        medium
+        color
+      }
+      averageScore
+      meanScore
+      isAdult
+      seasonYear
+      season
+      genres
+      popularity
+      episodes
+      bannerImage
+      nextAiringEpisode {
+        airingAt
+        episode
+        timeUntilAiring
+      }
+      isFavourite
+      mediaListEntry {
+        id
+        userId
+        mediaId
+        status
+        score
+        progress
+        progressVolumes
+        repeat
+        private
+        hiddenFromStatusLists
+        customLists
+        startedAt {
+          day
+          month
+          year
+        }
+        completedAt {
+          day
+          month
+          year
+        }
+        updatedAt
+        createdAt
+      }
+      isFavouriteBlocked
+      status
+    }
+  }
+}

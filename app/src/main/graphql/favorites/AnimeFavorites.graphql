@@ -1,0 +1,33 @@
+query AnimeFavorites($userId: Int = 6022867) {
+  User(id: $userId) {
+    favourites {
+      anime {
+        nodes {
+          id
+          bannerImage
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          isAdult
+          genres
+          episodes
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+        }
+      }
+    }
+  }
+}
