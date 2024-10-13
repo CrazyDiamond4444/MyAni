@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -13,14 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.query.updateViewer
 import com.example.myani.ui.app.AppContent
 import com.example.myani.ui.theme.MyAniTheme
-import dagger.assisted.AssistedInject
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -71,7 +68,6 @@ class MainViewModel @Inject constructor(
     private val apolloClient: ApolloClient
 ) : ViewModel() {
     fun onIntentDataReceived(data: Uri?) = viewModelScope.launch {
-        println(data)
         data?.let { uri ->
             if (uri.toString().startsWith("myani://callback")) {
                 val fragment = uri.fragment

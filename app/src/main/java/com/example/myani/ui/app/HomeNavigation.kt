@@ -1,6 +1,5 @@
 package com.example.myani.ui.app
 
-import android.content.Context
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -32,7 +31,6 @@ import com.example.myani.data.user.datastore.UserInfoViewModel
 import com.example.myani.data.user.datastore.UserInfoViewModelFactory
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserViewModel
-import com.example.myani.data.user.datastore.UserViewModelFactory
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
 import com.example.myani.ui.animelist.LoginView
@@ -75,7 +73,7 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
 
     windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
 
-    ProvideApolloClient(user, imageLoader, context, userPreferencesRepository)
+    ProvideApolloClient(user, imageLoader, userPreferencesRepository)
 
 }
 
@@ -84,7 +82,6 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
 fun ProvideApolloClient(
     user: User?,
     imageLoader: ImageLoader,
-    context: Context,
     userPreferencesRepository: UserPreferencesRepository
 ) {
     val apolloClient: ApolloClient = when (user?.token) {
@@ -109,7 +106,6 @@ fun ProvideApolloClient(
     MyApp(
         apolloClient = apolloClient,
         imageLoader = imageLoader,
-        context = context,
         user = user,
         userPreferencesRepository = userPreferencesRepository
     )
@@ -120,8 +116,7 @@ fun ProvideApolloClient(
 fun MyApp(
     apolloClient: ApolloClient,
     imageLoader: ImageLoader,
-    context: Context,
-    user : User?,
+    user: User?,
     userPreferencesRepository: UserPreferencesRepository
 ) {
     val navController = rememberNavController()
@@ -212,14 +207,7 @@ fun MyApp(
                         ) + fadeOut(animationSpec = tween(300))
                     }
                 ) {
-                    val viewModel: UserViewModel = viewModel(
-                        factory = UserViewModelFactory(userRepository = userPreferencesRepository)
-                    )
-                    LoginView(
-                        userViewmodel = viewModel,
-                        navHostController = navController,
-                        apolloClient = apolloClient
-                    )
+                    LoginView()
                 }
                 composable(
                     route = "character/{characterId}",
