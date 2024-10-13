@@ -12,7 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import javax.inject.Inject
-
+import javax.inject.Singleton
 
 @HiltViewModel
 class UserViewModel @Inject constructor(private val repository: UserPreferencesRepository) : ViewModel() {
@@ -21,19 +21,24 @@ class UserViewModel @Inject constructor(private val repository: UserPreferencesR
 
     fun saveViewerData(
         jsonString: ViewerInformationQuery.Data?,
-        context: Context,
-        tokenViewModel: TokenViewModel,
         accessToken: String
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             viewModelScope.launch {
 
+                repository.setLoggedIn()
+                repository.saveToken(accessToken)
+
                 repository.saveViewer(jsonString)
 
-                val loginManager = LoginManager(context)
-                loginManager.setLoggedIn(true)
-                tokenViewModel.updateToken(accessToken)
-                tokenViewModel.saveToken()
+
+
+
+//                val loginManager = LoginManager(context)
+
+//                loginManager.setLoggedIn(true)
+//                tokenViewModel.updateToken(accessToken)
+//                tokenViewModel.saveToken()
             }
         }
     }

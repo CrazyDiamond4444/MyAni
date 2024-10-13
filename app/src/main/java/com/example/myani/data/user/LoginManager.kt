@@ -2,8 +2,10 @@ package com.example.myani.data.user
 
 import android.content.Context
 import android.content.SharedPreferences
+import javax.inject.Inject
 
-class LoginManager(context: Context) {
+
+class LoginManager (context: Context) {
     private val sharedPreferences: SharedPreferences =
         context.getSharedPreferences("MyAppPrefs", Context.MODE_PRIVATE)
 

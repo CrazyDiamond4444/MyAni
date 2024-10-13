@@ -24,14 +24,12 @@ import com.example.myani.data.user.LoginManager
 @ExperimentalAnimationApi
 @Composable
 fun BottomNavBar(
-    navController: NavHostController
+    navController: NavHostController,
+    isLoggedIn: Boolean?
 ) {
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination?.route
 
-    val loginManager = LoginManager(navController.context)
-
-    val isLoggedIn by remember { mutableStateOf(loginManager.isLoggedIn()) }
 
     Surface(modifier = Modifier.shadow(16.dp)) {
         NavigationBar(
@@ -56,9 +54,9 @@ fun BottomNavBar(
                 label = { Text("Anime") },
                 selected = currentDestination == "anime",
                 onClick = {
-                    if (isLoggedIn) {
+                    if (isLoggedIn == true) {
 
-
+                        println(isLoggedIn)
 //                        navController.navigate("anime")
                     }
                     else {
@@ -105,7 +103,7 @@ fun BottomNavBar(
                 label = { Text("Manga") },
                 selected = currentDestination == "manga",
                 onClick = {
-                    if (isLoggedIn) {
+                    if (isLoggedIn == true) {
                         navController.navigate("manga")
                     }
                     else {

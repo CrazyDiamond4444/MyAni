@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.animateDpAsState
@@ -20,6 +21,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +31,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -65,6 +68,7 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.ThumbUp
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -77,6 +81,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -109,12 +114,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.SecureFlagPolicy
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -125,7 +132,6 @@ import com.example.myani.R
 import com.example.myani.data.response.CharacterEdge
 import com.example.myani.data.response.ExternalLink
 import com.example.myani.data.response.MediaDetails
-import com.example.myani.data.response.MediaListEntry
 import com.example.myani.data.response.MediaRecommendationEdge
 import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.response.Recommendation
@@ -136,6 +142,9 @@ import com.example.myani.data.response.StaffEdge
 import com.example.myani.data.response.StreamingEpisode
 import com.example.myani.data.response.Tag
 import com.example.myani.data.response.VoiceActorNode
+import com.example.myani.data.user.datastore.User
+import com.example.myani.data.user.datastore.UserPreferencesRepository
+import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.RateReview
@@ -151,7 +160,11 @@ import com.example.myani.helper.timeConverter
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.animeitems.AnimatedStatusDot
 import com.example.myani.ui.animeitems.DarkLabelOverlay
+import com.example.myani.ui.animeitems.EditMediaProgressRow
 import com.example.myani.utils.ContextUtils.openActionView
+import com.example.myani.utils.mediaCoverImageHeight
+import com.example.myani.utils.mediaCoverImageWidth
+import com.example.myani.utils.statusList
 import com.example.type.ReviewRating
 import com.example.type.ReviewSort
 import kotlinx.coroutines.CoroutineScope
@@ -164,7 +177,8 @@ fun MediaDetailsScreen(
     viewModel: AnimeDetailsViewModel,
     animeId: Int,
     navController: NavHostController,
-    apolloClient: ApolloClient
+    apolloClient: ApolloClient,
+    user: User
 ) {
     val fetchAnimeDetails = remember(animeId) {
         { viewModel.fetchAnimeDetails(animeId) }
@@ -181,7 +195,8 @@ fun MediaDetailsScreen(
         navController = navController,
         apolloClient = apolloClient,
         viewModel = viewModel,
-        animeId = animeId
+        animeId = animeId,
+        user = user
     )
 }
 
@@ -192,6 +207,7 @@ private fun MediaDetailsContent(
     apolloClient: ApolloClient,
     viewModel: AnimeDetailsViewModel,
     animeId: Int,
+    user: User
 ) {
     val lazyListState = rememberLazyListState()
 
@@ -203,7 +219,8 @@ private fun MediaDetailsContent(
             lazyListState = lazyListState,
             apolloClient = apolloClient,
             viewModel = viewModel,
-            animeId = animeId
+            animeId = animeId,
+            user = user
         )
         else -> ErrorScreen()
     }
@@ -219,6 +236,7 @@ private fun MediaDetailsLayout(
     apolloClient: ApolloClient,
     viewModel: AnimeDetailsViewModel,
     animeId: Int,
+    user: User
 ) {
 
     val fullSizeModifier = Modifier.fillMaxSize()
@@ -248,8 +266,9 @@ private fun MediaDetailsLayout(
     },
         floatingActionButton = {
             FloatingMediaButton(
-                mediaListEntry = media.mediaListEntry,
-                viewModel = viewModel
+                media = media,
+                viewModel = viewModel,
+                user = user
             )
         }
     )
@@ -552,7 +571,7 @@ private fun HeaderContent(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .padding(16.dp)
-                .size(width = 148.dp, height = 210.dp)
+                .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
         ) {
             AsyncImage(
                 model = ImageRequest.Builder(context)
@@ -1246,7 +1265,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
     val episodeInfo = if (isAiring && anime.type == "ANIME") {
         "Episodes: ${(anime.nextAiringEpisode?.episode)?.minus(1) ?: "??"}/${anime.episodes ?: "??"}"
     } else {
-        "Episodes: ${if (anime.type == "ANIME") anime.episodes else anime.chapters ?: "??"}"
+        "Episodes: ${if (anime.type == "ANIME") anime.episodes ?: "??" else anime.chapters ?: "??"}"
     }
 
     val startDate = anime.startDate.let { "Start Date: ${it.day}/${it.month}/${it.year}" }
@@ -1774,7 +1793,7 @@ private fun AnimeCardRelations(
     )
 
     val cardModifier = Modifier
-        .size(width = 148.dp, height = 210.dp)
+        .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -1925,7 +1944,7 @@ private fun AnimeCardRecommendations(
     )
 
     val cardModifier = Modifier
-        .size(width = 148.dp, height = 210.dp)
+        .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -2135,10 +2154,17 @@ private fun StreamingLinksSection(links: List<ExternalLink>?) {
 
 
 @Composable
-fun FloatingMediaButton(mediaListEntry: MediaListEntry?, viewModel: AnimeDetailsViewModel) {
+fun FloatingMediaButton(
+    media: MediaDetails,
+    viewModel: AnimeDetailsViewModel,
+    user : User
+) {
 
-    val (icon, backgroundColor) = when (mediaListEntry?.status?.rawValue) {
-        "CURRENT" -> Icons.Filled.PlayArrow to Color(0xFF1AAF00)
+    var show by remember { mutableStateOf(false) }
+
+
+    val (icon, backgroundColor) = when (media.mediaListEntry?.status) {
+        "CURRENT" -> Icons.Filled.PlayArrow to Color.Green
         "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
         "COMPLETED" -> Icons.Filled.Check to Color.Blue
         "DROPPED" -> Icons.Filled.Close to Color.Red
@@ -2148,7 +2174,7 @@ fun FloatingMediaButton(mediaListEntry: MediaListEntry?, viewModel: AnimeDetails
     }
 
     FloatingActionButton(
-        onClick ={ /*TODO*/ },
+        onClick ={ show = true },
         containerColor = backgroundColor,
         shape = CircleShape,
     ) {
@@ -2156,15 +2182,193 @@ fun FloatingMediaButton(mediaListEntry: MediaListEntry?, viewModel: AnimeDetails
             is ImageVector -> {
                 Icon(
                     imageVector = icon,
-                    contentDescription = "Status: ${mediaListEntry?.status?.rawValue}"
+                    contentDescription = "Status: ${media.mediaListEntry?.status}"
                 )
             }
 
             else -> {
                 Icon(
                     painter = icon as Painter,
-                    contentDescription = "Status: ${mediaListEntry?.status?.rawValue}"
+                    contentDescription = "Status: ${media.mediaListEntry?.status}"
                 )
+            }
+        }
+    }
+
+    if (show) {
+        if (user.isLoggedIn == true) {
+            ListEditor(media = media, viewModel = viewModel) {
+                show = false
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ListEditor(
+    media: MediaDetails,
+    viewModel: AnimeDetailsViewModel,
+    onDismiss: () -> Unit
+) {
+
+
+//    val progress by remember { mutableIntStateOf(media.mediaListEntry?.progress ?: 0) }
+//    val status by remember { mutableStateOf(media.mediaListEntry?.status) }
+//    val score by remember { mutableStateOf(media.mediaListEntry?.score) }
+//    val progressVolumes by remember { mutableStateOf(media.mediaListEntry?.progressVolumes) }
+//    val repeat by remember { mutableStateOf(media.mediaListEntry?.repeat) }
+//    val private by remember { mutableStateOf(media.mediaListEntry?.private) }
+//    val hiddenFromStatusLists by remember { mutableStateOf(media.mediaListEntry?.hiddenFromStatusLists) }
+//    val customLists by remember { mutableStateOf(media.mediaListEntry?.customLists) }
+//    val startedAt by remember { mutableStateOf(media.mediaListEntry?.startedAt) }
+//    val completedAt by remember { mutableStateOf(media.mediaListEntry?.completedAt) }
+//    val updatedAt by remember { mutableStateOf(media.mediaListEntry?.updatedAt) }
+//    val createdAt by remember { mutableStateOf(media.mediaListEntry?.createdAt) }
+
+
+
+    val context = LocalContext.current
+
+    val userScoring = UserPreferencesRepository(context.dataStore).userScoreFormat
+
+    val isKeyboardVisible = WindowInsets.isImeVisible
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    ModalBottomSheet(
+        onDismissRequest = { onDismiss() },
+        windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        properties = ModalBottomSheetProperties(
+            shouldDismissOnBackPress = true,
+            securePolicy = SecureFlagPolicy.Inherit,
+            isFocusable = true
+        ),
+    ) {
+
+        BackHandler(enabled = true) {
+            if (isKeyboardVisible) keyboardController?.hide()
+            else onDismiss()
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = {
+                viewModel.cancel()
+                onDismiss()
+            }) {
+                Text(text = "Cancel")
+            }
+
+            Button(onClick = { viewModel.save() }) {
+                Text(text = "Save")
+            }
+        }
+
+        Column(modifier = Modifier.padding(16.dp)) {
+
+            Text(
+                text = media.title.userPreferred.toString(),
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (colorFromString(media.coverImage.color.toString()) == Color.Gray) Color.White else colorFromString(
+                    media.coverImage.color.toString()
+                )
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            CompactFilterSection2(title = "Status", options = statusList, selectedOption = media.mediaListEntry?.status) {
+                viewModel.setStatus(it)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(text = "Progress", style = MaterialTheme.typography.bodyMedium)
+
+            EditMediaProgressRow(
+                label = if (media.type == "ANIME") "Episodes" else "Chapters",
+                icon = if (media.type == "ANIME") R.drawable.ic_play_arrow else R.drawable.ic_chapter,
+                progress = media.mediaListEntry?.progress,
+                totalProgress = if(media.type == "ANIME") media.episodes else media.chapters,
+                onValueChange = {
+                    when(media.type) {
+                        "ANIME" -> {
+                            viewModel.setProgress(it.toIntOrNull(), media.episodes)
+                        }
+                        "MANGA" -> {
+                            viewModel.setProgress(it.toIntOrNull(), media.chapters)
+                        }
+                    }
+                },
+                onMinusClick = {
+                    when(media.type) {
+                        "ANIME" -> {
+                            viewModel.setProgressMinus(media.episodes)
+                        }
+                        "MANGA" -> {
+                            viewModel.setProgressMinus(media.chapters)
+
+                        }
+                    }
+                },
+                onPlusClick = {
+                    when(media.type) {
+                        "ANIME" -> {
+                            viewModel.setProgressPlus(media.episodes)
+                        }
+                        "MANGA" -> {
+                            viewModel.setProgressPlus(media.chapters)
+                        }
+                    }
+                }
+            )
+        }
+    }
+}
+
+
+@Composable
+fun CompactFilterSection2(title: String, options: List<String>, selectedOption: String?, onOptionSelected: (String) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Column(modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 4.dp)
+    ) {
+        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { expanded = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp)
+            ) {
+                Text(
+                    selectedOption ?: "Planning",
+                    modifier = Modifier.weight(1f),
+                    textAlign = TextAlign.Start,
+                    fontSize = 14.sp
+                )
+                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
+            }
+            DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+                modifier = Modifier
+                    .fillMaxWidth(0.5f)
+                    .heightIn(max = 200.dp)
+            ) {
+                options.forEach { option ->
+                    DropdownMenuItem(
+                        text = { Text(option, fontSize = 14.sp) },
+                        onClick = {
+                            onOptionSelected(option)
+                            expanded = false
+                        }
+                    )
+                }
             }
         }
     }

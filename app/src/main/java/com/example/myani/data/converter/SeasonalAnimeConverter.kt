@@ -48,9 +48,7 @@ fun SearchSeasonalQuery.Data.convert() : PagedMediaResponse<Media> {
                     id = it.mediaListEntry?.id ?: 0,
                     userId = it.mediaListEntry?.userId ?: 0,
                     mediaId = it.mediaListEntry?.mediaId ?: 0,
-                    status = com.example.myani.data.response.MediaListStatus(
-                        it.mediaListEntry?.status.toString()
-                    ),
+                    status = it.mediaListEntry?.status?.rawValue,
                     score = it.mediaListEntry?.score ?: 0.0,
                     progress = it.mediaListEntry?.progress ?: 0,
                     progressVolumes = it.mediaListEntry?.progressVolumes ?: 0,
@@ -58,15 +56,15 @@ fun SearchSeasonalQuery.Data.convert() : PagedMediaResponse<Media> {
                     private = it.mediaListEntry?.private ?: false,
                     hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists ?: false,
                     customLists = it.mediaListEntry?.customLists ?: 0,
-                    startedAt = com.example.myani.data.response.Date(
-                        it.mediaListEntry?.startedAt?.year ?: 0,
-                        it.mediaListEntry?.startedAt?.month ?: 0,
-                        it.mediaListEntry?.startedAt?.day ?: 0
+                    startedAt = com.example.myani.data.response.DateNullable(
+                        day = it.mediaListEntry?.startedAt?.year,
+                        month = it.mediaListEntry?.startedAt?.month,
+                        year = it.mediaListEntry?.startedAt?.day
                     ),
-                    completedAt = com.example.myani.data.response.Date(
-                        it.mediaListEntry?.completedAt?.year ?: 0,
-                        it.mediaListEntry?.completedAt?.month ?: 0,
-                        it.mediaListEntry?.completedAt?.day ?: 0
+                    completedAt = com.example.myani.data.response.DateNullable(
+                        day = it.mediaListEntry?.completedAt?.year,
+                        month = it.mediaListEntry?.completedAt?.month,
+                        year = it.mediaListEntry?.completedAt?.day
                     ),
                     updatedAt = it.mediaListEntry?.updatedAt ?: 0,
                     createdAt = it.mediaListEntry?.createdAt ?: 0

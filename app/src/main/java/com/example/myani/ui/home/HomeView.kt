@@ -141,7 +141,7 @@ fun HomeView(
                 enter = slideInVertically(initialOffsetY = { it }),
                 exit = slideOutVertically(targetOffsetY = { it })
             ) {
-                BottomNavBar(navController)
+                BottomNavBar(navController, user.isLoggedIn)
             }
         },
         containerColor = MaterialTheme.colorScheme.background

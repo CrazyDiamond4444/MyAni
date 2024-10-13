@@ -4,11 +4,14 @@ import android.annotation.SuppressLint
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import dagger.Provides
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
+import javax.inject.Inject
+
 
 @SuppressLint("StaticFieldLeak")
-class TokenViewModel(private val context: Context) : ViewModel() {
+class TokenViewModel (private val context: Context) : ViewModel() {
 
     private var currentToken: String? = null
 

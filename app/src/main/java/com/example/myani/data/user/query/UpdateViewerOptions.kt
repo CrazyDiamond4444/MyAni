@@ -13,13 +13,11 @@ import javax.inject.Singleton
 fun updateViewer(
     accessToken: String,
     userViewModel: UserViewModel,
-    context: Context,
-    tokenViewModel: TokenViewModel,
     apolloClient: ApolloClient
 ) {
     CoroutineScope(Dispatchers.IO).launch {
         val response = apolloClient.query(ViewerInformationQuery()).addHttpHeader("Authorization", "Bearer $accessToken").execute()
-        handleResponse(response.data, userViewModel, context, tokenViewModel, accessToken)
+        handleResponse(response.data, userViewModel, accessToken)
     }
 }
 
@@ -36,11 +34,9 @@ fun updateViewer(
 fun handleResponse(
     response: ViewerInformationQuery.Data?,
     userViewModel: UserViewModel,
-    context: Context,
-    tokenViewModel: TokenViewModel,
     accessToken: String
 ) {
-    userViewModel.saveViewerData(response, context, tokenViewModel, accessToken)
+    userViewModel.saveViewerData(response, accessToken)
 }
 
 fun handleResponse(

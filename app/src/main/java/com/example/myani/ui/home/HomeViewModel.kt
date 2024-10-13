@@ -36,7 +36,7 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
     private val _airingAnime = MutableStateFlow<List<AiringSchedule>>(emptyList())
     val airingAnime: StateFlow<List<AiringSchedule>> = _airingAnime.asStateFlow()
 
-    //Idk but without initialization it doesn't work
+
     init {
         fetchTrendingAnime()
         fetchSeasonAnime()
@@ -165,9 +165,10 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                 ).execute()
                 if (isAdult == true) _airingAnime.value = (query.data?.convert() ?: emptyList())
                 else _airingAnime.value = (query.data?.convert() ?: emptyList()).filter { !it.media.isAdult!! }
+
             } catch (e: Exception) {
                 // Handle error
-                println("Error fetching trending anime: ${e.localizedMessage}")
+                println("Error fetching airing anime: ${e.localizedMessage}")
             } finally {
                 _isLoading.value = false
             }

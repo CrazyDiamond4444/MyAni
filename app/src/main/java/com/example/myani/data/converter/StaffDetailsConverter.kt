@@ -5,6 +5,7 @@ import com.example.StaffDetailsQuery
 import com.example.StaffMediaQuery
 import com.example.myani.data.response.CharacterImage
 import com.example.myani.data.response.Date
+import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaListEntry
 import com.example.myani.data.response.PageInfo
 import com.example.myani.data.response.StaffCharacters
@@ -116,9 +117,7 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                         id = it.node?.mediaListEntry?.id ?: 0,
                         mediaId = it.node?.mediaListEntry?.mediaId ?: 0,
                         userId = it.node?.mediaListEntry?.userId ?: 0,
-                        status = com.example.myani.data.response.MediaListStatus(
-                            it.node?.mediaListEntry?.status.toString()
-                        ),
+                        status = it.node?.mediaListEntry?.status?.rawValue,
                         score = it.node?.mediaListEntry?.score ?: 0.0,
                         progress = it.node?.mediaListEntry?.progress ?: 0,
                         progressVolumes = it.node?.mediaListEntry?.progressVolumes ?: 0,
@@ -126,15 +125,15 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                         private = it.node?.mediaListEntry?.private ?: false,
                         hiddenFromStatusLists = it.node?.mediaListEntry?.hiddenFromStatusLists ?: false,
                         customLists = it.node?.mediaListEntry?.customLists ?: 0,
-                        startedAt = Date(
-                            day = it.node?.mediaListEntry?.startedAt?.day ?: 0,
-                            month = it.node?.mediaListEntry?.startedAt?.month ?: 0,
-                            year = it.node?.mediaListEntry?.startedAt?.year ?: 0
+                        startedAt = DateNullable(
+                            day = it.node?.mediaListEntry?.startedAt?.day,
+                            month = it.node?.mediaListEntry?.startedAt?.month,
+                            year = it.node?.mediaListEntry?.startedAt?.year
                         ),
-                        completedAt = Date(
-                            day = it.node?.mediaListEntry?.startedAt?.day ?: 0,
-                            month = it.node?.mediaListEntry?.startedAt?.month ?: 0,
-                            year = it.node?.mediaListEntry?.startedAt?.year ?: 0
+                        completedAt = DateNullable(
+                            day = it.node?.mediaListEntry?.startedAt?.day,
+                            month = it.node?.mediaListEntry?.startedAt?.month,
+                            year = it.node?.mediaListEntry?.startedAt?.year
                         ),
                         updatedAt = it.node?.mediaListEntry?.updatedAt ?: 0,
                         createdAt = it.node?.mediaListEntry?.createdAt ?: 0

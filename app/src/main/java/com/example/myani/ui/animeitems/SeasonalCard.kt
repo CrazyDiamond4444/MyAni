@@ -33,6 +33,7 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.utils.mediaCoverImageWidth
 
 @OptIn(ExperimentalMaterialApi::class)
 @Composable
@@ -62,7 +63,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                 model = anime.coverImage.large,
                 contentDescription = "Anime Cover",
                 modifier = Modifier
-                    .width(112.dp)
+                    .width(mediaCoverImageWidth * 16/21)
                     .fillMaxHeight()
                     .clip(RoundedCornerShape(topStart = 8.dp, bottomStart = 8.dp)),
                 contentScale = ContentScale.Crop,

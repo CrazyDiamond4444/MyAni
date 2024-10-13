@@ -26,6 +26,20 @@ android {
     }
 
     buildTypes {
+        val clientId = "20221"
+
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-DEBUG"
+            isDebuggable = true
+            isMinifyEnabled = false
+            isShrinkResources = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            buildConfigField("int", "CLIENT_ID", clientId)
+        }
 
         release {
             isDebuggable = false
@@ -34,6 +48,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            buildConfigField("int", "CLIENT_ID", clientId)
             signingConfig = signingConfigs.getByName("debug")
         }
     }

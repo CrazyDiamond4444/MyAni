@@ -4,13 +4,6 @@
 
     <uses-permission android:name="android.permission.INTERNET"/>
 
-    <queries>
-        <intent>
-            <action android:name="android.intent.action.VIEW" />
-            <category android:name="android.intent.category.BROWSABLE" />
-            <data android:scheme="https" />
-        </intent>
-    </queries>
 
     <application
         android:allowBackup="true"
@@ -27,6 +20,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:label="@string/app_name"
             android:theme="@style/Theme.MyAni">
             <intent-filter>
@@ -41,8 +35,8 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
-                    android:host="oauth2redirect"
-                    android:scheme="myani" />
+                    android:scheme="myani"
+                    android:host="callback"/>
 
             </intent-filter>
             <intent-filter>

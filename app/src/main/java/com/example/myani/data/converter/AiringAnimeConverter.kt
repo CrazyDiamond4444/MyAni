@@ -43,7 +43,7 @@ fun AiringAnimeQuery.Data.convert(): Page<AiringSchedule> {
                     isFavouriteBlocked = it.media?.isFavouriteBlocked ?: false,
                     mediaListEntry = MediaListEntry(
                         hiddenFromStatusLists = it.media?.mediaListEntry?.hiddenFromStatusLists ?: false,
-                        customLists = (it.media?.mediaListEntry?.customLists ?: listOf<Any>()) as List<String>,
+                        customLists = it.media?.mediaListEntry?.customLists ?: 0,
                         id = it.media?.mediaListEntry?.id ?: 0,
                         mediaId = it.media?.mediaListEntry?.mediaId ?: 0,
                         private = it.media?.mediaListEntry?.private ?: false,
@@ -191,7 +191,7 @@ data class MediaListEntry(
     val repeat: Int?,
     val private: Boolean?,
     val hiddenFromStatusLists: Boolean?,
-    val customLists: List<String>?,
+    val customLists: Any,
     val startedAt: StartedAt?,
     val completedAt: CompletedAt?,
     val updatedAt: Int?,

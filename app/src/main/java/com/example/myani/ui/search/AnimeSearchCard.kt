@@ -67,7 +67,7 @@ fun AnimeSearchCard(
 
     val cardModifier = Modifier
         .fillMaxWidth()
-        .aspectRatio(148f / 210f) // Maintain the original aspect ratio
+        .aspectRatio(145f / 210f) // Maintain the original aspect ratio
         .graphicsLayer {
             scaleX = scale
             scaleY = scale

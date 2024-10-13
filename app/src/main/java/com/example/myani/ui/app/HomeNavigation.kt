@@ -2,14 +2,9 @@ package com.example.myani.ui.app
 
 import android.content.Context
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.EaseIn
-import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -31,7 +26,8 @@ import androidx.navigation.navArgument
 import coil.ImageLoader
 import coil.request.CachePolicy
 import com.apollographql.apollo.ApolloClient
-import com.example.myani.data.genrebanners.MonthlyWorker
+import com.example.myani.data.genrebanners.UpdateGenre
+import com.example.myani.data.user.datastore.User
 import com.example.myani.data.user.datastore.UserInfoViewModel
 import com.example.myani.data.user.datastore.UserInfoViewModelFactory
 import com.example.myani.data.user.datastore.UserPreferencesRepository
@@ -39,7 +35,6 @@ import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.UserViewModelFactory
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
-import com.example.myani.data.user.tokenmanage.TokenManager
 import com.example.myani.ui.animelist.LoginView
 import com.example.myani.ui.calendar.CalendarView
 import com.example.myani.ui.character.CharacterDetailScreen
@@ -71,52 +66,73 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
         .diskCachePolicy(CachePolicy.ENABLED)
         .build()
 
-    val token: String? = TokenManager.getToken(context)
+    val userPreferencesRepository = UserPreferencesRepository(context.dataStore)
 
-    val apolloClient: ApolloClient = when (token) {
+    val userInfoViewModel = viewModel<UserInfoViewModel>(
+        factory = UserInfoViewModelFactory(userRepository = userPreferencesRepository)
+    )
+    val user = userInfoViewModel.user.collectAsState().value
+
+    windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
+
+    ProvideApolloClient(user, imageLoader, context, userPreferencesRepository)
+
+}
+
+
+@Composable
+fun ProvideApolloClient(
+    user: User?,
+    imageLoader: ImageLoader,
+    context: Context,
+    userPreferencesRepository: UserPreferencesRepository
+) {
+    val apolloClient: ApolloClient = when (user?.token) {
         null -> ApolloClient.Builder()
             .serverUrl("https://graphql.anilist.co")
             .build()
 
         else -> ApolloClient.Builder()
             .serverUrl("https://graphql.anilist.co")
-            .addHttpHeader("Authorization", "Bearer $token")
+            .addHttpHeader("Authorization", "Bearer ${user.token}")
             .build()
     }
 
     val userViewModel = viewModel<UserViewModel>()
 
-    if (token != null) {
-        updateViewer(userViewModel, apolloClient)
+    if (user != null) {
+        if (user.token != null) {
+            updateViewer(userViewModel, apolloClient)
+        }
     }
 
-    windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
-
-    MyApp(apolloClient, imageLoader, context)
+    MyApp(
+        apolloClient = apolloClient,
+        imageLoader = imageLoader,
+        context = context,
+        user = user,
+        userPreferencesRepository = userPreferencesRepository
+    )
 }
+
 
 @Composable
 fun MyApp(
     apolloClient: ApolloClient,
     imageLoader: ImageLoader,
     context: Context,
+    user : User?,
+    userPreferencesRepository: UserPreferencesRepository
 ) {
     val navController = rememberNavController()
 
-    val userPreferencesRepository = UserPreferencesRepository(context.dataStore)
-
-    val userInfoViewModel = viewModel<UserInfoViewModel>(
-        factory = UserInfoViewModelFactory(userRepository = userPreferencesRepository)
-    )
-
-    val user = userInfoViewModel.user.collectAsState().value
 
     val isAdult = user?.displayAdultContent.toString().toBoolean()
 
-    val worker = MonthlyWorker(userPreferencesRepository)
+    val updateGenre = UpdateGenre(userPreferencesRepository)
 
     LaunchedEffect(Unit) {
-        worker.doWork()
+        updateGenre.doWork()
     }
 
     val searchViewModel: SearchViewModel = viewModel(
@@ -125,7 +141,9 @@ fun MyApp(
 
     if (user != null) {
         
-        Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        Box(modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)) {
             NavHost(navController = navController, startDestination = "home") {
 
                 composable(
@@ -379,7 +397,8 @@ fun MyApp(
                         viewModel = viewModel,
                         animeId = animeId,
                         navController = navController,
-                        apolloClient = apolloClient
+                        apolloClient = apolloClient,
+                        user = user
                     )
 
                 }

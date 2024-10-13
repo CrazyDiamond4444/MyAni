@@ -35,7 +35,7 @@ data class Title(
     val userPreferred: String
 )
 
-class MonthlyWorker @Inject constructor(private val userPreferencesRepository: UserPreferencesRepository) {
+class UpdateGenre @Inject constructor(private val userPreferencesRepository: UserPreferencesRepository) {
 
     suspend fun doWork() = coroutineScope {
         sendRequest()
@@ -46,7 +46,7 @@ class MonthlyWorker @Inject constructor(private val userPreferencesRepository: U
             val response = apolloClient.query(SearchAllGenreBannerQuery()).execute()
             saveGenres(response, userPreferencesRepository)
         } catch (e: Exception) {
-            Log.e("MonthlyWorker", "Error executing monthly task", e)
+            Log.e("UpdateGenre", "Error executing monthly task", e)
         }
     }
 
@@ -282,7 +282,7 @@ fun ScheduleMonthlyTask(context: Context) {
         val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
         if (lastExecution == null || hasMonthPassed(lastExecution!!, currentDate) || preferencesRepository.getGenre().first() == null) {
-            val monthlyWorker = MonthlyWorker(preferencesRepository)
+            val monthlyWorker = UpdateGenre(preferencesRepository)
 
             monthlyWorker.doWork()
 

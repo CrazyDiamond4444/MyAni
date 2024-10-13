@@ -41,6 +41,8 @@ import coil.request.ImageRequest
 import com.example.myani.data.response.Media
 import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.utils.mediaCoverImageHeight
+import com.example.myani.utils.mediaCoverImageWidth
 
 @Composable
 fun AnimeCard(
@@ -62,7 +64,7 @@ fun AnimeCard(
     )
 
     val cardModifier = Modifier
-        .size(width = 148.dp, height = 210.dp)
+        .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
         .graphicsLayer {
             scaleX = scale
             scaleY = scale

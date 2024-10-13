@@ -85,46 +85,6 @@ fun LoginView(
                 Text("Login", fontSize = 18.sp)
             }
 
-            Spacer(modifier = Modifier.height(32.dp))
-
-            TextField(
-                value = accessToken,
-                onValueChange = { accessToken = it },
-                label = { "Enter Access Token" },
-                modifier = Modifier.fillMaxWidth(),
-                maxLines = 1
-
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Button(
-                onClick = {
-                    if (accessToken.text.isNotBlank()) {
-                        updateViewer(accessToken.text,
-                            userViewmodel,
-                            context,
-                            tokenViewModel,
-                            apolloClient
-                        )
-
-                        Toast.makeText(context,"Please restart the app to apply changes", Toast.LENGTH_LONG).show()
-
-                        // Navigate to the home screen
-                        navHostController.navigate("home")
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(56.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color(0xFF4285F4)
-                ),
-                shape = RoundedCornerShape(28.dp)
-            ) {
-                Text("Submit Access Token", fontSize = 18.sp)
-            }
         }
     }
-
 }

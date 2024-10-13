@@ -255,9 +255,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                 status = media.status.toString(),
                                 mediaListEntry = com.example.myani.data.response.MediaListEntry(
                                     id = media.id,
-                                    status = com.example.myani.data.response.MediaListStatus(
-                                        rawValue = media.mediaListEntry?.status?.rawValue ?: ""
-                                    ),
+                                    status = media.mediaListEntry?.status?.rawValue,
                                     score = media.mediaListEntry?.score ?: 0.0,
                                     progress = media.mediaListEntry?.progress ?: 0,
                                     progressVolumes = media.mediaListEntry?.progressVolumes ?: 0,
@@ -265,15 +263,15 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                     private = media.mediaListEntry?.private ?: false,
                                     hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists ?: false,
                                     customLists = media.mediaListEntry?.customLists ?: 0,
-                                    startedAt = com.example.myani.data.response.Date(
-                                        day = media.mediaListEntry?.startedAt?.day ?: 0,
-                                        month = media.mediaListEntry?.startedAt?.month ?: 0,
-                                        year = media.mediaListEntry?.startedAt?.year ?: 0
+                                    startedAt = com.example.myani.data.response.DateNullable(
+                                        day = media.mediaListEntry?.startedAt?.day,
+                                        month = media.mediaListEntry?.startedAt?.month,
+                                        year = media.mediaListEntry?.startedAt?.year
                                     ),
-                                    completedAt = com.example.myani.data.response.Date(
-                                        day = media.mediaListEntry?.completedAt?.day ?: 0,
-                                        month = media.mediaListEntry?.completedAt?.month ?: 0,
-                                        year = media.mediaListEntry?.completedAt?.year ?: 0
+                                    completedAt = com.example.myani.data.response.DateNullable(
+                                        day = media.mediaListEntry?.completedAt?.day,
+                                        month = media.mediaListEntry?.completedAt?.month,
+                                        year = media.mediaListEntry?.completedAt?.year
                                     ),
                                     updatedAt = media.mediaListEntry?.updatedAt ?: 0,
                                     createdAt = media.mediaListEntry?.createdAt ?: 0,

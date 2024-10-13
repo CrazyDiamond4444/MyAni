@@ -6,7 +6,9 @@ package com.example.myani.ui.search
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -596,7 +599,7 @@ fun AdditionalFilterSections(
     Column {
         Text("Genres", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(4.dp))
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
             TextButton(onClick = { navController.navigate("genre") }) {
                 Text("Select Genre")
             }
@@ -666,7 +669,8 @@ fun CompactFilterSection(title: String, options: List<String>, selectedOption: S
 
     Column(modifier = Modifier
         .fillMaxWidth()
-        .padding(vertical = 4.dp)) {
+        .padding(vertical = 4.dp)
+    ) {
         Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
         Box(modifier = Modifier.fillMaxWidth()) {
             OutlinedButton(
@@ -687,7 +691,7 @@ fun CompactFilterSection(title: String, options: List<String>, selectedOption: S
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
                 modifier = Modifier
-                    .fillMaxWidth(0.9f)
+                    .fillMaxWidth(0.5f)
                     .heightIn(max = 200.dp)
             ) {
                 options.forEach { option ->

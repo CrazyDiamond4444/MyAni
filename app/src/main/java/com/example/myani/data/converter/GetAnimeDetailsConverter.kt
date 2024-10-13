@@ -128,31 +128,29 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
             isFavourite = media?.isFavourite,
             isFavouriteBlocked = media?.isFavouriteBlocked,
             mediaListEntry = com.example.myani.data.response.MediaListEntry(
-                id = media?.mediaListEntry?.id ?: 0,
-                mediaId = media?.mediaListEntry?.mediaId ?: 0,
-                userId = media?.mediaListEntry?.userId ?: 0,
-                status = com.example.myani.data.response.MediaListStatus(
-                    media?.mediaListEntry?.status.toString()
+                id = media?.mediaListEntry?.id,
+                mediaId = media?.mediaListEntry?.mediaId,
+                userId = media?.mediaListEntry?.userId,
+                status = media?.mediaListEntry?.status?.rawValue,
+                score = media?.mediaListEntry?.score,
+                progress = media?.mediaListEntry?.progress,
+                progressVolumes = media?.mediaListEntry?.progressVolumes,
+                repeat = media?.mediaListEntry?.repeat,
+                private = media?.mediaListEntry?.private,
+                hiddenFromStatusLists = media?.mediaListEntry?.hiddenFromStatusLists,
+                customLists = media?.mediaListEntry?.customLists,
+                startedAt = com.example.myani.data.response.DateNullable(
+                    day = media?.mediaListEntry?.startedAt?.day,
+                    month = media?.mediaListEntry?.startedAt?.month,
+                    year = media?.mediaListEntry?.startedAt?.year
                 ),
-                score = media?.mediaListEntry?.score ?: 0.0,
-                progress = media?.mediaListEntry?.progress ?: 0,
-                progressVolumes = media?.mediaListEntry?.progressVolumes ?: 0,
-                repeat = media?.mediaListEntry?.repeat ?: 0,
-                private = media?.mediaListEntry?.private ?: false,
-                hiddenFromStatusLists = media?.mediaListEntry?.hiddenFromStatusLists ?: false,
-                customLists = media?.mediaListEntry?.customLists ?: 0,
-                startedAt = com.example.myani.data.response.Date(
-                    day = media?.mediaListEntry?.startedAt?.day ?: 0,
-                    month = media?.mediaListEntry?.startedAt?.month ?: 0,
-                    year = media?.mediaListEntry?.startedAt?.year ?: 0
+                completedAt = com.example.myani.data.response.DateNullable(
+                    day = media?.mediaListEntry?.completedAt?.day,
+                    month = media?.mediaListEntry?.completedAt?.month,
+                    year = media?.mediaListEntry?.completedAt?.year
                 ),
-                completedAt = com.example.myani.data.response.Date(
-                    day = media?.mediaListEntry?.completedAt?.day ?: 0,
-                    month = media?.mediaListEntry?.completedAt?.month ?: 0,
-                    year = media?.mediaListEntry?.completedAt?.year ?: 0
-                ),
-                updatedAt = media?.mediaListEntry?.updatedAt ?: 0,
-                createdAt = media?.mediaListEntry?.createdAt ?: 0,
+                updatedAt = media?.mediaListEntry?.updatedAt,
+                createdAt = media?.mediaListEntry?.createdAt,
 
             ),
             siteUrl = media?.siteUrl,
@@ -206,7 +204,7 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                     )
                 } ?: listOf()
             ),
-            chapters = media?.chapters ?: 0,
+            chapters = media?.chapters,
             volumes = media?.volumes ?: 0,
             countryOfOrigin = media?.countryOfOrigin.toString(),
             trailer = Trailer(

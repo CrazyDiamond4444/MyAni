@@ -2,12 +2,16 @@ package com.example.myani.data.user.datastore
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.ViewerInformationQuery
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import javax.inject.Singleton
 
+@Singleton
 class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) {
 
     private val USER_ID = stringPreferencesKey("user_id")
@@ -46,6 +50,49 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
 
 
     private val lastExecutionKey = stringPreferencesKey("last_execution")
+
+    private val isLoggedIn = booleanPreferencesKey("is_logged_in")
+
+    private val token = stringPreferencesKey("token")
+
+    val tokenFlow: Flow<String?> = dataStore.data.map { preferences ->
+        preferences[token]
+    }
+
+    suspend fun saveToken(tokenValue: String) {
+        dataStore.edit { preferences ->
+            preferences[token] = tokenValue
+        }
+    }
+
+    suspend fun clearToken() {
+        dataStore.edit { preferences ->
+            preferences.remove(token)
+        }
+    }
+
+    suspend fun getToken(): String? {
+        return dataStore.data.first()[token]
+    }
+
+
+    suspend fun setLoggedIn() {
+        dataStore.edit { preferences ->
+            preferences[isLoggedIn] = true
+        }
+    }
+
+    suspend fun setLoggedOut() {
+        dataStore.edit { preferences ->
+            preferences[isLoggedIn] = false
+        }
+    }
+
+    suspend fun isLoggedIn() : Boolean {
+        return dataStore.data.map { preferences ->
+            preferences[isLoggedIn] ?: false
+        }.first()
+    }
 
     suspend fun saveLastExecution(date: String) {
         dataStore.edit { preferences ->
@@ -136,7 +183,9 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
             profileColor = preferences[USER_PROFILE_COLOR],
             updatedAt = preferences[USER_UPDATED_AT]?.toLong(),
             animeEpisodesWatched = preferences[ANIME_EPISODES_WATCHED],
-            mangaChaptersRead = preferences[MANGA_CHAPTERS_READ]
+            mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
+            isLoggedIn = isLoggedIn(),
+            token = preferences[token]
         )
     }
 
@@ -204,5 +253,7 @@ data class User(
     val profileColor: String?,
     val updatedAt: Long?,
     val animeEpisodesWatched: String?,
-    val mangaChaptersRead: String?
+    val mangaChaptersRead: String?,
+    val isLoggedIn: Boolean? = false,
+    val token: String?
 )

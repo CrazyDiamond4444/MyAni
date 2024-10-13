@@ -79,7 +79,7 @@ fun AiringAnimeCard(
     }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(media.coverImage?.large)
+        .data(media.coverImage?.large ?: media.coverImage?.medium)
         .crossfade(true)
         .build()
 
