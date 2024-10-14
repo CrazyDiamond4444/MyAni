@@ -1,14 +1,11 @@
 package com.example.myani.data.user.query
 
-import android.content.Context
 import com.apollographql.apollo.ApolloClient
 import com.example.ViewerInformationQuery
 import com.example.myani.data.user.datastore.UserViewModel
-import com.example.myani.data.user.tokenmanage.TokenViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import javax.inject.Singleton
 
 fun updateViewer(
     accessToken: String,

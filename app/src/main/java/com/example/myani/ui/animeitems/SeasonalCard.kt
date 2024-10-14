@@ -1,5 +1,6 @@
 package com.example.myani.ui.animeitems
 
+
 //noinspection UsingMaterialAndMaterial3Libraries
 //noinspection UsingMaterialAndMaterial3Libraries
 import androidx.compose.foundation.clickable
@@ -29,7 +30,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.navigateToAnimeDetails
@@ -49,8 +49,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { navigateToAnimeDetails(anime.id, navController) }
-            .padding(bottom = 16.dp),
+            .clickable { navigateToAnimeDetails(anime.id, navController) },
         shape = RoundedCornerShape(8.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
