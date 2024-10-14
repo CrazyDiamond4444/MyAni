@@ -185,7 +185,7 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
             animeEpisodesWatched = preferences[ANIME_EPISODES_WATCHED],
             mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
             isLoggedIn = isLoggedIn(),
-            token = preferences[token]
+            token = getToken()
         )
     }
 

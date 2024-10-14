@@ -124,7 +124,7 @@ fun MyApp(
 
     val isAdult = user?.displayAdultContent.toString().toBoolean()
 
-    val updateGenre = UpdateGenre(userPreferencesRepository)
+    val updateGenre = UpdateGenre(userPreferencesRepository, apolloClient)
 
     LaunchedEffect(Unit) {
         updateGenre.doWork()

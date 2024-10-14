@@ -22,10 +22,6 @@ import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
 
-val apolloClient = ApolloClient.Builder()
-    .serverUrl("https://graphql.anilist.co")
-    .build()
-
 data class Media(
     val title: Title,
     val bannerImage: String?
@@ -35,7 +31,7 @@ data class Title(
     val userPreferred: String
 )
 
-class UpdateGenre @Inject constructor(private val userPreferencesRepository: UserPreferencesRepository) {
+class UpdateGenre @Inject constructor(private val userPreferencesRepository: UserPreferencesRepository, private val apolloClient: ApolloClient) {
 
     suspend fun doWork() = coroutineScope {
         sendRequest()
@@ -272,6 +268,7 @@ class UpdateGenre @Inject constructor(private val userPreferencesRepository: Use
     }
 }
 
+//Not using right now but might be useful later
 @Composable
 fun ScheduleMonthlyTask(context: Context) {
     val scope = rememberCoroutineScope()
@@ -282,13 +279,13 @@ fun ScheduleMonthlyTask(context: Context) {
         val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
 
         if (lastExecution == null || hasMonthPassed(lastExecution!!, currentDate) || preferencesRepository.getGenre().first() == null) {
-            val monthlyWorker = UpdateGenre(preferencesRepository)
+//            val monthlyWorker = UpdateGenre(preferencesRepository)
 
-            monthlyWorker.doWork()
-
-            scope.launch {
-                preferencesRepository.saveLastExecution(currentDate)
-            }
+//            monthlyWorker.doWork()
+//
+//            scope.launch {
+//                preferencesRepository.saveLastExecution(currentDate)
+//            }
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -35,6 +36,7 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.LoadingScreen
+import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.ui.animeitems.SeasonalCard
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -74,8 +76,8 @@ fun SeasonalHeader(
     seasonalAnimes: List<Media>,
 ) {
 
-    val banners = rememberSaveable {
-        seasonalAnimes.filter{ it.bannerImage?.isNotBlank() == true }.map { it.bannerImage }
+    val banners : List<Pair<String, Int>> = rememberSaveable {
+        seasonalAnimes.filter { it.bannerImage?.isNotBlank() == true }.map { it.bannerImage!! to it.id }
     }
     var currentBannerIndex by rememberSaveable { mutableIntStateOf(0) }
 
@@ -86,7 +88,7 @@ fun SeasonalHeader(
 
     val scale by transition.animateFloat(
         initialValue = 1f,
-        targetValue = 1.08f,
+        targetValue = 1.1f,
         animationSpec = infiniteRepeatable(
             animation = tween(10000, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
@@ -126,9 +128,9 @@ fun SeasonalHeader(
                     )
             ) {
                 AsyncImage(
-                    model = banners[index],
+                    model = banners[index].first,
                     contentDescription = "Seasonal Anime Banner",
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().clickable { navigateToAnimeDetails(banners[index].second, navController) },
                     contentScale = ContentScale.Crop,
                 )
             }
@@ -187,14 +189,15 @@ fun SeasonalAnimeList(
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
             state = listState
         ) {
             items(animeList, key = { it.id }) { anime ->
                 SeasonalCard(anime, navController)
             }
         }
-
+        Box(modifier = Modifier.height(16.dp).fillMaxWidth())
     }
 
     LaunchedEffect(listState) {
