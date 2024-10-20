@@ -211,8 +211,10 @@ fun ListEditor(
                 )
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             HorizontalDivider()
+            Spacer(modifier = Modifier.height(4.dp))
+
             // Score
             Box(
                 modifier = Modifier.fillMaxWidth(),
