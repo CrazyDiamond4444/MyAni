@@ -27,3 +27,4 @@ const val ANILIST_MANGA_URL = "$ANILIST_URL/manga/"
 const val ANILIST_THREAD_URL = "$ANILIST_URL/forum/thread/"
 const val ANILIST_REVIEW_URL = "$ANILIST_URL/review/"
 
+const val UNKNOWN_CHAR = "─"

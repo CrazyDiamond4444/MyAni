@@ -89,6 +89,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -161,6 +162,7 @@ import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.animeitems.AnimatedStatusDot
 import com.example.myani.ui.animeitems.DarkLabelOverlay
 import com.example.myani.ui.animeitems.EditMediaProgressRow
+import com.example.myani.ui.animeitems.ListEditor
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
@@ -2157,14 +2159,14 @@ private fun StreamingLinksSection(links: List<ExternalLink>?) {
 fun FloatingMediaButton(
     media: MediaDetails,
     viewModel: AnimeDetailsViewModel,
-    user : User
+    user: User
 ) {
 
     var show by remember { mutableStateOf(false) }
 
 
     val (icon, backgroundColor) = when (media.mediaListEntry?.status) {
-        "CURRENT" -> Icons.Filled.PlayArrow to Color.Green
+        "CURRENT" -> Icons.Filled.PlayArrow to Color(0xFF2F8133)
         "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
         "COMPLETED" -> Icons.Filled.Check to Color.Blue
         "DROPPED" -> Icons.Filled.Close to Color.Red
@@ -2197,178 +2199,9 @@ fun FloatingMediaButton(
 
     if (show) {
         if (user.isLoggedIn == true) {
+            viewModel.modalBottomSheetLaunched()
             ListEditor(media = media, viewModel = viewModel) {
                 show = false
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun ListEditor(
-    media: MediaDetails,
-    viewModel: AnimeDetailsViewModel,
-    onDismiss: () -> Unit
-) {
-
-
-//    val progress by remember { mutableIntStateOf(media.mediaListEntry?.progress ?: 0) }
-//    val status by remember { mutableStateOf(media.mediaListEntry?.status) }
-//    val score by remember { mutableStateOf(media.mediaListEntry?.score) }
-//    val progressVolumes by remember { mutableStateOf(media.mediaListEntry?.progressVolumes) }
-//    val repeat by remember { mutableStateOf(media.mediaListEntry?.repeat) }
-//    val private by remember { mutableStateOf(media.mediaListEntry?.private) }
-//    val hiddenFromStatusLists by remember { mutableStateOf(media.mediaListEntry?.hiddenFromStatusLists) }
-//    val customLists by remember { mutableStateOf(media.mediaListEntry?.customLists) }
-//    val startedAt by remember { mutableStateOf(media.mediaListEntry?.startedAt) }
-//    val completedAt by remember { mutableStateOf(media.mediaListEntry?.completedAt) }
-//    val updatedAt by remember { mutableStateOf(media.mediaListEntry?.updatedAt) }
-//    val createdAt by remember { mutableStateOf(media.mediaListEntry?.createdAt) }
-
-
-
-    val context = LocalContext.current
-
-    val userScoring = UserPreferencesRepository(context.dataStore).userScoreFormat
-
-    val isKeyboardVisible = WindowInsets.isImeVisible
-    val keyboardController = LocalSoftwareKeyboardController.current
-
-    ModalBottomSheet(
-        onDismissRequest = { onDismiss() },
-        windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
-        properties = ModalBottomSheetProperties(
-            shouldDismissOnBackPress = true,
-            securePolicy = SecureFlagPolicy.Inherit,
-            isFocusable = true
-        ),
-    ) {
-
-        BackHandler(enabled = true) {
-            if (isKeyboardVisible) keyboardController?.hide()
-            else onDismiss()
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            TextButton(onClick = {
-                viewModel.cancel()
-                onDismiss()
-            }) {
-                Text(text = "Cancel")
-            }
-
-            Button(onClick = { viewModel.save() }) {
-                Text(text = "Save")
-            }
-        }
-
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            Text(
-                text = media.title.userPreferred.toString(),
-                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (colorFromString(media.coverImage.color.toString()) == Color.Gray) Color.White else colorFromString(
-                    media.coverImage.color.toString()
-                )
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CompactFilterSection2(title = "Status", options = statusList, selectedOption = media.mediaListEntry?.status) {
-                viewModel.setStatus(it)
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(text = "Progress", style = MaterialTheme.typography.bodyMedium)
-
-            EditMediaProgressRow(
-                label = if (media.type == "ANIME") "Episodes" else "Chapters",
-                icon = if (media.type == "ANIME") R.drawable.ic_play_arrow else R.drawable.ic_chapter,
-                progress = media.mediaListEntry?.progress,
-                totalProgress = if(media.type == "ANIME") media.episodes else media.chapters,
-                onValueChange = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgress(it.toIntOrNull(), media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgress(it.toIntOrNull(), media.chapters)
-                        }
-                    }
-                },
-                onMinusClick = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgressMinus(media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgressMinus(media.chapters)
-
-                        }
-                    }
-                },
-                onPlusClick = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgressPlus(media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgressPlus(media.chapters)
-                        }
-                    }
-                }
-            )
-        }
-    }
-}
-
-
-@Composable
-fun CompactFilterSection2(title: String, options: List<String>, selectedOption: String?, onOptionSelected: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 4.dp)
-    ) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-            ) {
-                Text(
-                    selectedOption ?: "Planning",
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Start,
-                    fontSize = 14.sp
-                )
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier
-                    .fillMaxWidth(0.5f)
-                    .heightIn(max = 200.dp)
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option, fontSize = 14.sp) },
-                        onClick = {
-                            onOptionSelected(option)
-                            expanded = false
-                        }
-                    )
-                }
             }
         }
     }

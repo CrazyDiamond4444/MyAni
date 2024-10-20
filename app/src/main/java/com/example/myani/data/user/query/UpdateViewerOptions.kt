@@ -14,7 +14,7 @@ fun updateViewer(
 ) {
     CoroutineScope(Dispatchers.IO).launch {
         val response = apolloClient.query(ViewerInformationQuery()).addHttpHeader("Authorization", "Bearer $accessToken").execute()
-        handleResponse(response.data, userViewModel, accessToken)
+        userViewModel.saveViewerData(response.data, accessToken)
     }
 }
 
@@ -24,28 +24,7 @@ fun updateViewer(
 ) {
     CoroutineScope(Dispatchers.IO).launch {
         val response = apolloClient.query(ViewerInformationQuery()).execute()
-        handleResponse(response.data, userViewModel)
+        userViewModel.saveViewerData(response.data)
     }
-}
-
-fun handleResponse(
-    response: ViewerInformationQuery.Data?,
-    userViewModel: UserViewModel,
-    accessToken: String
-) {
-    userViewModel.saveViewerData(response, accessToken)
-}
-
-fun handleResponse(
-    response: ViewerInformationQuery.Data?,
-    userViewModel: UserViewModel,
-) {
-
-    userViewModel.saveViewerData(response)
-}
-
-
-fun handleError(error: String) {
-    println("Error: $error")
 }
 

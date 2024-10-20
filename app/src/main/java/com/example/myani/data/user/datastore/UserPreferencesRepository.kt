@@ -1,14 +1,21 @@
 package com.example.myani.data.user.datastore
 
+import android.content.Context
+import androidx.compose.ui.text.intl.Locale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.example.ViewerInformationQuery
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.runBlocking
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
 @Singleton
@@ -50,6 +57,8 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
 
 
     private val lastExecutionKey = stringPreferencesKey("last_execution")
+
+    private val LAST_SAVED_DATE_KEY = longPreferencesKey("last_saved_date")
 
     private val isLoggedIn = booleanPreferencesKey("is_logged_in")
 
@@ -106,7 +115,33 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
         }
     }
 
+    suspend fun setLoginDate() {
+        dataStore.edit { preferences ->
+            preferences[LAST_SAVED_DATE_KEY] = LocalDate.now().toEpochDay()
+        }
+    }
 
+    //Token's expiration date is 365 days. Just for safety it returns as expired in 364 days
+    fun hasOneYearPassed(context: Context): Boolean {
+        val savedDateEpochDay = runBlocking {
+            val preferences = context.dataStore.data.first()
+            preferences[LAST_SAVED_DATE_KEY] ?: return@runBlocking 0L
+        }
+
+        if (savedDateEpochDay == 0L) {
+            return false
+        }
+
+        val savedDate = LocalDate.ofEpochDay(savedDateEpochDay)
+        val currentDate = LocalDate.now()
+
+        val daysBetween = TimeUnit.DAYS.convert(
+            java.time.Duration.between(savedDate.atStartOfDay(), currentDate.atStartOfDay()).toMillis(),
+            TimeUnit.MILLISECONDS
+        )
+
+        return daysBetween >= 364
+    }
 
     val userName: Flow<String?> = dataStore.data
         .map { preferences -> preferences[USER_NAME] }
@@ -185,7 +220,8 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
             animeEpisodesWatched = preferences[ANIME_EPISODES_WATCHED],
             mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
             isLoggedIn = isLoggedIn(),
-            token = getToken()
+            token = getToken(),
+            lastSaved = preferences[LAST_SAVED_DATE_KEY]
         )
     }
 
@@ -255,5 +291,6 @@ data class User(
     val animeEpisodesWatched: String?,
     val mangaChaptersRead: String?,
     val isLoggedIn: Boolean? = false,
-    val token: String?
+    val token: String?,
+    val lastSaved: Long?
 )

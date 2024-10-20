@@ -17,6 +17,7 @@ import com.example.myani.data.response.Recommendation
 import com.example.myani.data.response.RelatedMedia
 import com.example.myani.data.response.Staff2
 import com.example.myani.data.response.Trailer
+import com.example.myani.helper.parseMultiplePairs
 
 fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
     return this.Media.let { media ->
@@ -138,7 +139,7 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                 repeat = media?.mediaListEntry?.repeat,
                 private = media?.mediaListEntry?.private,
                 hiddenFromStatusLists = media?.mediaListEntry?.hiddenFromStatusLists,
-                customLists = media?.mediaListEntry?.customLists,
+                customLists = parseMultiplePairs(media?.mediaListEntry?.customLists),
                 startedAt = com.example.myani.data.response.DateNullable(
                     day = media?.mediaListEntry?.startedAt?.day,
                     month = media?.mediaListEntry?.startedAt?.month,

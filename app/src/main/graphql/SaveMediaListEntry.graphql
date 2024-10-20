@@ -1,5 +1,27 @@
-mutation SaveMediaListEntry($saveMediaListEntryId: Int, $status: MediaListStatus, $scoreRaw: Int, $progress: Int, $progressVolumes: Int, $repeat: Int, $private: Boolean, $hiddenFromStatusLists: Boolean, $customLists: [String], $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput) {
-  SaveMediaListEntry(id: $saveMediaListEntryId, status: $status, scoreRaw: $scoreRaw, progress: $progress, progressVolumes: $progressVolumes, repeat: $repeat, private: $private, hiddenFromStatusLists: $hiddenFromStatusLists, customLists: $customLists, startedAt: $startedAt, completedAt: $completedAt) {
+mutation SaveMediaListEntry($status: MediaListStatus, $progress: Int, $progressVolumes: Int, $repeat: Int, $private: Boolean, $hiddenFromStatusLists: Boolean, $customLists: [String], $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput, $mediaId: Int, $saveMediaListEntryId: Int, $score: Float) {
+  SaveMediaListEntry(status: $status, progress: $progress, progressVolumes: $progressVolumes, repeat: $repeat, private: $private, hiddenFromStatusLists: $hiddenFromStatusLists, customLists: $customLists, startedAt: $startedAt, completedAt: $completedAt, mediaId: $mediaId, id: $saveMediaListEntryId, score: $score) {
     id
+    userId
+    mediaId
+    status
+    score
+    progress
+    progressVolumes
+    repeat
+    private
+    hiddenFromStatusLists
+    customLists
+    startedAt {
+      day
+      month
+      year
+    }
+    completedAt {
+      day
+      month
+      year
+    }
+    updatedAt
+    createdAt
   }
 }

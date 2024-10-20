@@ -45,16 +45,16 @@ fun SearchSeasonalQuery.Data.convert() : PagedMediaResponse<Media> {
                 isFavouriteBlocked = it.isFavouriteBlocked,
                 status = it.status?.toString() ?: "",
                 mediaListEntry = com.example.myani.data.response.MediaListEntry(
-                    id = it.mediaListEntry?.id ?: 0,
-                    userId = it.mediaListEntry?.userId ?: 0,
-                    mediaId = it.mediaListEntry?.mediaId ?: 0,
+                    id = it.mediaListEntry?.id,
+                    userId = it.mediaListEntry?.userId,
+                    mediaId = it.mediaListEntry?.mediaId,
                     status = it.mediaListEntry?.status?.rawValue,
-                    score = it.mediaListEntry?.score ?: 0.0,
-                    progress = it.mediaListEntry?.progress ?: 0,
-                    progressVolumes = it.mediaListEntry?.progressVolumes ?: 0,
-                    repeat = it.mediaListEntry?.repeat ?: 0,
-                    private = it.mediaListEntry?.private ?: false,
-                    hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists ?: false,
+                    score = it.mediaListEntry?.score,
+                    progress = it.mediaListEntry?.progress,
+                    progressVolumes = it.mediaListEntry?.progressVolumes,
+                    repeat = it.mediaListEntry?.repeat,
+                    private = it.mediaListEntry?.private,
+                    hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists,
                     customLists = it.mediaListEntry?.customLists ?: 0,
                     startedAt = com.example.myani.data.response.DateNullable(
                         day = it.mediaListEntry?.startedAt?.year,
@@ -66,8 +66,8 @@ fun SearchSeasonalQuery.Data.convert() : PagedMediaResponse<Media> {
                         month = it.mediaListEntry?.completedAt?.month,
                         year = it.mediaListEntry?.completedAt?.day
                     ),
-                    updatedAt = it.mediaListEntry?.updatedAt ?: 0,
-                    createdAt = it.mediaListEntry?.createdAt ?: 0
+                    updatedAt = it.mediaListEntry?.updatedAt,
+                    createdAt = it.mediaListEntry?.createdAt
                 ),
                 format = it.format?.toString() ?: "",
                 meanScore = it.meanScore ?: 0,

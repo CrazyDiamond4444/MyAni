@@ -41,8 +41,8 @@ fun GenreScreen(
             mutableStateOf(setOf())
         else
             mutableStateOf(
-            selectedGenresViewModel.toSet()
-        )
+                selectedGenresViewModel.toSet()
+            )
     }
 
     Scaffold(
@@ -107,7 +107,7 @@ fun GenreScreen(
 fun TopBar(
     onNavigateBack: () -> Unit,
     viewModel: SearchViewModel,
-    selectedGenres: Set<String>
+    selectedGenres: Set<String>,
 ) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -155,7 +155,7 @@ private fun GenreCard(
     image: String,
     text: String,
     isSelected: Boolean,
-    onSelect: (Boolean) -> Unit
+    onSelect: (Boolean) -> Unit,
 ) {
     Card(
         modifier = Modifier
@@ -166,7 +166,9 @@ private fun GenreCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
         border = BorderStroke(
             width = if (isSelected) 3.dp else 1.dp,
-            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(
+                alpha = 0.12f
+            )
         )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {

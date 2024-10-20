@@ -1,5 +1,6 @@
 package com.example.myani.ui.app
 
+import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -82,7 +83,7 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
 fun ProvideApolloClient(
     user: User?,
     imageLoader: ImageLoader,
-    userPreferencesRepository: UserPreferencesRepository
+    userPreferencesRepository: UserPreferencesRepository,
 ) {
     val apolloClient: ApolloClient = when (user?.token) {
         null -> ApolloClient.Builder()
@@ -97,11 +98,24 @@ fun ProvideApolloClient(
 
     val userViewModel = viewModel<UserViewModel>()
 
-    if (user != null) {
-        if (user.token != null) {
-            updateViewer(userViewModel, apolloClient)
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        if (user != null) {
+            if (user.token != null) {
+                if (userPreferencesRepository.hasOneYearPassed(context = context)) {
+                    userPreferencesRepository.clearViewer()
+                    Toast.makeText(
+                        context,
+                        "Token expired. Please log in again.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                } else
+                    updateViewer(userViewModel, apolloClient)
+            }
         }
     }
+
 
     MyApp(
         apolloClient = apolloClient,
@@ -117,7 +131,7 @@ fun MyApp(
     apolloClient: ApolloClient,
     imageLoader: ImageLoader,
     user: User?,
-    userPreferencesRepository: UserPreferencesRepository
+    userPreferencesRepository: UserPreferencesRepository,
 ) {
     val navController = rememberNavController()
 
@@ -135,10 +149,12 @@ fun MyApp(
     )
 
     if (user != null) {
-        
-        Box(modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)) {
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.background)
+        ) {
             NavHost(navController = navController, startDestination = "home") {
 
                 composable(
@@ -228,7 +244,8 @@ fun MyApp(
                     val viewModel: CharacterDetailViewModel = viewModel(
                         factory = CharacterDetailViewModelFactory(apolloClient)
                     )
-                    val characterId = remember { backStackEntry.arguments?.getInt("characterId") ?: 0 }
+                    val characterId =
+                        remember { backStackEntry.arguments?.getInt("characterId") ?: 0 }
                     CharacterDetailScreen(
                         viewModel = viewModel,
                         characterId = characterId,

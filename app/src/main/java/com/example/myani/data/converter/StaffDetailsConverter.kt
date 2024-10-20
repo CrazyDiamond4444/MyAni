@@ -114,17 +114,17 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                     averageScore = it.node?.averageScore ?: 0,
                     format = (it.node?.format ?: "").toString(),
                     mediaListEntry = MediaListEntry(
-                        id = it.node?.mediaListEntry?.id ?: 0,
-                        mediaId = it.node?.mediaListEntry?.mediaId ?: 0,
-                        userId = it.node?.mediaListEntry?.userId ?: 0,
+                        id = it.node?.mediaListEntry?.id,
+                        mediaId = it.node?.mediaListEntry?.mediaId,
+                        userId = it.node?.mediaListEntry?.userId,
                         status = it.node?.mediaListEntry?.status?.rawValue,
-                        score = it.node?.mediaListEntry?.score ?: 0.0,
-                        progress = it.node?.mediaListEntry?.progress ?: 0,
-                        progressVolumes = it.node?.mediaListEntry?.progressVolumes ?: 0,
-                        repeat = it.node?.mediaListEntry?.repeat ?: 0,
-                        private = it.node?.mediaListEntry?.private ?: false,
-                        hiddenFromStatusLists = it.node?.mediaListEntry?.hiddenFromStatusLists ?: false,
-                        customLists = it.node?.mediaListEntry?.customLists ?: 0,
+                        score = it.node?.mediaListEntry?.score,
+                        progress = it.node?.mediaListEntry?.progress,
+                        progressVolumes = it.node?.mediaListEntry?.progressVolumes,
+                        repeat = it.node?.mediaListEntry?.repeat,
+                        private = it.node?.mediaListEntry?.private,
+                        hiddenFromStatusLists = it.node?.mediaListEntry?.hiddenFromStatusLists,
+                        customLists = it.node?.mediaListEntry?.customLists,
                         startedAt = DateNullable(
                             day = it.node?.mediaListEntry?.startedAt?.day,
                             month = it.node?.mediaListEntry?.startedAt?.month,
@@ -135,8 +135,8 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                             month = it.node?.mediaListEntry?.startedAt?.month,
                             year = it.node?.mediaListEntry?.startedAt?.year
                         ),
-                        updatedAt = it.node?.mediaListEntry?.updatedAt ?: 0,
-                        createdAt = it.node?.mediaListEntry?.createdAt ?: 0
+                        updatedAt = it.node?.mediaListEntry?.updatedAt,
+                        createdAt = it.node?.mediaListEntry?.createdAt
                     )
                 ),
                 staffRole = it.staffRole ?: ""

@@ -17,7 +17,6 @@ import javax.inject.Singleton
 @HiltViewModel
 class UserViewModel @Inject constructor(private val repository: UserPreferencesRepository) : ViewModel() {
 
-    val userName = repository.userName
 
     fun saveViewerData(
         jsonString: ViewerInformationQuery.Data?,
@@ -28,6 +27,7 @@ class UserViewModel @Inject constructor(private val repository: UserPreferencesR
 
                 repository.setLoggedIn()
                 repository.saveToken(accessToken)
+                repository.setLoginDate()
 
                 repository.saveViewer(jsonString)
 
