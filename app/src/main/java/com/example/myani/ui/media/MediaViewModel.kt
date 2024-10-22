@@ -365,7 +365,7 @@ class AnimeDetailsViewModel(
         }
     }
 
-    private var savingState = MutableStateFlow(true)
+    private var savingState = MutableStateFlow(false)
     val isSaving = savingState.asStateFlow()
 
     fun modalBottomSheetLaunched() {
@@ -375,8 +375,7 @@ class AnimeDetailsViewModel(
     fun save() {
         viewModelScope.launch {
             try {
-                savingState.value = true
-                if(_uiState.value.mediaDetails?.mediaListEntry == null || _uiState.value.mediaDetails?.id == null) {
+                if(_uiState.value.mediaDetails?.mediaListEntry == null || _uiState.value.mediaDetails?.mediaListEntry?.id == null) {
                     apolloClient.mutation(
                         SaveMediaListEntryMutation(
                             mediaId = Optional.presentIfNotNull(
@@ -576,11 +575,10 @@ class AnimeDetailsViewModel(
 
                     }
                 }
+                savingState.value = false
 
             } catch (e: Exception) {
                 println(e.localizedMessage)
-            } finally {
-                savingState.value = false
             }
         }
     }
