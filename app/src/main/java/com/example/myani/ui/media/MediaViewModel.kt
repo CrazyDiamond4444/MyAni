@@ -365,7 +365,7 @@ class AnimeDetailsViewModel(
         }
     }
 
-    private var savingState = MutableStateFlow(false)
+    private var savingState = MutableStateFlow(true)
     val isSaving = savingState.asStateFlow()
 
     fun modalBottomSheetLaunched() {
@@ -575,10 +575,11 @@ class AnimeDetailsViewModel(
 
                     }
                 }
-                savingState.value = false
 
             } catch (e: Exception) {
                 println(e.localizedMessage)
+            } finally {
+                savingState.value = false
             }
         }
     }

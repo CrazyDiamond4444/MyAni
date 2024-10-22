@@ -106,6 +106,10 @@ fun ListEditor(
         ),
     ) { dismiss ->
 
+        if (!savingState.value) {
+            dismiss()
+        }
+
         BackHandler(enabled = true) {
             if (isKeyboardVisible) keyboardController?.hide()
             else dismiss()
@@ -127,9 +131,6 @@ fun ListEditor(
             Button(onClick = {
                 viewModel.setStatus(listStatusTemp.value!!)
                 viewModel.save()
-                if (!savingState.value) {
-                    dismiss()
-                }
             }) {
                 Text(text = "Save")
             }
