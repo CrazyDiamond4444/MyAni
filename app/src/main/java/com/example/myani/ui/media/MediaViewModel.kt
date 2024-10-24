@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.example.DeleteMediaMutation
 import com.example.GetAnimeDetailsQuery
 import com.example.MediaReviewsQuery
 import com.example.SaveMediaListEntryMutation
@@ -333,6 +334,29 @@ class AnimeDetailsViewModel(
         }
     }
 
+    fun setHiddenFromStatusList(value: Boolean) {
+        _uiState.update {
+            it.copy(
+                mediaDetails = it.mediaDetails?.copy(
+                    mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                        hiddenFromStatusLists = value
+                    )
+                )
+            )
+        }
+    }
+
+    fun setPrivate(value: Boolean) {
+        _uiState.update {
+            it.copy(
+                mediaDetails = it.mediaDetails?.copy(
+                    mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                        private = value
+                    )
+                )
+            )
+        }
+    }
 
     fun cancel() {
         _uiState.update {
@@ -630,6 +654,32 @@ class AnimeDetailsViewModel(
                     )
                 )
             )
+        }
+    }
+
+    fun delete() {
+        viewModelScope.launch {
+            try {
+                apolloClient.mutation(
+                    DeleteMediaMutation(
+                        deleteMediaListEntryId = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.id)
+                    )
+                ).execute().let {
+                    if (it.data?.DeleteMediaListEntry?.deleted == true) {
+                        _uiState.update {
+                            it.copy(
+                                mediaDetails = it.mediaDetails?.copy(
+                                    mediaListEntry = null
+                                )
+                            )
+                        }
+                    }
+                }
+            } catch(e: Exception) {
+                println(e.localizedMessage)
+            } finally {
+                savingState.value = false
+            }
         }
     }
 

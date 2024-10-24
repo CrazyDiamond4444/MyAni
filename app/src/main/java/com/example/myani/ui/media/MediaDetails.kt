@@ -8,9 +8,11 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutBack
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -113,13 +115,16 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.SecureFlagPolicy
@@ -1190,26 +1195,54 @@ fun SegmentedButton(
     selectedItemIndex: Int,
     onItemSelected: (Int) -> Unit
 ) {
+
     Row(
         modifier = modifier
-            .height(48.dp)
+            .height(36.dp)
             .clip(RoundedCornerShape(24.dp))
             .background(Color(0xFF2C2C2E))
     ) {
         items.forEachIndexed { index, item ->
             val isSelected = index == selectedItemIndex
-            IconButton(
-                onClick = { onItemSelected(index) },
+
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .background(if (isSelected) Color(0xFF7C7CF5) else Color.Transparent)
             ) {
-                Icon(
-                    painter = painterResource(id = item.icon),
-                    contentDescription = item.s,
-                    tint = Color.White
-                )
+                // Selection background - only visible for selected item
+                if (isSelected) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xFF7C7CF5))
+                    )
+                }
+
+                // Icon button
+                IconButton(
+                    onClick = { onItemSelected(index) },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    val scale by animateFloatAsState(
+                        targetValue = if (isSelected) 1.2f else 1f,
+                        animationSpec = spring(
+                            dampingRatio = 0.7f,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "icon scale"
+                    )
+
+                    Icon(
+                        painter = painterResource(id = item.icon),
+                        contentDescription = item.s,
+                        tint = Color.White,
+                        modifier = Modifier.graphicsLayer {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    )
+                }
             }
         }
     }
@@ -1264,11 +1297,19 @@ data class HeaderInfo(
 private fun EpisodeInfo(anime: MediaDetails) {
     val isAiring =
         anime.nextAiringEpisode?.episode != 0 && anime.nextAiringEpisode?.episode != null && anime.status == "RELEASING"
-    val episodeInfo = if (isAiring && anime.type == "ANIME") {
-        "Episodes: ${(anime.nextAiringEpisode?.episode)?.minus(1) ?: "??"}/${anime.episodes ?: "??"}"
-    } else {
-        "Episodes: ${if (anime.type == "ANIME") anime.episodes ?: "??" else anime.chapters ?: "??"}"
+
+    val episodeInfo : String = when(anime.type) {
+        "ANIME" -> {
+            if (isAiring)
+                "Episodes: ${(anime.nextAiringEpisode?.episode)?.minus(1) ?: "??"}/${anime.episodes ?: "??"}"
+            else
+                "Episodes: ${anime.episodes ?: "??"}"
+        }
+        else -> {
+            "Chapters: ${anime.chapters ?: "??"}"
+        }
     }
+
 
     val startDate = anime.startDate.let { "Start Date: ${it.day}/${it.month}/${it.year}" }
 
@@ -1286,7 +1327,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
     }
 
     if (isAiring) {
-        Column(modifier = Modifier.padding(end = 16.dp, start = 16.dp, top = 8.dp, bottom = 16.dp)) {
+        Column(modifier = Modifier.padding(end = 16.dp, start = 16.dp, bottom = 16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = episodeInfo,
@@ -1314,7 +1355,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(end = 16.dp, start = 16.dp, bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(

@@ -1,41 +1,53 @@
 package com.example.myani.ui.animeitems
 
+import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -44,26 +56,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextIndent
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.SecureFlagPolicy
+import androidx.wear.compose.material.InlineSlider
 import com.example.myani.R
 import com.example.myani.data.model.maxValue
 import com.example.myani.data.model.smileyIcon
 import com.example.myani.data.response.MediaDetails
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.dataStore
-import com.example.myani.helper.colorFromString
 import com.example.myani.ui.media.AnimeDetailsViewModel
+import com.example.myani.ui.media.SegmentedButton
+import com.example.myani.ui.media.SegmentedButtonItem
 import com.example.myani.utils.NumberUtils.format
 import com.example.myani.utils.NumberUtils.toDoubleLocaleInvariant
 import com.example.myani.utils.UNKNOWN_CHAR
@@ -91,10 +110,12 @@ fun ListEditor(
 
     val userScoring = UserPreferencesRepository(context.dataStore).userScoreFormat.collectAsState(initial = "POINT_10").value
 
-    val savingState = viewModel.isSaving.collectAsState(initial = false)
+    val savingState = viewModel.isSaving.collectAsState(initial = true)
 
     val isKeyboardVisible = WindowInsets.isImeVisible
     val keyboardController = LocalSoftwareKeyboardController.current
+
+    var selectedIndex by remember { mutableIntStateOf(1) }
 
     ModalBottomSheet(
         onDismissed = { onDismiss() },
@@ -136,99 +157,371 @@ fun ListEditor(
             }
         }
 
-        Column(modifier = Modifier.padding(16.dp)) {
-
-            Text(
-                text = media.title.userPreferred.toString(),
-                style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (colorFromString(media.coverImage.color.toString()) == Color.Gray) Color.White else colorFromString(
-                    media.coverImage.color.toString()
-                ),
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-
-            HorizontalDivider()
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            CompactFilterSection2(title = "Status", options = statusList, selectedOption = listStatusTemp.value!!) {
-                listStatusTemp.value = it
+        when(selectedIndex) {
+            0 ->  {
+                ListSettingsSection(media = media, viewModel = viewModel)
             }
-            Spacer(modifier = Modifier.height(8.dp))
-
-            EditMediaProgressRow(
-                label = if (media.type == "ANIME") "Episodes" else "Chapters",
-                icon = if (media.type == "ANIME") R.drawable.ic_play_arrow else R.drawable.ic_chapter,
-                progress = media.mediaListEntry?.progress,
-                totalProgress = if(media.type == "ANIME") media.episodes else media.chapters,
-                onValueChange = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgress(it.toIntOrNull(), media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgress(it.toIntOrNull(), media.chapters)
-                        }
-                    }
-                },
-                onMinusClick = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgressMinus(media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgressMinus(media.chapters)
-
+            1 -> {
+                ListStatusSection(media = media, viewModel = viewModel)
+            }
+            2 -> {
+                ScoreView(
+                    format = userScoringFormat(userScoring),
+                    rating = media.mediaListEntry?.score,
+                    onRatingChanged = {
+                        when(userScoringFormat(userScoring)) {
+                            ScoreFormat.POINT_10 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore10(it1) }
+                            ScoreFormat.POINT_100 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore100(it1) }
+                            ScoreFormat.POINT_10_DECIMAL -> it?.let { it1 ->
+                                viewModel.setScore10Decimal(
+                                    it1
+                                )
+                            }
+                            ScoreFormat.POINT_5 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore5(it1) }
+                            ScoreFormat.POINT_3 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore3(it1) }
+                            else -> it?.toInt()?.let { it1 -> viewModel.setScore10(it1) }
                         }
                     }
-                },
-                onPlusClick = {
-                    when(media.type) {
-                        "ANIME" -> {
-                            viewModel.setProgressPlus(media.episodes)
-                        }
-                        "MANGA" -> {
-                            viewModel.setProgressPlus(media.chapters)
-                        }
+                )
+            }
+
+        }
+
+        SegmentedButton(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            items = listOf(
+                SegmentedButtonItem(R.drawable.ic_setting, "Settings"),
+                SegmentedButtonItem(R.drawable.bookmark_24, "Progress"),
+                SegmentedButtonItem(R.drawable.star_24, "Rating")
+            ),
+            selectedItemIndex = selectedIndex,
+            onItemSelected = { selectedIndex = it }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+    }
+}
+
+fun userScoringFormat(s : String?) : ScoreFormat {
+    return when(s) {
+        "POINT_10" -> ScoreFormat.POINT_10
+        "POINT_10_DECIMAL" -> ScoreFormat.POINT_10_DECIMAL
+        "POINT_5" -> ScoreFormat.POINT_5
+        "POINT_3" -> ScoreFormat.POINT_3
+        else -> ScoreFormat.POINT_10
+    }
+}
+
+@Composable
+fun ListSettingsSection(media: MediaDetails, viewModel: AnimeDetailsViewModel) {
+    SwitchPreference(
+        title = "Hide from status lists",
+        preferenceValue = media.mediaListEntry?.hiddenFromStatusLists,
+        icon = R.drawable.ic_non_visible,
+        iconTint = LocalContentColor.current,
+        iconPadding = PaddingValues(
+            start = 16.dp,
+            top = 16.dp,
+            bottom = 16.dp
+        ),
+        onValueChange = { viewModel.setHiddenFromStatusList(it) },
+    )
+    SwitchPreference(
+        title = "Private",
+        preferenceValue = media.mediaListEntry?.private,
+        icon = R.drawable.ic_lock,
+        iconTint = LocalContentColor.current,
+        iconPadding = PaddingValues(
+            start = 16.dp,
+            top = 16.dp,
+            bottom = 16.dp
+        ),
+        onValueChange = { viewModel.setPrivate(it) },
+    )
+    OutlinedButton(
+        onClick = { viewModel.delete() },
+        shape = RoundedCornerShape(92.dp),
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth()
+    ) {
+        Text(
+            text = "Delete",
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = Color.Red
+        )
+    }
+}
+
+@Composable
+fun ListStatusSection(
+    media: MediaDetails,
+    viewModel: AnimeDetailsViewModel
+) {
+    var isDialogOpen by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OutlinedButton(
+            onClick = { isDialogOpen = true },
+            shape = RoundedCornerShape(92.dp),
+
+            modifier = Modifier
+
+                .fillMaxWidth()
+        ) {
+            Text(text = media.mediaListEntry?.status ?: "Planning", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+        }
+
+        EditMediaProgressRow(
+            label = if (media.type == "ANIME") "Episodes" else "Chapters",
+            icon = if (media.type == "ANIME") R.drawable.ic_play_arrow else R.drawable.ic_chapter,
+            progress = media.mediaListEntry?.progress,
+            totalProgress = if(media.type == "ANIME") media.episodes else media.chapters,
+            onValueChange = {
+                when(media.type) {
+                    "ANIME" -> {
+                        viewModel.setProgress(it.toIntOrNull(), media.episodes)
+                    }
+                    "MANGA" -> {
+                        viewModel.setProgress(it.toIntOrNull(), media.chapters)
                     }
                 }
-            )
-
-            if (media.type == "MANGA") {
-                EditMediaProgressRow(
-                    label = "Volumes",
-                    icon = R.drawable.bookmark_24,
-                    progress = media.mediaListEntry?.progressVolumes,
-                    modifier = Modifier.padding(end = 16.dp, top = 8.dp),
-                    totalProgress = media.volumes,
-                    onValueChange = { viewModel.changeVolumeProgress(it.toIntOrNull(), media.volumes) },
-                    onMinusClick = {
-                        viewModel.changeVolumeProgress(media.mediaListEntry?.progressVolumes?.minus(1), media.volumes)
-                    },
-                    onPlusClick = {
-                        viewModel.changeVolumeProgress(media.mediaListEntry?.progressVolumes?.plus(1), media.volumes)
+            },
+            onMinusClick = {
+                when(media.type) {
+                    "ANIME" -> {
+                        viewModel.setProgressMinus(media.episodes)
                     }
-                )
+                    "MANGA" -> {
+                        viewModel.setProgressMinus(media.chapters)
+
+                    }
+                }
+            },
+            onPlusClick = {
+                when(media.type) {
+                    "ANIME" -> {
+                        viewModel.setProgressPlus(media.episodes)
+                    }
+                    "MANGA" -> {
+                        viewModel.setProgressPlus(media.chapters)
+                    }
+                }
             }
+        )
 
-            Spacer(modifier = Modifier.height(4.dp))
-            HorizontalDivider()
-            Spacer(modifier = Modifier.height(4.dp))
+        if (media.type == "MANGA") {
+            EditMediaProgressRow(
+                label = "Volumes",
+                icon = R.drawable.bookmark_24,
+                progress = media.mediaListEntry?.progressVolumes,
+                totalProgress = media.volumes,
+                onValueChange = { viewModel.changeVolumeProgress(it.toIntOrNull(), media.volumes) },
+                onMinusClick = {
+                    viewModel.changeVolumeProgress(media.mediaListEntry?.progressVolumes?.minus(1), media.volumes)
+                },
+                onPlusClick = {
+                    viewModel.changeVolumeProgress(media.mediaListEntry?.progressVolumes?.plus(1), media.volumes)
+                }
+            )
+        }
 
-            // Score
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
+
+        // Show Dialog with status cards when the button is clicked
+        if (isDialogOpen) {
+            StatusSelectionDialog(
+                statuses = statusList,
+                selectedStatus = media.mediaListEntry?.status ?: "Planning",
+                onStatusSelected = { newStatus ->
+                    viewModel.setStatus(newStatus)
+                    isDialogOpen = false // Close the dialog after selection
+                },
+                onDismiss = { isDialogOpen = false }
+            )
+        }
+    }
+
+}
+
+@Composable
+fun StatusSelectionDialog(
+    statuses: List<String>,
+    selectedStatus: String,
+    onStatusSelected: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = { onDismiss() }) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .animateContentSize(),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                ScoreView(
-                    format = ScoreFormat.safeValueOf(userScoring.toString()),
-                    rating = media.mediaListEntry?.score,
-                    onRatingChanged = { viewModel.onChangeScore(it) }
-                )
+
+                statuses.forEach { status ->
+                    StatusCard(
+                        status = status,
+                        isSelected = selectedStatus == status,
+                        onSelected = { onStatusSelected(status) }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Button(
+                    onClick = { onDismiss() },
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = "Close",
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    )
+                }
             }
         }
     }
+}
+
+@Composable
+fun StatusCard(
+    status: String,
+    isSelected: Boolean,
+    onSelected: () -> Unit
+) {
+    val backgroundColor = if (isSelected) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
+    val contentColor = if (isSelected) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+
+    Surface(
+        onClick = onSelected,
+        shape = RoundedCornerShape(16.dp),
+        color = backgroundColor,
+        tonalElevation = if (isSelected) 4.dp else 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+    ) {
+        Row(
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = status,
+                style = MaterialTheme.typography.bodyLarge,
+                color = contentColor
+            )
+
+        }
+    }
+}
+
+
+
+@Composable
+fun SwitchPreference(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    preferenceValue: Boolean?,
+    @DrawableRes icon: Int? = null,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    iconPadding: PaddingValues = PaddingValues(16.dp),
+    onValueChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable {
+                onValueChange(preferenceValue?.not() ?: false)
+            },
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.Start,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(
+                    painter = painterResource(icon),
+                    contentDescription = title,
+                    modifier = Modifier.padding(iconPadding),
+                    tint = iconTint
+                )
+            } else {
+                Spacer(
+                    modifier = Modifier
+                        .padding(iconPadding)
+                        .size(24.dp)
+                )
+            }
+
+            Column(
+                modifier = if (subtitle != null)
+                    Modifier.padding(16.dp)
+                else Modifier.padding(horizontal = 16.dp)
+            ) {
+                Text(
+                    text = title,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontSize = 13.sp,
+                        lineHeight = 14.sp
+                    )
+                }
+            }//: Column
+        }//: Row
+
+        Switch(
+            checked = preferenceValue ?: false,
+            onCheckedChange = {
+                onValueChange(it)
+            },
+            modifier = Modifier.padding(horizontal = 16.dp)
+        )
+    }//: Row
 }
 
 @Composable
@@ -239,7 +532,6 @@ fun ScoreView(
     modifier: Modifier = Modifier
 ) {
     when (format) {
-        ScoreFormat.POINT_10,
         ScoreFormat.POINT_10_DECIMAL,
         ScoreFormat.POINT_100 -> {
             RatingView(
@@ -248,6 +540,13 @@ fun ScoreView(
                 showIcon = true,
                 rating = rating,
                 showAsDecimal = format == ScoreFormat.POINT_10_DECIMAL,
+                onRatingChanged = onRatingChanged
+            )
+        }
+        ScoreFormat.POINT_10 -> {
+            SliderRatingView(
+                modifier = modifier,
+                value = rating?.toFloat(),
                 onRatingChanged = onRatingChanged
             )
         }
@@ -269,6 +568,65 @@ fun ScoreView(
         }
 
         else -> {}
+    }
+}
+
+@SuppressLint("DefaultLocale")
+@Composable
+fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double?) -> Unit) {
+
+    var sliderValue by remember { mutableFloatStateOf(value ?: 0.0f) }
+    val textMeasurer = rememberTextMeasurer()
+    var textWidth by remember { mutableFloatStateOf(0f) }
+    val density = LocalDensity.current
+
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 32.dp, vertical = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        BoxWithConstraints(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(64.dp) // Increased height to accommodate label below
+        ) {
+            Slider(
+                value = sliderValue,
+                onValueChange = { newValue ->
+                    sliderValue = newValue
+                    onRatingChanged(newValue.toDouble())
+                },
+                valueRange = 0f..10f,
+                steps = 9,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 24.dp), // Add padding to make room for text below
+                colors = SliderDefaults.colors(
+                    thumbColor = MaterialTheme.colorScheme.primary,
+                    activeTrackColor = MaterialTheme.colorScheme.primary,
+                    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+                )
+            )
+
+            // Label below thumb
+            if (sliderValue > 0) {
+                val sliderWidth = with(density) { maxWidth.toPx() - 32.dp.toPx() } // Account for horizontal padding
+                val thumbOffset = (sliderValue / 10f) * sliderWidth
+
+                Text(
+                    text = String.format("%.0f", sliderValue),
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier
+                        .offset {
+                            IntOffset(
+                                x = (thumbOffset - with(density) { 12.dp.toPx() }).toInt(),
+                                y = with(density) { 32.dp.toPx() }.toInt() // Position text below slider
+                            )
+                        }
+                )
+            }
+        }
     }
 }
 
@@ -442,52 +800,6 @@ fun SmileyRatingView(
                     contentDescription = "smile$rateInt",
                     tint = MaterialTheme.colorScheme.primary
                 )
-            }
-        }
-    }
-}
-
-
-@Composable
-fun CompactFilterSection2(title: String, options: List<String>, selectedOption: String, onOptionSelected: (String) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-
-    Column(modifier = Modifier
-        .fillMaxWidth()
-        .padding(vertical = 4.dp)
-    ) {
-        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Box(modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp)
-            ) {
-                Text(
-                    selectedOption,
-                    modifier = Modifier.weight(1f),
-                    textAlign = TextAlign.Start,
-                    fontSize = 14.sp
-                )
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier
-                    .fillMaxWidth(0.5f)
-                    .heightIn(max = 200.dp)
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option, fontSize = 14.sp) },
-                        onClick = {
-                            onOptionSelected(option)
-                            expanded = false
-                        }
-                    )
-                }
             }
         }
     }

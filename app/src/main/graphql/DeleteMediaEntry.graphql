@@ -1,0 +1,5 @@
+mutation DeleteMediaMutation($deleteMediaListEntryId: Int) {
+  DeleteMediaListEntry(id: $deleteMediaListEntryId) {
+    deleted
+  }
+}
