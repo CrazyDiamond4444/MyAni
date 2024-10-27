@@ -4,7 +4,6 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -36,12 +35,12 @@ import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
-import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.calendar.CalendarView
 import com.example.myani.ui.character.CharacterDetailScreen
 import com.example.myani.ui.character.CharacterDetailViewModel
 import com.example.myani.ui.character.CharacterDetailViewModelFactory
 import com.example.myani.ui.home.HomeView
+import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
 import com.example.myani.ui.media.MediaDetailsScreen
