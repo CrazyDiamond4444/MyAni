@@ -2,6 +2,8 @@ package com.example.myani.ui.app
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -155,16 +157,41 @@ fun MyApp(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            NavHost(navController = navController, startDestination = "home") {
+            NavHost(
+                navController = navController,
+                startDestination = "home",
+                enterTransition = {
+                    fadeIn() +
+                            slideIntoContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            )
+                },
+                exitTransition = {
+                    fadeOut() +
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            )
+                },
+                popEnterTransition = {
+                    fadeIn()
+                },
+                popExitTransition = {
+                    fadeOut() +
+                            slideOutOfContainer(
+                                towards = AnimatedContentTransitionScope.SlideDirection.End,
+                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                            )
+                }
+            ) {
 
                 composable(
                     route = "home",
-                    enterTransition = {
-                        fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        fadeOut(animationSpec = tween(300))
-                    }
+                    enterTransition = { fadeIn() },
+                    exitTransition = { fadeOut() },
+                    popEnterTransition = { fadeIn() },
+                    popExitTransition = { fadeOut() },
                 ) {
                     HomeView(
                         navController = navController,
@@ -176,70 +203,30 @@ fun MyApp(
                 }
                 composable(
                     route = "anime",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
+                    enterTransition = { fadeIn() },
+                    exitTransition = { fadeOut() },
+                    popEnterTransition = { fadeIn() },
+                    popExitTransition = { fadeOut() },
                 ) {
 
                 }
                 composable(
                     route = "manga",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
+                    enterTransition = { fadeIn() },
+                    exitTransition = { fadeOut() },
+                    popEnterTransition = { fadeIn() },
+                    popExitTransition = { fadeOut() },
                 ) {
                     // Manga screen content
                 }
                 composable(
                     route = "login",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
                 ) {
                     LoginView(navController)
                 }
                 composable(
                     route = "character/{characterId}",
                     arguments = listOf(navArgument("characterId") { type = NavType.IntType }),
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
                 ) { backStackEntry ->
                     val viewModel: CharacterDetailViewModel = viewModel(
                         factory = CharacterDetailViewModelFactory(apolloClient)
@@ -257,18 +244,6 @@ fun MyApp(
                 composable(
                     route = "staff/{staffId}",
                     arguments = listOf(navArgument("staffId") { type = NavType.IntType }),
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
                 ) { backStackEntry ->
                     val viewModel: StaffDetailViewModel = viewModel(
                         factory = StaffDetailViewModelFactory(apolloClient)
@@ -282,19 +257,7 @@ fun MyApp(
                         navController = navController
                     )
                 }
-                composable("seasonal",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }) {
+                composable("seasonal") {
 
                     val viewModel: SeasonalViewModel = viewModel(
                         factory = SeasonalViewModelFactory(apolloClient, isAdult)
@@ -306,19 +269,7 @@ fun MyApp(
                         viewModel
                     )
                 }
-                composable("nextSeasonal",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }) {
+                composable("nextSeasonal") {
 
                     val viewModel: SeasonalViewModel = viewModel(
                         factory = SeasonalViewModelFactory(apolloClient, isAdult)
@@ -330,19 +281,7 @@ fun MyApp(
                         viewModel
                     )
                 }
-                composable("explore",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }) {
+                composable("explore") {
                     SearchScreen(
                         navController,
                         apolloClient,
@@ -350,47 +289,11 @@ fun MyApp(
                         searchViewModel
                     )
                 }
-                composable("reviews",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }) { ReviewsView(navController) }
-                composable("calendar",
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }) { CalendarView(navController) }
+                composable("reviews") { ReviewsView(navController) }
+                composable("calendar") { CalendarView(navController) }
                 composable(
                     route = "animeDetails/{animeId}",
-                    arguments = listOf(navArgument("animeId") { type = NavType.IntType }),
-                    enterTransition = {
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Left,
-                            animationSpec = tween(300)
-                        ) + fadeIn(animationSpec = tween(300))
-                    },
-                    exitTransition = {
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Right,
-                            animationSpec = tween(300)
-                        ) + fadeOut(animationSpec = tween(300))
-                    }
+                    arguments = listOf(navArgument("animeId") { type = NavType.IntType })
                 ) { backStackEntry ->
 
                     val viewModel: AnimeDetailsViewModel = viewModel(

@@ -284,7 +284,7 @@ fun ListSettingsSection(media: MediaDetails, viewModel: AnimeDetailsViewModel) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
 
-                    Text(text = "Are you sure you want to delete this from your list?")
+                    Text(text = "Are you sure you want to delete this media from your list?")
 
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         OutlinedButton(
