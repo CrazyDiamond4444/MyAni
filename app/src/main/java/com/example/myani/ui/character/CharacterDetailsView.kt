@@ -77,11 +77,13 @@ import com.example.myani.R
 import com.example.myani.data.response.Character
 import com.example.myani.data.response.MediaNode
 import com.example.myani.helper.FullscreenImageViewer
+import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.helper.formatNumber
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.media.OverviewItem
 import com.example.myani.utils.ContextUtils.openActionView
@@ -332,11 +334,6 @@ fun CharacterDescription(
     navigateToFullscreenImage: (String) -> Unit = {},
     directionToLinkDialog: (String) -> Unit = {},
 ) {
-
-    val maxSize = remember {
-        mutableStateOf(false)
-    }
-
     var spoilerText by remember { mutableStateOf<String?>(null) }
 
     spoilerText?.let {
@@ -349,6 +346,11 @@ fun CharacterDescription(
     }
 
     if(!description.isNullOrEmpty()) {
+
+        val maxSize = remember {
+            mutableStateOf(false)
+        }
+
         val context = LocalContext.current
         Column(modifier = Modifier
             .padding(16.dp)
@@ -387,7 +389,7 @@ fun CharacterDescription(
                             onLinkClicked = { directionToLinkDialog(it) }
                         )
                     },
-                    color = MaterialTheme.colorScheme.onBackground,
+                    style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
                     maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
                     onClick = { maxSize.value = !maxSize.value }
                 )
@@ -422,7 +424,7 @@ fun SpoilerDialog(
                         onLinkClicked = {}
                     )
                 },
-                color = MaterialTheme.colorScheme.onBackground
+                style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
             )
         },
         confirmButton = {
@@ -431,266 +433,6 @@ fun SpoilerDialog(
             }
         }
     )
-}
-
-@Composable
-fun LinkDirectDialog(
-    selectedLink: String,
-    onDismiss: () -> Unit,
-) {
-
-    val context = LocalContext.current
-
-    AlertDialog(
-        onDismissRequest = { onDismiss() },
-        title = { Text("Open Link") },
-        text = {
-            Column {
-                Text("Would you like to open this link?")
-                Text(
-                    text = selectedLink,
-                    style = TextStyle(
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
-                    ),
-                    modifier = Modifier.padding(top = 8.dp)
-                )
-            }
-        },
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    context.openActionView(selectedLink)
-                }
-            ) {
-                Text("Open")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = { onDismiss() }) {
-                Text("Cancel")
-            }
-        }
-    )
-}
-
-
-@SuppressLint("MutableCollectionMutableState")
-@Composable
-fun SpoilerText(
-    text: String,
-    spoilerStartTag: String = "~!",
-    spoilerEndTag: String = "!~",
-    hiddenText: String = "Spoiler",
-    maxLines: Int = 5,
-) {
-    var isExpanded by remember { mutableStateOf(false) }
-    var selectedSpoiler by remember { mutableStateOf<String?>(null) }
-    var selectedLink by remember { mutableStateOf<Pair<String, String>?>(null) }
-
-    // Updated regex patterns
-    val spoilerRegex = "(?s)${Pattern.quote(spoilerStartTag)}(.*?)${Pattern.quote(spoilerEndTag)}".toRegex()
-    val labelRegex = "__(.+?):__".toRegex()
-    val linkRegex = "\\[(.+?)]\\((https?://\\S+)\\)".toRegex()
-    val boldRegex = "\\*\\*(.+?)\\*\\*".toRegex()
-    val matches = spoilerRegex.findAll(text)
-
-    val context = LocalContext.current
-
-    val textColor = MaterialTheme.colorScheme.onBackground
-    val linkColor = MaterialTheme.colorScheme.primary
-
-    val annotatedText = buildAnnotatedString {
-        var currentIndex = 0
-        withStyle(style = SpanStyle(color = textColor)) {
-            matches.forEachIndexed { index, match ->
-                // Process text before the spoiler
-                val beforeSpoiler = text.substring(currentIndex, match.range.first)
-                appendStyledText(beforeSpoiler, labelRegex, linkRegex, boldRegex, linkColor)
-
-                // Annotate the spoiler text
-                val spoilerContent = match.groupValues[1]
-                pushStringAnnotation(
-                    tag = "spoiler",
-                    annotation = spoilerContent
-                )
-                withStyle(
-                    style = SpanStyle(
-                        color = Color.Blue,
-                        textDecoration = TextDecoration.Underline
-                    )
-                ) {
-                    append(hiddenText)
-                }
-                pop()
-
-                // Update the current index
-                currentIndex = match.range.last + 1
-            }
-
-            // Add remaining text after the last spoiler
-            if (currentIndex < text.length) {
-                appendStyledText(text.substring(currentIndex), labelRegex, linkRegex, boldRegex, linkColor)
-            }
-        }
-    }
-
-    Column {
-        ClickableText(
-            text = annotatedText,
-            style = TextStyle(fontSize = 16.sp),
-            maxLines = if (isExpanded) Int.MAX_VALUE else maxLines,
-            overflow = TextOverflow.Ellipsis,
-            onClick = { offset ->
-                annotatedText.getStringAnnotations("spoiler", offset, offset).firstOrNull()?.let { annotation ->
-                    selectedSpoiler = annotation.item
-                } ?: annotatedText.getStringAnnotations("link", offset, offset).firstOrNull()?.let { annotation ->
-                    // Instead of opening directly, store the link info for the dialog
-                    val linkText = linkRegex.find(text)?.groupValues?.get(1) ?: "Link"
-                    selectedLink = Pair(linkText, annotation.item)
-                } ?: run {
-                    // If click is not on a spoiler or link, toggle expand/collapse
-                    isExpanded = !isExpanded
-                }
-            }
-        )
-
-        if (!isExpanded && maxLines < Int.MAX_VALUE && annotatedText.text != "No Description Available") {
-            TextButton(onClick = { isExpanded = true }) {
-                Text("Show More")
-            }
-        }
-    }
-
-    // Spoiler Dialog
-    if (selectedSpoiler != null) {
-        AlertDialog(
-            onDismissRequest = { selectedSpoiler = null },
-            title = { Text("Spoiler") },
-            text = {
-                Text(
-                    buildAnnotatedString {
-                        appendStyledText(selectedSpoiler!!, labelRegex, linkRegex, boldRegex, linkColor)
-                    }
-                )
-            },
-            confirmButton = {
-                TextButton(onClick = { selectedSpoiler = null }) {
-                    Text("Close")
-                }
-            }
-        )
-    }
-
-    // Link Dialog
-    if (selectedLink != null) {
-        AlertDialog(
-            onDismissRequest = { selectedLink = null },
-            title = { Text("Open Link") },
-            text = {
-                Column {
-                    Text("Would you like to open this link?")
-                    Text(
-                        text = selectedLink!!.first,
-                        style = TextStyle(
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        ),
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                    Text(
-                        text = selectedLink!!.second,
-                        style = TextStyle(
-                            color = linkColor,
-                            fontSize = 14.sp
-                        ),
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                }
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        context.openActionView(selectedLink!!.second)
-                        selectedLink = null
-                    }
-                ) {
-                    Text("Open")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { selectedLink = null }) {
-                    Text("Cancel")
-                }
-            }
-        )
-    }
-}
-
-fun AnnotatedString.Builder.appendStyledText(
-    text: String,
-    labelRegex: Regex,
-    linkRegex: Regex,
-    boldRegex: Regex,
-    linkColor: Color
-) {
-    var lastIndex = 0
-
-    fun appendTextUntil(endIndex: Int) {
-        if (lastIndex < endIndex) {
-            val remainingText = text.substring(lastIndex, endIndex)
-            // Process bold text in the remaining text
-            var boldLastIndex = 0
-            val boldMatches = boldRegex.findAll(remainingText)
-
-            for (boldMatch in boldMatches) {
-                // Append text before bold
-                append(remainingText.substring(boldLastIndex, boldMatch.range.first))
-
-                // Append bold text
-                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-                    append(boldMatch.groupValues[1])
-                }
-
-                boldLastIndex = boldMatch.range.last + 1
-            }
-
-            // Append any remaining text after last bold match
-            if (boldLastIndex < remainingText.length) {
-                append(remainingText.substring(boldLastIndex))
-            }
-        }
-    }
-
-    // Process labels
-    for (labelMatch in labelRegex.findAll(text)) {
-        appendTextUntil(labelMatch.range.first)
-
-        val labelText = labelMatch.groupValues[1].removeSuffix(":")
-        withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
-            append(labelText)
-        }
-        append(": ")
-
-        lastIndex = labelMatch.range.last + 1
-    }
-
-    // Process links
-    for (linkMatch in linkRegex.findAll(text)) {
-        appendTextUntil(linkMatch.range.first)
-
-        val (linkText, linkUrl) = linkMatch.destructured
-        pushStringAnnotation("link", linkUrl)
-        withStyle(style = SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)) {
-            append(linkText)
-        }
-        pop()
-
-        lastIndex = linkMatch.range.last + 1
-    }
-
-    // Append any remaining text
-    appendTextUntil(text.length)
 }
 
 @Composable

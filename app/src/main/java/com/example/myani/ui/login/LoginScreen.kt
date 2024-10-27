@@ -1,4 +1,4 @@
-package com.example.myani.ui.animelist
+package com.example.myani.ui.login
 
 
 import androidx.compose.foundation.layout.Arrangement
@@ -23,12 +23,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavController
 import com.example.myani.ui.theme.isDark
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.MYANI_AUTH_URL
 
 @Composable
-fun LoginView() {
+fun LoginView(navController: NavController) {
 
     val context = LocalContext.current
 
@@ -54,7 +55,10 @@ fun LoginView() {
             Spacer(modifier = Modifier.height(24.dp))
 
             Button(
-                onClick = { context.openActionView(MYANI_AUTH_URL) },
+                onClick = {
+                    context.openActionView(MYANI_AUTH_URL)
+                    navController.navigate("home") // Will remove it after implementation of anime and manga screens
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),

@@ -48,13 +48,17 @@ import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.response.StaffDetails
 import com.example.myani.helper.FullscreenImageViewer
+import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.formatNumber
+import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.character.ErrorScreen
-import com.example.myani.ui.character.SpoilerText
 import com.example.myani.ui.media.OverviewItem
+import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
+import com.example.myani.utils.MarkDownUtils.onMarkdownLinkClicked
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -65,7 +69,7 @@ fun StaffScreen(
     onBackPress: () -> Unit,
     viewModel: StaffDetailViewModel = viewModel(),
     navController: NavHostController,
-    apolloClient: ApolloClient
+    apolloClient: ApolloClient,
 ) {
     val fetchStaff = remember(staffId) {
         { viewModel.fetchStaffDetails(staffId) }
@@ -98,11 +102,16 @@ fun StaffDetailContent(
     navController: NavHostController,
     apolloClient: ApolloClient,
 ) {
+
+    var directionToLink by remember { mutableStateOf(false) }
+    var selectedLink by remember { mutableStateOf("") }
+
     if (staffState.isLoading) {
         LoadingScreen()
     } else if (staffState.staffDetails != null) {
-        Box(modifier = Modifier
-            .fillMaxSize()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -112,14 +121,25 @@ fun StaffDetailContent(
                 item { TopBarsStaff(staffState.staffDetails, onBackPress, apolloClient) }
                 item { StaffHeader(staffState.staffDetails) }
                 item { StaffInfo(staffState.staffDetails) }
-                item { StaffDescription(staffState.staffDetails.description) }
+                item {
+                    StaffDescription(staffState.staffDetails.description, directionToLinkDialog = {
+                        selectedLink = it
+                        directionToLink = true
+                    })
+                }
             }
         }
     } else {
         ErrorScreen()
     }
-}
 
+    if (directionToLink) {
+        LinkDirectDialog(
+            selectedLink = selectedLink,
+            onDismiss = { directionToLink = false }
+        )
+    }
+}
 
 
 @Composable
@@ -142,11 +162,12 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
                 )
             }
         }
-        Row (modifier = Modifier
-            .padding(top = 40.dp, end = 8.dp)
-            .align(Alignment.TopEnd),
+        Row(
+            modifier = Modifier
+                .padding(top = 40.dp, end = 8.dp)
+                .align(Alignment.TopEnd),
             verticalAlignment = Alignment.CenterVertically
-        ){
+        ) {
             Text(
                 text = formatNumber(staffDetails.favourites.toString()),
                 color = MaterialTheme.colorScheme.onBackground
@@ -155,7 +176,14 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
             IconButton(onClick = {
                 staffDetails.let {
                     CoroutineScope(Dispatchers.IO).launch {
-                        it.id.let { it1 -> if (toggleAnimeFavorite(apolloClient, it1, "STAFF")) isFavorite = !isFavorite }
+                        it.id.let { it1 ->
+                            if (toggleAnimeFavorite(
+                                    apolloClient,
+                                    it1,
+                                    "STAFF"
+                                )
+                            ) isFavorite = !isFavorite
+                        }
                     }
                 }
             }, modifier = Modifier.size(20.dp)) {
@@ -189,12 +217,15 @@ fun StaffHeader(staffDetails: StaffDetails) {
 
     var showFullscreen by remember { mutableStateOf(false) }
 
-    Box(modifier = Modifier
-        .fillMaxWidth()
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
     ) {
-        Row(modifier = Modifier
-            .padding(12.dp)
-            .padding(top = 8.dp)) {
+        Row(
+            modifier = Modifier
+                .padding(12.dp)
+                .padding(top = 8.dp)
+        ) {
             AsyncImage(
                 model = staffDetails.image.large,
                 contentDescription = "Character Image",
@@ -255,35 +286,55 @@ fun StaffInfo(staffDetails: StaffDetails) {
 }
 
 @Composable
-fun StaffDescription(description: String?) {
-    val context = LocalContext.current
-    Column(modifier = Modifier
-        .padding(16.dp)
-        .animateContentSize()
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Description",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.tertiary,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_copy),
-                contentDescription = "Copy",
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier
-                    .size(20.dp)
-                    .clickable {
-                        if (description != null) {
-                            copyToClipboard(context, description)
-                        }
-                    }
-            )
+fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Unit) {
+    if (!description.isNullOrEmpty()) {
+
+        val maxSize = remember {
+            mutableStateOf(false)
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        description?.let { SpoilerText(text = if (!description.isNullOrEmpty() && description.isNotBlank()) it else "No Description Available") }
+        val context = LocalContext.current
+        Column(
+            modifier = Modifier
+                .padding(16.dp)
+                .animateContentSize()
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Description",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_copy),
+                    contentDescription = "Copy",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clickable {
+                            copyToClipboard(context, description)
+                        }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            MarkdownText(
+                markdown = description.formatCompatibleMarkdown(),
+                linkColor = Color.Blue,
+                onLinkClicked = { link ->
+                    directionToLinkDialog(link)
+                },
+                style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
+                maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
+                onClick = { maxSize.value = !maxSize.value }
+            )
+        }
     }
+
 }

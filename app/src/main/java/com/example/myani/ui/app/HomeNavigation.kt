@@ -34,7 +34,7 @@ import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
-import com.example.myani.ui.animelist.LoginView
+import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.calendar.CalendarView
 import com.example.myani.ui.character.CharacterDetailScreen
 import com.example.myani.ui.character.CharacterDetailViewModel
@@ -223,7 +223,7 @@ fun MyApp(
                         ) + fadeOut(animationSpec = tween(300))
                     }
                 ) {
-                    LoginView()
+                    LoginView(navController)
                 }
                 composable(
                     route = "character/{characterId}",
