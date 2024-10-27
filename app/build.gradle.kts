@@ -123,6 +123,8 @@ dependencies {
     implementation ("com.google.code.gson:gson:2.11.0")
     implementation(kotlin("script-runtime"))
 
+    implementation ("com.github.jeziellago:compose-markdown:0.5.4")
+
 
 }
 kapt {

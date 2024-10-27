@@ -1,6 +1,7 @@
 package com.example.myani.ui.character
 
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
@@ -84,6 +85,9 @@ import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.media.OverviewItem
 import com.example.myani.utils.ContextUtils.openActionView
+import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
+import com.example.myani.utils.MarkDownUtils.onMarkdownLinkClicked
+import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -131,6 +135,11 @@ fun CharacterDetailContent(
     apolloClient: ApolloClient
 ) {
 
+    var showFullscreenImage by remember { mutableStateOf(false) }
+    var showFullScreenImageLink by remember { mutableStateOf("") }
+    var directionToLink by remember { mutableStateOf(false) }
+    var selectedLink by remember { mutableStateOf("") }
+
     if (isLoading) {
         LoadingScreen()
     } else if (characterDetails != null) {
@@ -145,14 +154,34 @@ fun CharacterDetailContent(
                 item { TopBars(characterDetails, onBackPress, apolloClient) }
                 item { CharacterHeader(characterDetails) }
                 item { CharacterInfo(characterDetails) }
-                item { CharacterDescription(characterDetails.description) }
+                item {
+                    CharacterDescription(characterDetails.description, navigateToFullscreenImage = {
+                        showFullscreenImage = true
+                        showFullScreenImageLink = it
+                    }, directionToLinkDialog = {
+                        selectedLink = it
+                        directionToLink = true
+                    })
+                }
                 item { CharacterMediaAppearances(characterDetails.media, navController) }
             }
         }
     } else {
         ErrorScreen()
     }
+    if (showFullscreenImage) {
+        FullscreenImageViewer(
+            imageUrl = showFullScreenImageLink,
+            onDismiss = { showFullscreenImage = false }
+        )
+    }
 
+    if (directionToLink) {
+        LinkDirectDialog(
+            selectedLink = selectedLink,
+            onDismiss = { directionToLink = false }
+        )
+    }
 }
 @Composable
 fun ErrorScreen() {
@@ -298,37 +327,151 @@ fun CharacterInfo(characterDetails: Character?) {
 }
 
 @Composable
-fun CharacterDescription(description: String?) {
-    val context = LocalContext.current
-    Column(modifier = Modifier
-        .padding(16.dp)
-        .animateContentSize()
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Description",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.tertiary,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_copy),
-                contentDescription = "Copy",
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier
-                    .size(20.dp)
-                    .clickable {
-                        if (description != null) {
+fun CharacterDescription(
+    description: String?,
+    navigateToFullscreenImage: (String) -> Unit = {},
+    directionToLinkDialog: (String) -> Unit = {},
+) {
+
+    val maxSize = remember {
+        mutableStateOf(false)
+    }
+
+    var spoilerText by remember { mutableStateOf<String?>(null) }
+
+    spoilerText?.let {
+        SpoilerDialog(
+            text = it,
+            onDismiss = {
+                spoilerText = null
+            }
+        )
+    }
+
+    if(!description.isNullOrEmpty()) {
+        val context = LocalContext.current
+        Column(modifier = Modifier
+            .padding(16.dp)
+            .animateContentSize()
+        ) {
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Description",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.tertiary,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.weight(1f))
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_copy),
+                    contentDescription = "Copy",
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier
+                        .size(20.dp)
+                        .clickable {
                             copyToClipboard(context, description)
                         }
-                    }
-            )
-        }
+                )
+            }
 
-        Spacer(modifier = Modifier.height(8.dp))
-        description?.let { SpoilerText(text = if (description.isNotEmpty() && description.isNotBlank()) it else "No Description Available") }
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Column {
+                MarkdownText(
+                    markdown = description.formatCompatibleMarkdown(),
+                    linkColor = Color.Blue,
+                    onLinkClicked = { link ->
+                        link.onMarkdownLinkClicked(
+                            onSpoilerClicked = { spoilerText = it },
+                            onImageClicked = { navigateToFullscreenImage(it) },
+                            onLinkClicked = { directionToLinkDialog(it) }
+                        )
+                    },
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
+                    onClick = { maxSize.value = !maxSize.value }
+                )
+
+                if (!maxSize.value) {
+                    TextButton(onClick = { maxSize.value = true }) {
+                        Text("Show More")
+                    }
+                }
+            }
+
+        }
     }
+}
+
+@Composable
+fun SpoilerDialog(
+    text: String,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { onDismiss() },
+        title = { Text("Spoiler") },
+        text = {
+            MarkdownText(
+                markdown = text.formatCompatibleMarkdown(),
+                linkColor = Color.Blue,
+                onLinkClicked = { link ->
+                    link.onMarkdownLinkClicked(
+                        onSpoilerClicked = { onDismiss() },
+                        onImageClicked = {},
+                        onLinkClicked = {}
+                    )
+                },
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onDismiss() }) {
+                Text("Close")
+            }
+        }
+    )
+}
+
+@Composable
+fun LinkDirectDialog(
+    selectedLink: String,
+    onDismiss: () -> Unit,
+) {
+
+    val context = LocalContext.current
+
+    AlertDialog(
+        onDismissRequest = { onDismiss() },
+        title = { Text("Open Link") },
+        text = {
+            Column {
+                Text("Would you like to open this link?")
+                Text(
+                    text = selectedLink,
+                    style = TextStyle(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 16.sp
+                    ),
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    context.openActionView(selectedLink)
+                }
+            ) {
+                Text("Open")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { onDismiss() }) {
+                Text("Cancel")
+            }
+        }
+    )
 }
 
 
@@ -343,9 +486,13 @@ fun SpoilerText(
 ) {
     var isExpanded by remember { mutableStateOf(false) }
     var selectedSpoiler by remember { mutableStateOf<String?>(null) }
-    val spoilerRegex = "${Pattern.quote(spoilerStartTag)}(.*?)${Pattern.quote(spoilerEndTag)}".toRegex()
+    var selectedLink by remember { mutableStateOf<Pair<String, String>?>(null) }
+
+    // Updated regex patterns
+    val spoilerRegex = "(?s)${Pattern.quote(spoilerStartTag)}(.*?)${Pattern.quote(spoilerEndTag)}".toRegex()
     val labelRegex = "__(.+?):__".toRegex()
     val linkRegex = "\\[(.+?)]\\((https?://\\S+)\\)".toRegex()
+    val boldRegex = "\\*\\*(.+?)\\*\\*".toRegex()
     val matches = spoilerRegex.findAll(text)
 
     val context = LocalContext.current
@@ -359,7 +506,7 @@ fun SpoilerText(
             matches.forEachIndexed { index, match ->
                 // Process text before the spoiler
                 val beforeSpoiler = text.substring(currentIndex, match.range.first)
-                appendStyledText(beforeSpoiler, labelRegex, linkRegex, linkColor)
+                appendStyledText(beforeSpoiler, labelRegex, linkRegex, boldRegex, linkColor)
 
                 // Annotate the spoiler text
                 val spoilerContent = match.groupValues[1]
@@ -383,7 +530,7 @@ fun SpoilerText(
 
             // Add remaining text after the last spoiler
             if (currentIndex < text.length) {
-                appendStyledText(text.substring(currentIndex), labelRegex, linkRegex, linkColor)
+                appendStyledText(text.substring(currentIndex), labelRegex, linkRegex, boldRegex, linkColor)
             }
         }
     }
@@ -398,10 +545,9 @@ fun SpoilerText(
                 annotatedText.getStringAnnotations("spoiler", offset, offset).firstOrNull()?.let { annotation ->
                     selectedSpoiler = annotation.item
                 } ?: annotatedText.getStringAnnotations("link", offset, offset).firstOrNull()?.let { annotation ->
-                    // Handle link click
-                    // You might want to use a library like accompanist-web to open the URL
-                    // or implement your own URL opening logic here
-                    context.openActionView(annotation.item)
+                    // Instead of opening directly, store the link info for the dialog
+                    val linkText = linkRegex.find(text)?.groupValues?.get(1) ?: "Link"
+                    selectedLink = Pair(linkText, annotation.item)
                 } ?: run {
                     // If click is not on a spoiler or link, toggle expand/collapse
                     isExpanded = !isExpanded
@@ -421,10 +567,60 @@ fun SpoilerText(
         AlertDialog(
             onDismissRequest = { selectedSpoiler = null },
             title = { Text("Spoiler") },
-            text = { Text(selectedSpoiler!!) },
+            text = {
+                Text(
+                    buildAnnotatedString {
+                        appendStyledText(selectedSpoiler!!, labelRegex, linkRegex, boldRegex, linkColor)
+                    }
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { selectedSpoiler = null }) {
                     Text("Close")
+                }
+            }
+        )
+    }
+
+    // Link Dialog
+    if (selectedLink != null) {
+        AlertDialog(
+            onDismissRequest = { selectedLink = null },
+            title = { Text("Open Link") },
+            text = {
+                Column {
+                    Text("Would you like to open this link?")
+                    Text(
+                        text = selectedLink!!.first,
+                        style = TextStyle(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp
+                        ),
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                    Text(
+                        text = selectedLink!!.second,
+                        style = TextStyle(
+                            color = linkColor,
+                            fontSize = 14.sp
+                        ),
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        context.openActionView(selectedLink!!.second)
+                        selectedLink = null
+                    }
+                ) {
+                    Text("Open")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { selectedLink = null }) {
+                    Text("Cancel")
                 }
             }
         )
@@ -435,13 +631,34 @@ fun AnnotatedString.Builder.appendStyledText(
     text: String,
     labelRegex: Regex,
     linkRegex: Regex,
+    boldRegex: Regex,
     linkColor: Color
 ) {
     var lastIndex = 0
 
     fun appendTextUntil(endIndex: Int) {
         if (lastIndex < endIndex) {
-            append(text.substring(lastIndex, endIndex))
+            val remainingText = text.substring(lastIndex, endIndex)
+            // Process bold text in the remaining text
+            var boldLastIndex = 0
+            val boldMatches = boldRegex.findAll(remainingText)
+
+            for (boldMatch in boldMatches) {
+                // Append text before bold
+                append(remainingText.substring(boldLastIndex, boldMatch.range.first))
+
+                // Append bold text
+                withStyle(style = SpanStyle(fontWeight = FontWeight.Bold)) {
+                    append(boldMatch.groupValues[1])
+                }
+
+                boldLastIndex = boldMatch.range.last + 1
+            }
+
+            // Append any remaining text after last bold match
+            if (boldLastIndex < remainingText.length) {
+                append(remainingText.substring(boldLastIndex))
+            }
         }
     }
 

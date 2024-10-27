@@ -77,10 +77,6 @@ class AnimeDetailsViewModel(
                             )
                         }
 
-                        println(response.data?.Media?.mediaListEntry)
-                        println("parsing test : ${parseMultiplePairs(_uiState.value.mediaDetails?.mediaListEntry?.customLists)}")
-                        println("Custom lists test: ${customListsFilter(parseMultiplePairs(_uiState.value.mediaDetails?.mediaListEntry?.customLists))}")
-
 
                         progress = response.data?.Media?.mediaListEntry?.progress ?: 0
                         progressVolumes = response.data?.Media?.mediaListEntry?.progressVolumes ?: 0
