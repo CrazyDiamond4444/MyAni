@@ -34,8 +34,8 @@ fun ModalBottomSheet(
         onDismissRequest = { dismiss() },
         modifier = modifier,
         sheetState = sheetState,
-        windowInsets =  windowInsets ,
-        properties = properties,
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        properties = properties
     ) {
         content { dismiss() }
     }

@@ -1,7 +1,8 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.jetbrains.kotlin.android)
-    id("com.apollographql.apollo") version "4.0.0"
+    alias(libs.plugins.compose.compiler)
+    alias(libs.plugins.org.jetbrains.kotlin.android)
+    id("com.apollographql.apollo") version "4.0.1"
     id("kotlin-kapt")
     id("com.google.dagger.hilt.android")
     id ("kotlinx-serialization")
@@ -106,24 +107,22 @@ dependencies {
     implementation(libs.coil.compose)
 
 
-    implementation ("io.ktor:ktor-client-android:1.6.4")
-    implementation ("io.ktor:ktor-client-serialization:1.6.4")
-    implementation ("org.jetbrains.kotlinx:kotlinx-serialization-json:1.6.3")
-
-    val navVersion = "2.7.7"
+    implementation (libs.ktor.client.android)
+    implementation (libs.ktor.client.serialization)
+    implementation (libs.kotlinx.serialization.json)
 
     implementation(libs.androidx.datastore.preferences)
 
-    implementation("com.google.dagger:hilt-android:2.51.1")
-    kapt("com.google.dagger:hilt-android-compiler:2.51.1")
+    implementation(libs.hilt.android)
+    kapt(libs.hilt.android.compiler)
 
-    implementation("androidx.navigation:navigation-compose:$navVersion")
+    implementation(libs.androidx.navigation.compose)
 
-    implementation("androidx.compose.material:material:1.6.8")
-    implementation ("com.google.code.gson:gson:2.11.0")
+    implementation(libs.androidx.material)
+    implementation (libs.gson)
     implementation(kotlin("script-runtime"))
 
-    implementation ("com.github.jeziellago:compose-markdown:0.5.4")
+    implementation (libs.compose.markdown.v054)
 
 
 }

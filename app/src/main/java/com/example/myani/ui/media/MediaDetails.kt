@@ -772,7 +772,7 @@ fun StaffModalBottomSheet(staff: Staff2, navController: NavHostController, onDis
         onDismissRequest = { onDismissStaff() },
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.wrapContentHeight(),
-        windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         LazyRow(
             modifier = Modifier
@@ -855,7 +855,7 @@ fun StreamingEpisodes(streamingEpisodes: List<StreamingEpisode>, onDismissEpisod
     ModalBottomSheet(
         onDismissRequest = { onDismissEpisodes() },
         modifier = Modifier.wrapContentHeight(),
-        windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
     ) {
         Row {
             LazyRow(
@@ -900,7 +900,7 @@ fun ReviewsSection(viewModel: AnimeDetailsViewModel, onDismissReviews: () -> Uni
     else {
         ModalBottomSheet(
             onDismissRequest = { onDismissReviews() },
-            windowInsets = WindowInsets(0.dp, 0.dp, 0.dp, 0.dp)
+            contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
         ) {
 
             SegmentedButton(
