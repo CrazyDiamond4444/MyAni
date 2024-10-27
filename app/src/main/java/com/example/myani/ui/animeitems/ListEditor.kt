@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +51,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,14 +115,13 @@ fun ListEditor(
     val isKeyboardVisible = WindowInsets.isImeVisible
     val keyboardController = LocalSoftwareKeyboardController.current
 
-    var selectedIndex by remember { mutableIntStateOf(1) }
+    var selectedIndex by rememberSaveable { mutableIntStateOf(1) }
 
     ModalBottomSheet(
         onDismissed = { onDismiss() },
-        properties = ModalBottomSheetProperties(
-            securePolicy = SecureFlagPolicy.Inherit,
-            shouldDismissOnBackPress = true
-        ),
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        sheetState = rememberModalBottomSheetState(),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) { dismiss ->
 
         if (!savingState.value) {
@@ -602,7 +603,7 @@ fun ScoreView(
     when (format) {
         ScoreFormat.POINT_10_DECIMAL,
         ScoreFormat.POINT_100,
-        -> {
+            -> {
             RatingView(
                 maxValue = format.maxValue(),
                 modifier = modifier,
@@ -670,17 +671,31 @@ fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 24.dp), // Add padding to make room for text below
-                colors = SliderDefaults.colors(
-                    thumbColor = MaterialTheme.colorScheme.primary,
-                    activeTrackColor = MaterialTheme.colorScheme.primary,
-                    inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
-                )
+                colors = when (value?.toInt() == 0 || value == null) {
+                    true -> {
+                        SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.surfaceVariant,
+                            activeTrackColor = MaterialTheme.colorScheme.surfaceVariant,
+                            inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.24f),
+                            activeTickColor = MaterialTheme.colorScheme.surfaceVariant,
+                            inactiveTickColor = MaterialTheme.colorScheme.surfaceVariant
+                        )
+                    }
+                    false -> {
+                        SliderDefaults.colors(
+                            thumbColor = MaterialTheme.colorScheme.primary,
+                            activeTrackColor = MaterialTheme.colorScheme.primary,
+                            inactiveTrackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.24f)
+                        )
+                    }
+                },
             )
+
 
             // Label below thumb
             if (sliderValue > 0) {
                 val sliderWidth =
-                    with(density) { maxWidth.toPx() - 32.dp.toPx() } // Account for horizontal padding
+                    with(density) { maxWidth.toPx() - 16.dp.toPx() } // Account for horizontal padding
                 val thumbOffset = (sliderValue / 10f) * sliderWidth
 
                 Text(
@@ -698,6 +713,7 @@ fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double
         }
     }
 }
+
 
 @Composable
 fun RatingView(

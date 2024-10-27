@@ -2,6 +2,9 @@ package com.example.myani.ui.animeitems
 
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheetDefaults
 import androidx.compose.material3.ModalBottomSheetDefaults.properties
@@ -20,6 +23,7 @@ fun ModalBottomSheet(
     onDismissed: () -> Unit,
     modifier: Modifier = Modifier,
     scope: CoroutineScope = rememberCoroutineScope(),
+    windowInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
     sheetState: SheetState = rememberModalBottomSheetState(),
     properties: ModalBottomSheetProperties = ModalBottomSheetDefaults.properties,
     content: @Composable (ColumnScope.(dismiss: () -> Unit) -> Unit)
@@ -31,7 +35,7 @@ fun ModalBottomSheet(
         onDismissRequest = { dismiss() },
         modifier = modifier,
         sheetState = sheetState,
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
+        contentWindowInsets = { windowInsets },
         properties = properties
     ) {
         content { dismiss() }

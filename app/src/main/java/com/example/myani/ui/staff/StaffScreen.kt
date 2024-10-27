@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -334,6 +335,11 @@ fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Un
                 maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
                 onClick = { maxSize.value = !maxSize.value }
             )
+            if (!maxSize.value) {
+                TextButton(onClick = { maxSize.value = true }) {
+                    Text("Show More")
+                }
+            }
         }
     }
 
