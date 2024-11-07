@@ -105,9 +105,7 @@ fun ProvideApolloClient(
 
     if (user != null) {
         LaunchedEffect(Unit) {
-            println("ok")
             if (user.token != null) {
-                println("ok2")
                 if (userPreferencesRepository.hasOneYearPassed(context = context)) {
                     userPreferencesRepository.clearViewer()
                     Toast.makeText(

@@ -27,12 +27,13 @@ fun parseMultiplePairs(input: Any?): List<NameBooleanPair> {
         ?: emptyList()
 }
 
-fun parseCustomListsNoBoolean(input: String?): List<NameBooleanPair> {
+fun parseCustomListsFromDatastore(input: String?): List<NameBooleanPair> {
+    if (input.isNullOrEmpty()) return emptyList()
     val pairs = mutableListOf<NameBooleanPair>()
 
-    input?.removeSurrounding("[", "]")
-        ?.split(",")
-        ?.map { it.trim() }?.forEach {
+    input.removeSurrounding("[", "]")
+        .split(",")
+        .map { it.trim() }.forEach {
             val pair = parseCustomList("$it=false")
             if (pair != null) {
                 pairs.add(pair)

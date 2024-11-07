@@ -1,6 +1,7 @@
 package com.example.myani.ui.animeitems
 
 import android.annotation.SuppressLint
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
@@ -442,63 +443,66 @@ fun ListStatusSection(
         }
 
         if (customListsDialog) {
-            media.mediaListEntry?.customLists?.let {
-                CustomListDialog(
-                    onDismiss = { customListsDialog = false },
-                    customLists = it,
-                    changeCustomListEntry = { list, value ->
-                        viewModel.changeCustomListEntry(list, value)
-                    }
-                )
-            }
+            CustomListDialog(
+                onDismiss = { customListsDialog = false },
+                customLists = media.mediaListEntry?.customLists,
+                changeCustomListEntry = { list, value ->
+                    viewModel.changeCustomListEntry(list, value)
+                }
+            )
         }
     }
 }
 
 @Composable
-fun CustomListDialog(onDismiss: () -> Unit, customLists: List<NameBooleanPair>, changeCustomListEntry: (String, Boolean) -> Unit) {
-
-    println(customLists)
-    Dialog(onDismissRequest = { onDismiss() }) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = 6.dp,
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth()
-        ) {
-            Column(
+fun CustomListDialog(onDismiss: () -> Unit, customLists: List<NameBooleanPair>?, changeCustomListEntry: (String, Boolean) -> Unit) {
+    if(!customLists.isNullOrEmpty()) {
+        Dialog(onDismissRequest = { onDismiss() }) {
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 6.dp,
                 modifier = Modifier
-                    .padding(24.dp)
-                    .animateContentSize(),
+                    .padding(16.dp)
+                    .fillMaxWidth()
             ) {
-                Text(text = "Custom Lists", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                Spacer(modifier = Modifier.height(8.dp))
-                customLists.forEach {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
-                            changeCustomListEntry(it.name.toString(), it.value?.not() ?: true)
-                        }) {
-                            RadioButton(
-                                selected = it.value ?: false,
-                                onClick = {
-                                    changeCustomListEntry(it.name.toString(), it.value?.not() ?: true)
-                                }
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
+                Column(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .animateContentSize(),
+                ) {
+                    Text(text = "Custom Lists", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    customLists.forEach {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                                changeCustomListEntry(it.name.toString(), it.value?.not() != false)
+                            }) {
+                                RadioButton(
+                                    selected = it.value == true,
+                                    onClick = {
+                                        changeCustomListEntry(it.name.toString(),
+                                            it.value?.not() != false
+                                        )
+                                    }
+                                )
+                                Spacer(modifier = Modifier.width(16.dp))
 
-                            Text(text = it.name.toString())
+                                Text(text = it.name.toString())
 
+                            }
                         }
                     }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                TextButton(onClick = { onDismiss() }, modifier = Modifier.align(Alignment.End)) {
-                    Text(text = "Close")
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(onClick = { onDismiss() }, modifier = Modifier.align(Alignment.End)) {
+                        Text(text = "Close")
+                    }
                 }
             }
         }
+    }
+    else {
+        Toast.makeText(LocalContext.current, "No Custom Lists", Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -615,7 +619,7 @@ fun SwitchPreference(
         modifier = modifier
             .fillMaxWidth()
             .clickable {
-                onValueChange(preferenceValue?.not() ?: false)
+                onValueChange(preferenceValue?.not() == true)
             },
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
@@ -662,7 +666,7 @@ fun SwitchPreference(
         }//: Row
 
         Switch(
-            checked = preferenceValue ?: false,
+            checked = preferenceValue == true,
             onCheckedChange = {
                 onValueChange(it)
             },
@@ -736,7 +740,7 @@ fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(64.dp) // Increased height to accommodate label below
+                .height(64.dp)
         ) {
             Slider(
                 value = sliderValue,
@@ -748,7 +752,7 @@ fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double
                 steps = 9,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(bottom = 24.dp), // Add padding to make room for text below
+                    .padding(bottom = 24.dp),
                 colors = when (value?.toInt() == 0 || value == null) {
                     true -> {
                         SliderDefaults.colors(

@@ -1,25 +1,11 @@
 package com.example.myani.data.genrebanners
 
-import android.content.Context
 import android.util.Log
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.example.SearchAllGenreBannerQuery
 import com.example.myani.data.user.datastore.UserPreferencesRepository
-import com.example.myani.data.user.datastore.dataStore
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
-import java.util.Locale
 import javax.inject.Inject
 
 data class Media(
@@ -266,44 +252,4 @@ class UpdateGenre @Inject constructor(private val userPreferencesRepository: Use
         )
 
     }
-}
-
-//Not using right now but might be useful later
-@Composable
-fun ScheduleMonthlyTask(context: Context) {
-    val scope = rememberCoroutineScope()
-    val preferencesRepository = remember { UserPreferencesRepository(context.dataStore) }
-    val lastExecution by preferencesRepository.getLastExecution().collectAsState(initial = null)
-
-    LaunchedEffect(lastExecution) {
-        val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
-
-        if (lastExecution == null || hasMonthPassed(lastExecution!!, currentDate) || preferencesRepository.getGenre().first() == null) {
-//            val monthlyWorker = UpdateGenre(preferencesRepository)
-
-//            monthlyWorker.doWork()
-//
-//            scope.launch {
-//                preferencesRepository.saveLastExecution(currentDate)
-//            }
-        }
-    }
-}
-
-fun hasMonthPassed(lastExecution: String, currentDate: String): Boolean {
-    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-    val lastDate = sdf.parse(lastExecution)
-    val currDate = sdf.parse(currentDate)
-
-    val cal1 = Calendar.getInstance()
-    val cal2 = Calendar.getInstance()
-    if (lastDate != null) {
-        cal1.time = lastDate
-    }
-    if (currDate != null) {
-        cal2.time = currDate
-    }
-
-    return cal1.get(Calendar.YEAR) != cal2.get(Calendar.YEAR) ||
-            cal1.get(Calendar.MONTH) != cal2.get(Calendar.MONTH)
 }

@@ -17,7 +17,7 @@ import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.NameBooleanPair
 import com.example.myani.helper.customListsMutate
-import com.example.myani.helper.parseCustomListsNoBoolean
+import com.example.myani.helper.parseCustomListsFromDatastore
 import com.example.myani.helper.parseMultiplePairs
 import com.example.type.FuzzyDateInput
 import com.example.type.MediaListStatus
@@ -81,6 +81,7 @@ class AnimeDetailsViewModel(
                                 isLoading = false
                             )
                         }
+                        println(response.data?.Media?.mediaListEntry?.customLists)
 
                         if(response.data?.Media?.mediaListEntry?.customLists == null) {
                             when(response.data?.Media?.type?.rawValue) {
@@ -89,7 +90,7 @@ class AnimeDetailsViewModel(
                                         it.copy(
                                             mediaDetails = it.mediaDetails?.copy(
                                                 mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                                                    customLists = parseCustomListsNoBoolean(user.animeCustomLists)
+                                                    customLists = parseCustomListsFromDatastore(user.animeCustomLists)
                                                 )
                                             )
                                         )
@@ -100,7 +101,7 @@ class AnimeDetailsViewModel(
                                         it.copy(
                                             mediaDetails = it.mediaDetails?.copy(
                                                 mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                                                    customLists = parseCustomListsNoBoolean(user.mangaCustomLists)
+                                                    customLists = parseCustomListsFromDatastore(user.mangaCustomLists)
                                                 )
                                             )
                                         )
@@ -108,6 +109,11 @@ class AnimeDetailsViewModel(
                                 }
                             }
                         }
+
+                        println(response.data?.Media?.mediaListEntry?.customLists)
+
+                        println(parseMultiplePairs(response.data?.Media?.mediaListEntry?.customLists))
+                        println(parseMultiplePairs(response.data?.Media?.mediaListEntry?.customLists).isEmpty())
 
                         progress = response.data?.Media?.mediaListEntry?.progress
                         progressVolumes = response.data?.Media?.mediaListEntry?.progressVolumes
