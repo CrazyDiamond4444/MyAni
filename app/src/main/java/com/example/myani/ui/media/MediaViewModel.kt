@@ -707,18 +707,6 @@ class AnimeDetailsViewModel(
         }
     }
 
-    fun onChangeScore(score: Double?) {
-        _uiState.update {
-            it.copy(
-                mediaDetails = it.mediaDetails?.copy(
-                    mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                        score = score
-                    )
-                )
-            )
-        }
-    }
-
     fun delete() {
         viewModelScope.launch {
             try {
