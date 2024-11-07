@@ -503,6 +503,7 @@ fun CustomListDialog(onDismiss: () -> Unit, customLists: List<NameBooleanPair>?,
     }
     else {
         Toast.makeText(LocalContext.current, "No Custom Lists", Toast.LENGTH_SHORT).show()
+        onDismiss()
     }
 }
 

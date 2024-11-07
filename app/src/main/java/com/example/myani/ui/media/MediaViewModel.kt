@@ -81,7 +81,6 @@ class AnimeDetailsViewModel(
                                 isLoading = false
                             )
                         }
-                        println(response.data?.Media?.mediaListEntry?.customLists)
 
                         if(response.data?.Media?.mediaListEntry?.customLists == null) {
                             when(response.data?.Media?.type?.rawValue) {
@@ -106,14 +105,11 @@ class AnimeDetailsViewModel(
                                             )
                                         )
                                     }
+
                                 }
                             }
                         }
 
-                        println(response.data?.Media?.mediaListEntry?.customLists)
-
-                        println(parseMultiplePairs(response.data?.Media?.mediaListEntry?.customLists))
-                        println(parseMultiplePairs(response.data?.Media?.mediaListEntry?.customLists).isEmpty())
 
                         progress = response.data?.Media?.mediaListEntry?.progress
                         progressVolumes = response.data?.Media?.mediaListEntry?.progressVolumes
@@ -699,7 +695,7 @@ class AnimeDetailsViewModel(
                 it.copy(
                     mediaDetails = it.mediaDetails?.copy(
                         mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                            progress = progress
+                            progressVolumes = progress
                         )
                     )
                 )

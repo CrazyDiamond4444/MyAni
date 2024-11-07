@@ -28,7 +28,7 @@ fun parseMultiplePairs(input: Any?): List<NameBooleanPair> {
 }
 
 fun parseCustomListsFromDatastore(input: String?): List<NameBooleanPair> {
-    if (input.isNullOrEmpty()) return emptyList()
+    if (input?.equals("[]") == true || input.isNullOrEmpty()) return emptyList()
     val pairs = mutableListOf<NameBooleanPair>()
 
     input.removeSurrounding("[", "]")

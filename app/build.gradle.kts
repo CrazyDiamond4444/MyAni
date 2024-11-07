@@ -126,6 +126,11 @@ dependencies {
 
 
 }
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
 kapt {
     correctErrorTypes = true
 }
