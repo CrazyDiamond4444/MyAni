@@ -75,18 +75,37 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
 
     windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
 
-    ProvideApolloClient(user, imageLoader, userPreferencesRepository)
-
+    if (user != null)
+        ProvideApolloClient(user, imageLoader, userPreferencesRepository)
 }
 
 
 @Composable
 fun ProvideApolloClient(
-    user: User?,
+    user: User,
     imageLoader: ImageLoader,
     userPreferencesRepository: UserPreferencesRepository,
 ) {
-    val apolloClient: ApolloClient = when (user?.token) {
+
+    val userViewModel = viewModel<UserViewModel>()
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        if (user.token != null) {
+            if (userPreferencesRepository.hasOneYearPassed(context = context)) {
+                userPreferencesRepository.clearViewer()
+                Toast.makeText(
+                    context,
+                    "Token expired. Please log in again.",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+
+    val apolloClient: ApolloClient = when (user.token) {
         null -> ApolloClient.Builder()
             .serverUrl("https://graphql.anilist.co")
             .build()
@@ -97,38 +116,21 @@ fun ProvideApolloClient(
             .build()
     }
 
-    val userViewModel = viewModel<UserViewModel>()
 
-    val context = LocalContext.current
-
-
-
-    if (user != null) {
-        LaunchedEffect(Unit) {
-            if (user.token != null) {
-                if (userPreferencesRepository.hasOneYearPassed(context = context)) {
-                    userPreferencesRepository.clearViewer()
-                    Toast.makeText(
-                        context,
-                        "Token expired. Please log in again.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                } else
-                    updateViewer(userViewModel, apolloClient)
-            }
+    LaunchedEffect(Unit) {
+        if (user.token != null) {
+            updateViewer(userViewModel, apolloClient)
         }
     }
 
 
 
-    if(user!=null) {
-        MyApp(
-            apolloClient = apolloClient,
-            imageLoader = imageLoader,
-            user = user,
-            userPreferencesRepository = userPreferencesRepository
-        )
-    }
+    MyApp(
+        apolloClient = apolloClient,
+        imageLoader = imageLoader,
+        user = user,
+        userPreferencesRepository = userPreferencesRepository
+    )
 }
 
 
