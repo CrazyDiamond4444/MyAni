@@ -3,8 +3,6 @@ package com.example.myani.ui.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import androidx.lifecycle.viewmodel.initializer
-import androidx.lifecycle.viewmodel.viewModelFactory
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.SearchAnimeQuery
@@ -283,8 +281,10 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                             )
                         } ?: emptyList()
 
+                        println(animeList)
+
                         _mediaSearchResults.value += animeList
-                    } catch (e: Exception) {
+                    } catch (_: Exception) {
                         _mediaSearchResults.value = emptyList()
                     } finally {
                         _isLoading.value = false
@@ -327,7 +327,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                         } ?: emptyList()
 
                         _characterSearchResults.value += list
-                    }catch (e: Exception) {
+                    }catch (_: Exception) {
                         _mediaSearchResults.value = emptyList()
                     } finally {
                         _isLoading.value = false
@@ -372,7 +372,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
 
                         _staffSearchResults.value += list ?: emptyList()
 
-                    }catch (e: Exception) {
+                    }catch (_: Exception) {
                         _mediaSearchResults.value = emptyList()
                     } finally {
                         _isLoading.value = false
@@ -495,13 +495,5 @@ class SearchViewModelFactory(private val apolloClient: ApolloClient) : ViewModel
             return SearchViewModel(apolloClient) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
-    }
-
-    companion object {
-        fun provideFactory(apolloClient: ApolloClient): ViewModelProvider.Factory = viewModelFactory {
-            initializer {
-                SearchViewModel(apolloClient)
-            }
-        }
     }
 }

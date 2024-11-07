@@ -6,7 +6,6 @@ package com.example.myani.ui.search
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -139,25 +138,14 @@ fun SearchScreen(
                         CircularProgressIndicator()
                     }
                 } else {
-                    if (isLandscape) {
-                        SearchResults(
-                            results = searchResults.value,
-                            navController,
-                            imageLoader,
-                            viewModel,
-                            isLoadingMore,
-                            hasNextPage
-                        )
-                    } else {
-                        SearchResults(
-                            results = searchResults.value,
-                            navController,
-                            imageLoader,
-                            viewModel,
-                            isLoadingMore,
-                            hasNextPage
-                        )
-                    }
+                    SearchResults(
+                        results = searchResults.value,
+                        navController,
+                        imageLoader,
+                        viewModel,
+                        isLoadingMore,
+                        hasNextPage
+                    )
                 }
 
                 if (showFilterDialog) {
@@ -506,7 +494,7 @@ fun FilterDialog(
                 if (isLandscape) {
                     Row(modifier = Modifier.weight(1f)) {
                         Column(modifier = Modifier.weight(1f)) {
-                            ScrollableFilterSections(viewModel, isLandscape)
+                            ScrollableFilterSections(viewModel)
                         }
                         Spacer(modifier = Modifier.width(4.dp))
                         Column(modifier = Modifier.weight(1f)) {
@@ -514,7 +502,7 @@ fun FilterDialog(
                         }
                     }
                 } else {
-                    FilterSections(viewModel, isLandscape)
+                    FilterSections(viewModel)
                     AdditionalFilterSections(viewModel, navController)
                 }
 
@@ -526,9 +514,9 @@ fun FilterDialog(
 }
 
 @Composable
-fun ScrollableFilterSections(viewModel: SearchViewModel, isLandscape: Boolean) {
+fun ScrollableFilterSections(viewModel: SearchViewModel) {
     ScrollableColumn {
-        FilterSections(viewModel, isLandscape)
+        FilterSections(viewModel)
     }
 }
 
@@ -553,7 +541,7 @@ fun ScrollableColumn(content: @Composable ColumnScope.() -> Unit) {
 
 @SuppressLint("StateFlowValueCalledInComposition")
 @Composable
-fun FilterSections(viewModel: SearchViewModel, isLandscape: Boolean) {
+fun FilterSections(viewModel: SearchViewModel) {
 
     CompactFilterSection(
         "Season Year",

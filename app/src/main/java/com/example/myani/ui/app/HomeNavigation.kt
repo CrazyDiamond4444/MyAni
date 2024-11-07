@@ -121,13 +121,14 @@ fun ProvideApolloClient(
 
 
 
-
-    MyApp(
-        apolloClient = apolloClient,
-        imageLoader = imageLoader,
-        user = user,
-        userPreferencesRepository = userPreferencesRepository
-    )
+    if(user!=null) {
+        MyApp(
+            apolloClient = apolloClient,
+            imageLoader = imageLoader,
+            user = user,
+            userPreferencesRepository = userPreferencesRepository
+        )
+    }
 }
 
 
@@ -135,13 +136,13 @@ fun ProvideApolloClient(
 fun MyApp(
     apolloClient: ApolloClient,
     imageLoader: ImageLoader,
-    user: User?,
+    user: User,
     userPreferencesRepository: UserPreferencesRepository,
 ) {
     val navController = rememberNavController()
 
 
-    val isAdult = user?.displayAdultContent.toString().toBoolean()
+    val isAdult = user.displayAdultContent.toString().toBoolean()
 
     val updateGenre = UpdateGenre(userPreferencesRepository, apolloClient)
 
@@ -153,176 +154,173 @@ fun MyApp(
         factory = SearchViewModelFactory(apolloClient)
     )
 
-    if (user != null) {
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+    ) {
+        NavHost(
+            navController = navController,
+            startDestination = "home",
+            enterTransition = {
+                fadeIn() +
+                        slideIntoContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                        )
+            },
+            exitTransition = {
+                fadeOut() +
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                        )
+            },
+            popEnterTransition = {
+                fadeIn()
+            },
+            popExitTransition = {
+                fadeOut() +
+                        slideOutOfContainer(
+                            towards = AnimatedContentTransitionScope.SlideDirection.End,
+                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
+                        )
+            }
         ) {
-            NavHost(
-                navController = navController,
-                startDestination = "home",
-                enterTransition = {
-                    fadeIn() +
-                            slideIntoContainer(
-                                towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                            )
-                },
-                exitTransition = {
-                    fadeOut() +
-                            slideOutOfContainer(
-                                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                            )
-                },
-                popEnterTransition = {
-                    fadeIn()
-                },
-                popExitTransition = {
-                    fadeOut() +
-                            slideOutOfContainer(
-                                towards = AnimatedContentTransitionScope.SlideDirection.End,
-                                animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                            )
-                }
+
+            composable(
+                route = "home",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
+            ) {
+                HomeView(
+                    navController = navController,
+                    imageLoader = imageLoader,
+                    apolloClient = apolloClient,
+                    isAdult = isAdult,
+                    user = user
+                )
+            }
+            composable(
+                route = "anime",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
             ) {
 
-                composable(
-                    route = "home",
-                    enterTransition = { fadeIn() },
-                    exitTransition = { fadeOut() },
-                    popEnterTransition = { fadeIn() },
-                    popExitTransition = { fadeOut() },
-                ) {
-                    HomeView(
-                        navController = navController,
-                        imageLoader = imageLoader,
-                        apolloClient = apolloClient,
-                        isAdult = isAdult,
-                        user = user
-                    )
-                }
-                composable(
-                    route = "anime",
-                    enterTransition = { fadeIn() },
-                    exitTransition = { fadeOut() },
-                    popEnterTransition = { fadeIn() },
-                    popExitTransition = { fadeOut() },
-                ) {
+            }
+            composable(
+                route = "manga",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
+            ) {
+                // Manga screen content
+            }
+            composable(
+                route = "login",
+            ) {
+                LoginView(navController)
+            }
+            composable(
+                route = "character/{characterId}",
+                arguments = listOf(navArgument("characterId") { type = NavType.IntType }),
+            ) { backStackEntry ->
+                val viewModel: CharacterDetailViewModel = viewModel(
+                    factory = CharacterDetailViewModelFactory(apolloClient)
+                )
+                val characterId =
+                    remember { backStackEntry.arguments?.getInt("characterId") ?: 0 }
+                CharacterDetailScreen(
+                    viewModel = viewModel,
+                    characterId = characterId,
+                    onBackPress = { navController.popBackStack() },
+                    navController = navController,
+                    apolloClient = apolloClient,
+                )
+            }
+            composable(
+                route = "staff/{staffId}",
+                arguments = listOf(navArgument("staffId") { type = NavType.IntType }),
+            ) { backStackEntry ->
+                val viewModel: StaffDetailViewModel = viewModel(
+                    factory = StaffDetailViewModelFactory(apolloClient)
+                )
+                val staffId = remember { backStackEntry.arguments?.getInt("staffId") ?: 0 }
+                StaffScreen(
+                    viewModel = viewModel,
+                    apolloClient = apolloClient,
+                    staffId = staffId,
+                    onBackPress = { navController.popBackStack() },
+                    navController = navController
+                )
+            }
+            composable("seasonal") {
 
-                }
-                composable(
-                    route = "manga",
-                    enterTransition = { fadeIn() },
-                    exitTransition = { fadeOut() },
-                    popEnterTransition = { fadeIn() },
-                    popExitTransition = { fadeOut() },
-                ) {
-                    // Manga screen content
-                }
-                composable(
-                    route = "login",
-                ) {
-                    LoginView(navController)
-                }
-                composable(
-                    route = "character/{characterId}",
-                    arguments = listOf(navArgument("characterId") { type = NavType.IntType }),
-                ) { backStackEntry ->
-                    val viewModel: CharacterDetailViewModel = viewModel(
-                        factory = CharacterDetailViewModelFactory(apolloClient)
-                    )
-                    val characterId =
-                        remember { backStackEntry.arguments?.getInt("characterId") ?: 0 }
-                    CharacterDetailScreen(
-                        viewModel = viewModel,
-                        characterId = characterId,
-                        onBackPress = { navController.popBackStack() },
-                        navController = navController,
-                        apolloClient = apolloClient,
-                    )
-                }
-                composable(
-                    route = "staff/{staffId}",
-                    arguments = listOf(navArgument("staffId") { type = NavType.IntType }),
-                ) { backStackEntry ->
-                    val viewModel: StaffDetailViewModel = viewModel(
-                        factory = StaffDetailViewModelFactory(apolloClient)
-                    )
-                    val staffId = remember { backStackEntry.arguments?.getInt("staffId") ?: 0 }
-                    StaffScreen(
-                        viewModel = viewModel,
-                        apolloClient = apolloClient,
-                        staffId = staffId,
-                        onBackPress = { navController.popBackStack() },
-                        navController = navController
-                    )
-                }
-                composable("seasonal") {
+                val viewModel: SeasonalViewModel = viewModel(
+                    factory = SeasonalViewModelFactory(apolloClient, isAdult)
+                )
 
-                    val viewModel: SeasonalViewModel = viewModel(
-                        factory = SeasonalViewModelFactory(apolloClient, isAdult)
-                    )
+                SeasonalView(
+                    navController,
+                    "this",
+                    viewModel
+                )
+            }
+            composable("nextSeasonal") {
 
-                    SeasonalView(
-                        navController,
-                        "this",
-                        viewModel
-                    )
-                }
-                composable("nextSeasonal") {
+                val viewModel: SeasonalViewModel = viewModel(
+                    factory = SeasonalViewModelFactory(apolloClient, isAdult)
+                )
 
-                    val viewModel: SeasonalViewModel = viewModel(
-                        factory = SeasonalViewModelFactory(apolloClient, isAdult)
-                    )
+                SeasonalView(
+                    navController,
+                    "next",
+                    viewModel
+                )
+            }
+            composable("explore") {
+                SearchScreen(
+                    navController,
+                    apolloClient,
+                    imageLoader,
+                    searchViewModel
+                )
+            }
+            composable("reviews") { ReviewsView(navController) }
+            composable("calendar") { CalendarView(navController) }
+            composable(
+                route = "animeDetails/{animeId}",
+                arguments = listOf(navArgument("animeId") { type = NavType.IntType })
+            ) { backStackEntry ->
 
-                    SeasonalView(
-                        navController,
-                        "next",
-                        viewModel
-                    )
-                }
-                composable("explore") {
-                    SearchScreen(
-                        navController,
-                        apolloClient,
-                        imageLoader,
-                        searchViewModel
-                    )
-                }
-                composable("reviews") { ReviewsView(navController) }
-                composable("calendar") { CalendarView(navController) }
-                composable(
-                    route = "animeDetails/{animeId}",
-                    arguments = listOf(navArgument("animeId") { type = NavType.IntType })
-                ) { backStackEntry ->
+                val viewModel: AnimeDetailsViewModel = viewModel(
+                    factory = AnimeDetailsViewModelFactory(apolloClient, user)
+                )
+                val animeId = remember { backStackEntry.arguments?.getInt("animeId") ?: 0 }
 
-                    val viewModel: AnimeDetailsViewModel = viewModel(
-                        factory = AnimeDetailsViewModelFactory(apolloClient, user)
-                    )
-                    val animeId = remember { backStackEntry.arguments?.getInt("animeId") ?: 0 }
+                MediaDetailsScreen(
+                    viewModel = viewModel,
+                    animeId = animeId,
+                    navController = navController,
+                    apolloClient = apolloClient,
+                    user = user
+                )
 
-                    MediaDetailsScreen(
-                        viewModel = viewModel,
-                        animeId = animeId,
-                        navController = navController,
-                        apolloClient = apolloClient,
-                        user = user
-                    )
-
-                }
-                composable(route = "genre") {
-                    GenreScreen(
-                        userPreferencesRepository,
-                        searchViewModel,
-                        onNavigateBack = { navController.popBackStack() },
-                    )
-                }
+            }
+            composable(route = "genre") {
+                GenreScreen(
+                    userPreferencesRepository,
+                    searchViewModel,
+                    onNavigateBack = { navController.popBackStack() },
+                )
             }
         }
-
     }
+
 
 }
