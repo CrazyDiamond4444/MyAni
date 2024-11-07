@@ -1,17 +1,20 @@
 package com.example.myani.data.response
 
+import com.example.myani.helper.NameBooleanPair
+import com.example.type.MediaListStatus
+
 data class MediaListEntry(
     val id: Int?,
     val userId: Int?,
     val mediaId: Int?,
-    val status: String?,
+    val status: MediaListStatus?,
     val score: Double?,
     val progress: Int?,
     val progressVolumes: Int?,
     val repeat: Int?,
     val private: Boolean?,
     val hiddenFromStatusLists: Boolean?,
-    val customLists: Any?,
+    val customLists: List<NameBooleanPair>?,
     val startedAt: DateNullable?,
     val completedAt: DateNullable?,
     val updatedAt: Int?,

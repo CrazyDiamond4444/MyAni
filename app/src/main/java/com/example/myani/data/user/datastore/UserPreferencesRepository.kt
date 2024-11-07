@@ -1,7 +1,6 @@
 package com.example.myani.data.user.datastore
 
 import android.content.Context
-import androidx.compose.ui.text.intl.Locale
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -14,7 +13,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 import java.time.LocalDate
-import java.time.LocalDateTime
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
@@ -32,6 +30,8 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
     private val USER_UPDATED_AT = stringPreferencesKey("user_updated_at")
     private val ANIME_EPISODES_WATCHED = stringPreferencesKey("anime_episodes_watched")
     private val MANGA_CHAPTERS_READ = stringPreferencesKey("manga_episodes_read")
+    private val ANIME_CUSTOM_LISTS = stringPreferencesKey("anime_custom_lists")
+    private val MANGA_CUSTOM_LISTS = stringPreferencesKey("manga_custom_lists")
 
 
     //These variables are to use in media detail genre backgrounds. Thought it would be more aesthetic.
@@ -178,6 +178,8 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
                 preferences[USER_ID] = viewer.Viewer?.id.toString()
                 preferences[ANIME_EPISODES_WATCHED] = viewer.Viewer?.statistics?.anime?.episodesWatched.toString()
                 preferences[MANGA_CHAPTERS_READ] = viewer.Viewer?.statistics?.manga?.chaptersRead.toString()
+                preferences[ANIME_CUSTOM_LISTS] = viewer.Viewer?.mediaListOptions?.animeList?.customLists.toString()
+                preferences[MANGA_CUSTOM_LISTS] = viewer.Viewer?.mediaListOptions?.mangaList?.customLists.toString()
             }
         }
     }
@@ -221,7 +223,9 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
             mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
             isLoggedIn = isLoggedIn(),
             token = getToken(),
-            lastSaved = preferences[LAST_SAVED_DATE_KEY]
+            lastSaved = preferences[LAST_SAVED_DATE_KEY],
+            animeCustomLists = preferences[ANIME_CUSTOM_LISTS],
+            mangaCustomLists = preferences[MANGA_CUSTOM_LISTS]
         )
     }
 
@@ -292,5 +296,7 @@ data class User(
     val mangaChaptersRead: String?,
     val isLoggedIn: Boolean? = false,
     val token: String?,
-    val lastSaved: Long?
+    val lastSaved: Long?,
+    val animeCustomLists: String?,
+    val mangaCustomLists: String?
 )

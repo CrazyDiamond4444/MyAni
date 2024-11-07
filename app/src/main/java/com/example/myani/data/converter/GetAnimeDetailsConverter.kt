@@ -132,7 +132,7 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                 id = media?.mediaListEntry?.id,
                 mediaId = media?.mediaListEntry?.mediaId,
                 userId = media?.mediaListEntry?.userId,
-                status = media?.mediaListEntry?.status?.rawValue,
+                status = media?.mediaListEntry?.status,
                 score = media?.mediaListEntry?.score,
                 progress = media?.mediaListEntry?.progress,
                 progressVolumes = media?.mediaListEntry?.progressVolumes,
@@ -152,7 +152,6 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                 ),
                 updatedAt = media?.mediaListEntry?.updatedAt,
                 createdAt = media?.mediaListEntry?.createdAt,
-
             ),
             siteUrl = media?.siteUrl,
             recommendations = Recommendation(

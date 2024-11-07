@@ -101,9 +101,13 @@ fun ProvideApolloClient(
 
     val context = LocalContext.current
 
-    LaunchedEffect(Unit) {
-        if (user != null) {
+
+
+    if (user != null) {
+        LaunchedEffect(Unit) {
+            println("ok")
             if (user.token != null) {
+                println("ok2")
                 if (userPreferencesRepository.hasOneYearPassed(context = context)) {
                     userPreferencesRepository.clearViewer()
                     Toast.makeText(
@@ -116,6 +120,8 @@ fun ProvideApolloClient(
             }
         }
     }
+
+
 
 
     MyApp(
@@ -296,7 +302,7 @@ fun MyApp(
                 ) { backStackEntry ->
 
                     val viewModel: AnimeDetailsViewModel = viewModel(
-                        factory = AnimeDetailsViewModelFactory(apolloClient)
+                        factory = AnimeDetailsViewModelFactory(apolloClient, user)
                     )
                     val animeId = remember { backStackEntry.arguments?.getInt("animeId") ?: 0 }
 

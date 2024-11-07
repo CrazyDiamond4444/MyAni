@@ -16,6 +16,7 @@ import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
 import com.example.myani.data.response.StaffName
+import com.example.myani.helper.parseMultiplePairs
 import com.example.type.MediaFormat
 import com.example.type.MediaSeason
 import com.example.type.MediaSort
@@ -255,14 +256,14 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                 status = media.status.toString(),
                                 mediaListEntry = com.example.myani.data.response.MediaListEntry(
                                     id = media.id,
-                                    status = media.mediaListEntry?.status?.rawValue,
+                                    status = media.mediaListEntry?.status,
                                     score = media.mediaListEntry?.score ?: 0.0,
                                     progress = media.mediaListEntry?.progress ?: 0,
                                     progressVolumes = media.mediaListEntry?.progressVolumes ?: 0,
                                     repeat = media.mediaListEntry?.repeat ?: 0,
                                     private = media.mediaListEntry?.private ?: false,
                                     hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists ?: false,
-                                    customLists = media.mediaListEntry?.customLists ?: 0,
+                                    customLists = parseMultiplePairs(media.mediaListEntry?.customLists),
                                     startedAt = com.example.myani.data.response.DateNullable(
                                         day = media.mediaListEntry?.startedAt?.day,
                                         month = media.mediaListEntry?.startedAt?.month,

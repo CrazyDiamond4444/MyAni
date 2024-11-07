@@ -27,6 +27,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,6 +39,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -78,6 +81,7 @@ import com.example.myani.data.model.smileyIcon
 import com.example.myani.data.response.MediaDetails
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.dataStore
+import com.example.myani.helper.NameBooleanPair
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.SegmentedButton
 import com.example.myani.ui.media.SegmentedButtonItem
@@ -85,6 +89,7 @@ import com.example.myani.utils.NumberUtils.format
 import com.example.myani.utils.NumberUtils.toDoubleLocaleInvariant
 import com.example.myani.utils.UNKNOWN_CHAR
 import com.example.myani.utils.statusList
+import com.example.type.MediaListStatus
 import com.example.type.ScoreFormat
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -97,7 +102,7 @@ fun ListEditor(
 
 
     val listStatusTemp = remember {
-        mutableStateOf(media.mediaListEntry?.status)
+        mutableStateOf(media.mediaListEntry?.status?.rawValue)
     }
 
     if (listStatusTemp.value.isNullOrEmpty())
@@ -248,18 +253,20 @@ fun ListSettingsSection(media: MediaDetails, viewModel: AnimeDetailsViewModel) {
         ),
         onValueChange = { viewModel.setPrivate(it) },
     )
-    OutlinedButton(
-        onClick = { deleteDialog.value = true },
-        shape = RoundedCornerShape(92.dp),
-        modifier = Modifier
-            .padding(horizontal = 16.dp)
-            .fillMaxWidth()
-    ) {
-        Text(
-            text = "Delete",
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-            color = Color.Red
-        )
+    if (media.mediaListEntry?.id != null) {
+        OutlinedButton(
+            onClick = { deleteDialog.value = true },
+            shape = RoundedCornerShape(92.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+        ) {
+            Text(
+                text = "Delete",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.Red
+            )
+        }
     }
 
     if (deleteDialog.value) {
@@ -321,6 +328,7 @@ fun ListStatusSection(
     viewModel: AnimeDetailsViewModel,
 ) {
     var isDialogOpen by remember { mutableStateOf(false) }
+    var customListsDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -337,7 +345,7 @@ fun ListStatusSection(
                 .fillMaxWidth()
         ) {
             Text(
-                text = media.mediaListEntry?.status ?: "Planning",
+                text = (media.mediaListEntry?.status ?: "PLANNING").toString(),
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
             )
         }
@@ -405,27 +413,99 @@ fun ListStatusSection(
             )
         }
 
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .align(Alignment.Start)
+                .fillMaxWidth()
+                .height(48.dp)
+                .clickable {
+                    customListsDialog = true
+                },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = "Custom Lists")
+            Text(text = "Custom lists",color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
 
-        // Show Dialog with status cards when the button is clicked
+
         if (isDialogOpen) {
             StatusSelectionDialog(
                 statuses = statusList,
-                selectedStatus = media.mediaListEntry?.status ?: "Planning",
+                selectedStatus = media.mediaListEntry?.status,
                 onStatusSelected = { newStatus ->
                     viewModel.setStatus(newStatus)
-                    isDialogOpen = false // Close the dialog after selection
+                    isDialogOpen = false
                 },
                 onDismiss = { isDialogOpen = false }
             )
         }
-    }
 
+        if (customListsDialog) {
+            media.mediaListEntry?.customLists?.let {
+                CustomListDialog(
+                    onDismiss = { customListsDialog = false },
+                    customLists = it,
+                    changeCustomListEntry = { list, value ->
+                        viewModel.changeCustomListEntry(list, value)
+                    }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CustomListDialog(onDismiss: () -> Unit, customLists: List<NameBooleanPair>, changeCustomListEntry: (String, Boolean) -> Unit) {
+
+    println(customLists)
+    Dialog(onDismissRequest = { onDismiss() }) {
+        Surface(
+            shape = RoundedCornerShape(28.dp),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 6.dp,
+            modifier = Modifier
+                .padding(16.dp)
+                .fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(24.dp)
+                    .animateContentSize(),
+            ) {
+                Text(text = "Custom Lists", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
+                Spacer(modifier = Modifier.height(8.dp))
+                customLists.forEach {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                            changeCustomListEntry(it.name.toString(), it.value?.not() ?: true)
+                        }) {
+                            RadioButton(
+                                selected = it.value ?: false,
+                                onClick = {
+                                    changeCustomListEntry(it.name.toString(), it.value?.not() ?: true)
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(16.dp))
+
+                            Text(text = it.name.toString())
+
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                TextButton(onClick = { onDismiss() }, modifier = Modifier.align(Alignment.End)) {
+                    Text(text = "Close")
+                }
+            }
+        }
+    }
 }
 
 @Composable
 fun StatusSelectionDialog(
     statuses: List<String>,
-    selectedStatus: String,
+    selectedStatus: MediaListStatus?,
     onStatusSelected: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -445,11 +525,10 @@ fun StatusSelectionDialog(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-
                 statuses.forEach { status ->
                     StatusCard(
                         status = status,
-                        isSelected = selectedStatus == status,
+                        isSelected = selectedStatus?.rawValue == status,
                         onSelected = { onStatusSelected(status) }
                     )
                 }
@@ -641,7 +720,7 @@ fun ScoreView(
     }
 }
 
-@SuppressLint("DefaultLocale")
+@SuppressLint("DefaultLocale", "UnusedBoxWithConstraintsScope")
 @Composable
 fun SliderRatingView(modifier: Modifier, value: Float?, onRatingChanged: (Double?) -> Unit) {
 

@@ -14,7 +14,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -58,6 +57,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Create
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -157,6 +157,8 @@ import com.example.myani.ui.animeitems.ListEditor
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
+import com.example.type.MediaList
+import com.example.type.MediaListStatus
 import com.example.type.ReviewRating
 import com.example.type.ReviewSort
 import kotlinx.coroutines.CoroutineScope
@@ -692,6 +694,7 @@ private fun HeaderContent(
     }
 }
 
+@SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
 fun AnimatedButton(
     buttonInfo: ButtonInfo,
@@ -1495,7 +1498,6 @@ private fun CharactersSection(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CharacterCard(
     character: CharacterEdge,
@@ -2192,13 +2194,16 @@ fun FloatingMediaButton(
 
 
     val (icon, backgroundColor) = when (media.mediaListEntry?.status) {
-        "CURRENT" -> Icons.Filled.PlayArrow to Color(0xFF2F8133)
-        "PLANNING" -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
-        "COMPLETED" -> Icons.Filled.Check to Color.Blue
-        "DROPPED" -> Icons.Filled.Close to Color.Red
-        "PAUSED"-> painterResource(id = R.drawable.ic_stop) to Color(0xFFB2C000)
-        "REPEATING" -> Icons.Filled.Refresh to Color.Magenta
-        else -> Icons.Filled.Add to Color.White
+        MediaListStatus.CURRENT -> Icons.Filled.PlayArrow to Color(0xFF2F8133)
+        MediaListStatus.PLANNING -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
+        MediaListStatus.COMPLETED -> Icons.Filled.Check to Color.Blue
+        MediaListStatus.DROPPED -> Icons.Filled.Close to Color.Red
+        MediaListStatus.PAUSED -> painterResource(id = R.drawable.ic_stop) to Color(0xFFB2C000)
+        MediaListStatus.REPEATING -> Icons.Filled.Refresh to Color.Magenta
+        else -> when(media.mediaListEntry?.id) {
+            null -> Icons.Filled.Add to Color.White
+            else -> Icons.Filled.Create to Color.LightGray
+        }
     }
 
     FloatingActionButton(

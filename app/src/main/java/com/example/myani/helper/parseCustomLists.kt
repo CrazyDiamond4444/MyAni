@@ -26,3 +26,23 @@ fun parseMultiplePairs(input: Any?): List<NameBooleanPair> {
     return input?.toString()?.split(",")?.map { it.trim() }?.mapNotNull { parseCustomList(it) }
         ?: emptyList()
 }
+
+fun parseCustomListsNoBoolean(input: String?): List<NameBooleanPair> {
+    val pairs = mutableListOf<NameBooleanPair>()
+
+    input?.removeSurrounding("[", "]")
+        ?.split(",")
+        ?.map { it.trim() }?.forEach {
+            val pair = parseCustomList("$it=false")
+            if (pair != null) {
+                pairs.add(pair)
+            }
+        }
+
+    return pairs
+}
+
+fun customListsMutate(n: List<NameBooleanPair>): List<String?> =
+    n.filter { it.value == true } // Using filter for conciseness
+        .map { it.name } // Extracting names
+

@@ -14,9 +14,13 @@ import com.example.myani.data.converter.convert
 import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaDetails
 import com.example.myani.data.response.MediaReviewEdge
+import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.NameBooleanPair
+import com.example.myani.helper.customListsMutate
+import com.example.myani.helper.parseCustomListsNoBoolean
 import com.example.myani.helper.parseMultiplePairs
 import com.example.type.FuzzyDateInput
+import com.example.type.MediaListStatus
 import com.example.type.ReviewSort
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,7 +35,8 @@ data class AnimeDetailsUiState(
 )
 
 class AnimeDetailsViewModel(
-    private val apolloClient: ApolloClient
+    private val apolloClient: ApolloClient,
+    private val user: User
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(AnimeDetailsUiState())
     val uiState: StateFlow<AnimeDetailsUiState> = _uiState.asStateFlow()
@@ -50,7 +55,7 @@ class AnimeDetailsViewModel(
 
     private var reviewPage = 1
 
-    private var status: String? = ""
+    private var status: MediaListStatus? = null
     private var progress: Int? = null
     private var progressVolumes: Int? = null
     private var score: Double? = null
@@ -77,31 +82,57 @@ class AnimeDetailsViewModel(
                             )
                         }
 
+                        if(response.data?.Media?.mediaListEntry?.customLists == null) {
+                            when(response.data?.Media?.type?.rawValue) {
+                                "ANIME" -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            mediaDetails = it.mediaDetails?.copy(
+                                                mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                                                    customLists = parseCustomListsNoBoolean(user.animeCustomLists)
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
+                                "MANGA" -> {
+                                    _uiState.update {
+                                        it.copy(
+                                            mediaDetails = it.mediaDetails?.copy(
+                                                mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                                                    customLists = parseCustomListsNoBoolean(user.mangaCustomLists)
+                                                )
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
 
-                        progress = response.data?.Media?.mediaListEntry?.progress ?: 0
-                        progressVolumes = response.data?.Media?.mediaListEntry?.progressVolumes ?: 0
-                        status = (response.data?.Media?.mediaListEntry?.status ?: "").toString()
-                        score = response.data?.Media?.mediaListEntry?.score ?: 0.0
-                        repeat = response.data?.Media?.mediaListEntry?.repeat ?: 0
-                        private = response.data?.Media?.mediaListEntry?.private ?: false
-                        hiddenFromStatusLists = response.data?.Media?.mediaListEntry?.hiddenFromStatusLists ?: false
+                        progress = response.data?.Media?.mediaListEntry?.progress
+                        progressVolumes = response.data?.Media?.mediaListEntry?.progressVolumes
+                        status = response.data?.Media?.mediaListEntry?.status
+                        score = response.data?.Media?.mediaListEntry?.score
+                        repeat = response.data?.Media?.mediaListEntry?.repeat
+                        private = response.data?.Media?.mediaListEntry?.private
+                        hiddenFromStatusLists = response.data?.Media?.mediaListEntry?.hiddenFromStatusLists
                         customLists = response.data?.Media?.mediaListEntry?.customLists?.let { parseMultiplePairs(it) }
                         startedAt = response.data?.Media?.mediaListEntry?.startedAt.let {
                             GetAnimeDetailsQuery.StartedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
                         completedAt = response.data?.Media?.mediaListEntry?.completedAt.let {
                             GetAnimeDetailsQuery.CompletedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
-                        createdAt = response.data?.Media?.mediaListEntry?.createdAt ?: 0
-                        updatedAt = response.data?.Media?.mediaListEntry?.updatedAt ?: 0
+                        createdAt = response.data?.Media?.mediaListEntry?.createdAt
+                        updatedAt = response.data?.Media?.mediaListEntry?.updatedAt
 
                     }
 
@@ -173,23 +204,37 @@ class AnimeDetailsViewModel(
     fun setStatus(status: String) {
 
         val mediaStatus = when(status) {
-            "CURRENT" -> com.example.type.MediaListStatus.CURRENT
-            "PLANNING" -> com.example.type.MediaListStatus.PLANNING
-            "COMPLETED" -> com.example.type.MediaListStatus.COMPLETED
-            "DROPPED" -> com.example.type.MediaListStatus.DROPPED
-            "PAUSED" -> com.example.type.MediaListStatus.PAUSED
-            "REPEATING" -> com.example.type.MediaListStatus.REPEATING
+            "CURRENT" -> MediaListStatus.CURRENT
+            "PLANNING" -> MediaListStatus.PLANNING
+            "COMPLETED" -> MediaListStatus.COMPLETED
+            "DROPPED" -> MediaListStatus.DROPPED
+            "PAUSED" -> MediaListStatus.PAUSED
+            "REPEATING" -> MediaListStatus.REPEATING
             else -> null
         }
-
-        _uiState.update {
-            it.copy(
-                mediaDetails = it.mediaDetails?.copy(
-                    mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                        status = mediaStatus?.rawValue ?: "PLANNING"
+        when(mediaStatus) {
+            null -> {
+                _uiState.update {
+                    it.copy(
+                        mediaDetails = it.mediaDetails?.copy(
+                            mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                                status = null
+                            )
+                        )
                     )
-                )
-            )
+                }
+            }
+            else -> {
+                _uiState.update {
+                    it.copy(
+                        mediaDetails = it.mediaDetails?.copy(
+                            mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                                status = mediaStatus
+                            )
+                        )
+                    )
+                }
+            }
         }
     }
 
@@ -395,6 +440,13 @@ class AnimeDetailsViewModel(
     fun save() {
         viewModelScope.launch {
             try {
+
+                val statusQuery = if (_uiState.value.mediaDetails?.mediaListEntry?.status != null) {
+                    _uiState.value.mediaDetails?.mediaListEntry?.status!!
+                }
+                else
+                    MediaListStatus.PLANNING
+
                 if(_uiState.value.mediaDetails?.mediaListEntry == null || _uiState.value.mediaDetails?.mediaListEntry?.id == null) {
                     apolloClient.mutation(
                         SaveMediaListEntryMutation(
@@ -402,9 +454,7 @@ class AnimeDetailsViewModel(
                                 _uiState.value.mediaDetails?.id
                             ),
                             status = Optional.presentIfNotNull(
-                                _uiState.value.mediaDetails?.mediaListEntry?.status?.let {
-                                    com.example.type.MediaListStatus.safeValueOf(it)
-                                }
+                                statusQuery
                             ),
                             score = Optional.presentIfNotNull(
                                 _uiState.value.mediaDetails?.mediaListEntry?.score
@@ -425,7 +475,11 @@ class AnimeDetailsViewModel(
                                 _uiState.value.mediaDetails?.mediaListEntry?.hiddenFromStatusLists
                             ),
                             customLists = Optional.presentIfNotNull(
-                                customListsFilter(parseMultiplePairs(_uiState.value.mediaDetails?.mediaListEntry?.customLists))
+                                _uiState.value.mediaDetails?.mediaListEntry?.customLists?.let {
+                                    customListsMutate(
+                                        it
+                                    )
+                                }
                             ),
                             startedAt = Optional.presentIfNotNull(
                                 FuzzyDateInput(
@@ -443,55 +497,63 @@ class AnimeDetailsViewModel(
                                 )
                             )
                         )
-                    ).execute().let { it ->
+                    ).execute().let { response ->
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
                                     mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                                        id = it.mediaDetails.id,
-                                        status = it.mediaDetails.mediaListEntry.status,
-                                        score = it.mediaDetails.mediaListEntry.score,
-                                        progress = it.mediaDetails.mediaListEntry.progress,
-                                        progressVolumes = it.mediaDetails.mediaListEntry.progressVolumes,
-                                        repeat = it.mediaDetails.mediaListEntry.repeat,
-                                        private = it.mediaDetails.mediaListEntry.private,
-                                        hiddenFromStatusLists = it.mediaDetails.mediaListEntry.hiddenFromStatusLists,
-                                        customLists = it.mediaDetails.mediaListEntry.customLists,
-                                        startedAt = it.mediaDetails.mediaListEntry.startedAt,
-                                        completedAt = it.mediaDetails.mediaListEntry.completedAt,
-                                        createdAt = it.mediaDetails.mediaListEntry.createdAt,
-                                        updatedAt = it.mediaDetails.mediaListEntry.updatedAt,
-                                        userId = it.mediaDetails.mediaListEntry.userId,
-                                        mediaId = it.mediaDetails.mediaListEntry.mediaId
+                                        id = response.data?.SaveMediaListEntry?.id,
+                                        status = response.data?.SaveMediaListEntry?.status,
+                                        score = response.data?.SaveMediaListEntry?.score,
+                                        progress = response.data?.SaveMediaListEntry?.progress,
+                                        progressVolumes = response.data?.SaveMediaListEntry?.progressVolumes,
+                                        repeat = response.data?.SaveMediaListEntry?.repeat,
+                                        private = response.data?.SaveMediaListEntry?.private,
+                                        hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists,
+                                        customLists = parseMultiplePairs(response.data?.SaveMediaListEntry?.customLists),
+                                        startedAt = DateNullable(
+                                            day = response.data?.SaveMediaListEntry?.startedAt?.day,
+                                            month = response.data?.SaveMediaListEntry?.startedAt?.month,
+                                            year = response.data?.SaveMediaListEntry?.startedAt?.year
+                                        ),
+                                        completedAt = DateNullable(
+                                            day = response.data?.SaveMediaListEntry?.completedAt?.day,
+                                            month = response.data?.SaveMediaListEntry?.completedAt?.month,
+                                            year = response.data?.SaveMediaListEntry?.completedAt?.year
+                                        ),
+                                        createdAt = response.data?.SaveMediaListEntry?.createdAt,
+                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                        userId = response.data?.SaveMediaListEntry?.userId,
+                                        mediaId = response.data?.SaveMediaListEntry?.mediaId
                                     )
                                 )
                             )
                         }
 
-                        progress = it.data?.SaveMediaListEntry?.progress ?: 0
-                        progressVolumes = it.data?.SaveMediaListEntry?.progressVolumes ?: 0
-                        status = (it.data?.SaveMediaListEntry?.status ?: "").toString()
-                        score = it.data?.SaveMediaListEntry?.score ?: 0.0
-                        repeat = it.data?.SaveMediaListEntry?.repeat ?: 0
-                        private = it.data?.SaveMediaListEntry?.private ?: false
-                        hiddenFromStatusLists = it.data?.SaveMediaListEntry?.hiddenFromStatusLists ?: false
-                        customLists = it.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
-                        startedAt = it.data?.SaveMediaListEntry?.startedAt.let {
+                        progress = response.data?.SaveMediaListEntry?.progress
+                        progressVolumes = response.data?.SaveMediaListEntry?.progressVolumes
+                        status = response.data?.SaveMediaListEntry?.status
+                        score = response.data?.SaveMediaListEntry?.score
+                        repeat = response.data?.SaveMediaListEntry?.repeat
+                        private = response.data?.SaveMediaListEntry?.private
+                        hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists
+                        customLists = response.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
+                        startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
                             GetAnimeDetailsQuery.StartedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
-                        completedAt = it.data?.SaveMediaListEntry?.completedAt.let {
+                        completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
                             GetAnimeDetailsQuery.CompletedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
-                        createdAt = it.data?.SaveMediaListEntry?.createdAt ?: 0
-                        updatedAt = it.data?.SaveMediaListEntry?.updatedAt ?: 0
+                        createdAt = response.data?.SaveMediaListEntry?.createdAt
+                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt
 
                     }
                 }
@@ -502,9 +564,7 @@ class AnimeDetailsViewModel(
                                 _uiState.value.mediaDetails!!.mediaListEntry?.id
                             ),
                             status = Optional.presentIfNotNull(
-                                _uiState.value.mediaDetails?.mediaListEntry?.status?.let {
-                                    com.example.type.MediaListStatus.safeValueOf(it)
-                                }
+                                statusQuery
                             ),
                             score = Optional.presentIfNotNull(
                                 _uiState.value.mediaDetails?.mediaListEntry?.score
@@ -525,7 +585,11 @@ class AnimeDetailsViewModel(
                                 _uiState.value.mediaDetails?.mediaListEntry?.hiddenFromStatusLists
                             ),
                             customLists = Optional.presentIfNotNull(
-                                customListsFilter(parseMultiplePairs(_uiState.value.mediaDetails?.mediaListEntry?.customLists))
+                                _uiState.value.mediaDetails?.mediaListEntry?.customLists?.let {
+                                    customListsMutate(
+                                        it
+                                    )
+                                }
                             ),
                             startedAt = Optional.presentIfNotNull(
                                 FuzzyDateInput(
@@ -543,55 +607,63 @@ class AnimeDetailsViewModel(
                                 )
                             )
                         )
-                    ).execute().let { it ->
+                    ).execute().let { response ->
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
                                     mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
-                                        id = it.mediaDetails.id,
-                                        status = it.mediaDetails.mediaListEntry.status,
-                                        score = it.mediaDetails.mediaListEntry.score,
-                                        progress = it.mediaDetails.mediaListEntry.progress,
-                                        progressVolumes = it.mediaDetails.mediaListEntry.progressVolumes,
-                                        repeat = it.mediaDetails.mediaListEntry.repeat,
-                                        private = it.mediaDetails.mediaListEntry.private,
-                                        hiddenFromStatusLists = it.mediaDetails.mediaListEntry.hiddenFromStatusLists,
-                                        customLists = it.mediaDetails.mediaListEntry.customLists,
-                                        startedAt = it.mediaDetails.mediaListEntry.startedAt,
-                                        completedAt = it.mediaDetails.mediaListEntry.completedAt,
-                                        createdAt = it.mediaDetails.mediaListEntry.createdAt,
-                                        updatedAt = it.mediaDetails.mediaListEntry.updatedAt,
-                                        userId = it.mediaDetails.mediaListEntry.userId,
-                                        mediaId = it.mediaDetails.mediaListEntry.mediaId
+                                        id = response.data?.SaveMediaListEntry?.id,
+                                        status = response.data?.SaveMediaListEntry?.status,
+                                        score = response.data?.SaveMediaListEntry?.score,
+                                        progress = response.data?.SaveMediaListEntry?.progress,
+                                        progressVolumes = response.data?.SaveMediaListEntry?.progressVolumes,
+                                        repeat = response.data?.SaveMediaListEntry?.repeat,
+                                        private = response.data?.SaveMediaListEntry?.private,
+                                        hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists,
+                                        customLists = parseMultiplePairs(response.data?.SaveMediaListEntry?.customLists),
+                                        startedAt = DateNullable(
+                                            day = response.data?.SaveMediaListEntry?.startedAt?.day,
+                                            month = response.data?.SaveMediaListEntry?.startedAt?.month,
+                                            year = response.data?.SaveMediaListEntry?.startedAt?.year
+                                        ),
+                                        completedAt = DateNullable(
+                                            day = response.data?.SaveMediaListEntry?.completedAt?.day,
+                                            month = response.data?.SaveMediaListEntry?.completedAt?.month,
+                                            year = response.data?.SaveMediaListEntry?.completedAt?.year
+                                        ),
+                                        createdAt = response.data?.SaveMediaListEntry?.createdAt,
+                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                        userId = response.data?.SaveMediaListEntry?.userId,
+                                        mediaId = response.data?.SaveMediaListEntry?.mediaId
                                     )
                                 )
                             )
                         }
 
-                        progress = it.data?.SaveMediaListEntry?.progress ?: 0
-                        progressVolumes = it.data?.SaveMediaListEntry?.progressVolumes ?: 0
-                        status = (it.data?.SaveMediaListEntry?.status ?: "").toString()
-                        score = it.data?.SaveMediaListEntry?.score ?: 0.0
-                        repeat = it.data?.SaveMediaListEntry?.repeat ?: 0
-                        private = it.data?.SaveMediaListEntry?.private ?: false
-                        hiddenFromStatusLists = it.data?.SaveMediaListEntry?.hiddenFromStatusLists ?: false
-                        customLists = it.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
-                        startedAt = it.data?.SaveMediaListEntry?.startedAt.let {
+                        progress = response.data?.SaveMediaListEntry?.progress
+                        progressVolumes = response.data?.SaveMediaListEntry?.progressVolumes
+                        status = response.data?.SaveMediaListEntry?.status
+                        score = response.data?.SaveMediaListEntry?.score
+                        repeat = response.data?.SaveMediaListEntry?.repeat
+                        private = response.data?.SaveMediaListEntry?.private
+                        hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists
+                        customLists = response.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
+                        startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
                             GetAnimeDetailsQuery.StartedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
-                        completedAt = it.data?.SaveMediaListEntry?.completedAt.let {
+                        completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
                             GetAnimeDetailsQuery.CompletedAt(
-                                day = it?.day ?: 0,
-                                month = it?.month ?: 0,
-                                year = it?.year ?: 0
+                                day = it?.day,
+                                month = it?.month,
+                                year = it?.year
                             )
                         }
-                        createdAt = it.data?.SaveMediaListEntry?.createdAt ?: 0
-                        updatedAt = it.data?.SaveMediaListEntry?.updatedAt ?: 0
+                        createdAt = response.data?.SaveMediaListEntry?.createdAt
+                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt
 
                     }
                 }
@@ -602,18 +674,6 @@ class AnimeDetailsViewModel(
                 savingState.value = false
             }
         }
-    }
-
-    private fun customListsFilter(n: List<NameBooleanPair>): List<String?> {
-
-        val list = ArrayList<String?>()
-        n.forEach {
-            it.value.let { it1 ->
-                if (it1 == true)
-                    list.add(it.name)
-            }
-        }
-        return list.toList()
     }
 
 
@@ -660,8 +720,8 @@ class AnimeDetailsViewModel(
                     DeleteMediaMutation(
                         deleteMediaListEntryId = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.id)
                     )
-                ).execute().let {
-                    if (it.data?.DeleteMediaListEntry?.deleted == true) {
+                ).execute().let { response ->
+                    if (response.data?.DeleteMediaListEntry?.deleted == true) {
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
@@ -679,14 +739,27 @@ class AnimeDetailsViewModel(
         }
     }
 
+    fun changeCustomListEntry(s: String, value: Boolean) {
+        _uiState.update {
+            it.copy(
+                mediaDetails = it.mediaDetails?.copy(
+                    mediaListEntry = it.mediaDetails.mediaListEntry?.copy(
+                        customLists = _uiState.value.mediaDetails?.mediaListEntry?.customLists?.map { list ->
+                            NameBooleanPair(list.name, if (list.name == s) value else list.value)
+                        }
+                    )
+                )
+            )
+        }
+    }
 }
 
 
-class AnimeDetailsViewModelFactory(private val apolloClient: ApolloClient) : ViewModelProvider.Factory {
+class AnimeDetailsViewModelFactory(private val apolloClient: ApolloClient, private val user: User) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(AnimeDetailsViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return AnimeDetailsViewModel(apolloClient) as T
+            return AnimeDetailsViewModel(apolloClient, user) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

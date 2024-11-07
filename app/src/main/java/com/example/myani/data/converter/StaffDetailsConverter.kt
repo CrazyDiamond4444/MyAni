@@ -16,6 +16,7 @@ import com.example.myani.data.response.StaffMedia
 import com.example.myani.data.response.StaffMediaEdge
 import com.example.myani.data.response.StaffMediaNode
 import com.example.myani.data.response.Title
+import com.example.myani.helper.parseMultiplePairs
 
 fun StaffDetailsQuery.Data.convert() : com.example.myani.data.response.StaffDetails {
     return com.example.myani.data.response.StaffDetails(
@@ -117,14 +118,14 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                         id = it.node?.mediaListEntry?.id,
                         mediaId = it.node?.mediaListEntry?.mediaId,
                         userId = it.node?.mediaListEntry?.userId,
-                        status = it.node?.mediaListEntry?.status?.rawValue,
+                        status = it.node?.mediaListEntry?.status,
                         score = it.node?.mediaListEntry?.score,
                         progress = it.node?.mediaListEntry?.progress,
                         progressVolumes = it.node?.mediaListEntry?.progressVolumes,
                         repeat = it.node?.mediaListEntry?.repeat,
                         private = it.node?.mediaListEntry?.private,
                         hiddenFromStatusLists = it.node?.mediaListEntry?.hiddenFromStatusLists,
-                        customLists = it.node?.mediaListEntry?.customLists,
+                        customLists = parseMultiplePairs(it.node?.mediaListEntry?.customLists),
                         startedAt = DateNullable(
                             day = it.node?.mediaListEntry?.startedAt?.day,
                             month = it.node?.mediaListEntry?.startedAt?.month,

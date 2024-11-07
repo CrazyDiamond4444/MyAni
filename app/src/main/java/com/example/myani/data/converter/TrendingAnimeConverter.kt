@@ -6,6 +6,7 @@ import com.example.myani.data.response.Media
 import com.example.myani.data.response.PageInfo
 import com.example.myani.data.response.PagedMediaResponse
 import com.example.myani.data.response.Title
+import com.example.myani.helper.parseMultiplePairs
 
 fun SearchAnimeTrendQuery.Data.convert() : PagedMediaResponse<Media> {
     return PagedMediaResponse(
@@ -48,14 +49,14 @@ fun SearchAnimeTrendQuery.Data.convert() : PagedMediaResponse<Media> {
                     id = it.mediaListEntry?.id,
                     userId = it.mediaListEntry?.userId,
                     mediaId = it.mediaListEntry?.mediaId,
-                    status = it.mediaListEntry?.status?.rawValue,
+                    status = it.mediaListEntry?.status,
                     score = it.mediaListEntry?.score,
                     progress = it.mediaListEntry?.progress,
                     progressVolumes = it.mediaListEntry?.progressVolumes,
                     repeat = it.mediaListEntry?.repeat,
                     private = it.mediaListEntry?.private,
                     hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists,
-                    customLists = it.mediaListEntry?.customLists,
+                    customLists = parseMultiplePairs(it.mediaListEntry?.customLists),
                     startedAt = com.example.myani.data.response.DateNullable(
                         year = it.mediaListEntry?.startedAt?.year,
                         month = it.mediaListEntry?.startedAt?.month,
