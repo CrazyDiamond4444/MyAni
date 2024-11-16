@@ -1,16 +1,12 @@
 [versions]
-accompanistWebview = "0.24.13-rc"
 agp = "8.7.2"
 apolloRuntime = "4.0.1"
-appauth = "0.11.1"
 coilCompose = "2.7.0"
-composeMarkdown = "{LAST-RELEASE}"
 composeMarkdownVersion = "0.5.4"
 datastorePreferences = "1.1.1"
 glide = "4.16.0"
 gson = "2.11.0"
 hiltAndroid = "2.52"
-jwtdecode = "2.0.2"
 kotlin = "2.0.21"
 coreKtx = "1.15.0"
 junit = "4.13.2"
@@ -21,25 +17,21 @@ ktorClientAndroid = "1.6.4"
 ktorClientSerialization = "1.6.4"
 lifecycleRuntimeKtx = "2.8.7"
 activityCompose = "1.9.3"
-composeBom = "2024.10.01"
+composeBom = "2024.11.00"
 material = "1.7.5"
-navVersion = "2.8.3"
+navVersion = "2.8.4"
 rxjava = "3.1.8"
 composeMaterial = "1.4.0"
 lifecycleRuntimeComposeAndroid = "2.8.7"
 workRuntimeKtx = "2.10.0"
 browser = "1.8.0"
-firebaseCrashlyticsBuildtools = "3.0.2"
-youtubeAndroidPlayerApi = "1.2.2"
 
 [libraries]
-accompanist-webview = { module = "com.google.accompanist:accompanist-webview", version.ref = "accompanistWebview" }
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
 androidx-material = { module = "androidx.compose.material:material", version.ref = "material" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navVersion" }
 apollo-runtime = { module = "com.apollographql.apollo:apollo-runtime", version.ref = "apolloRuntime" }
-appauth = { module = "net.openid:appauth", version.ref = "appauth" }
 coil-compose = { module = "io.coil-kt:coil-compose", version.ref = "coilCompose" }
 compose-markdown-v054 = { module = "com.github.jeziellago:compose-markdown", version.ref = "composeMarkdownVersion" }
 glide = { module = "com.github.bumptech.glide:glide", version.ref = "glide" }
@@ -59,7 +51,6 @@ androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-toolin
 androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
 androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
 androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
-jwtdecode = { module = "com.auth0.android:jwtdecode", version.ref = "jwtdecode" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "kotlinxSerializationJson" }
 ktor-client-android = { module = "io.ktor:ktor-client-android", version.ref = "ktorClientAndroid" }
 ktor-client-serialization = { module = "io.ktor:ktor-client-serialization", version.ref = "ktorClientSerialization" }
@@ -68,8 +59,6 @@ androidx-compose-material = { group = "androidx.wear.compose", name = "compose-m
 androidx-lifecycle-runtime-compose-android = { group = "androidx.lifecycle", name = "lifecycle-runtime-compose-android", version.ref = "lifecycleRuntimeComposeAndroid" }
 androidx-work-runtime-ktx = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "workRuntimeKtx" }
 androidx-browser = { group = "androidx.browser", name = "browser", version.ref = "browser" }
-firebase-crashlytics-buildtools = { group = "com.google.firebase", name = "firebase-crashlytics-buildtools", version.ref = "firebaseCrashlyticsBuildtools" }
-youtube-android-player-api = { module = "com.google.android.youtube:youtube-android-player-api", version.ref = "youtubeAndroidPlayerApi" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
