@@ -42,7 +42,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
     val isAiring =
         anime.nextAiringEpisode?.episode != 0 && anime.nextAiringEpisode?.episode != null && anime.status == "RELEASING"
     val episodeInfo = if (isAiring) {
-        "Episodes: ${(anime.nextAiringEpisode?.episode ?: 1) - 1}/${anime.episodes ?: "??"}"
+        "Episodes: ${anime.nextAiringEpisode.episode - 1}/${anime.episodes ?: "??"}"
     } else {
         "Episodes: ${anime.episodes ?: "??"}"
     }
@@ -94,10 +94,10 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                 Spacer(modifier = Modifier.weight(1f))
 
                 if (anime.genres.size<3) {
-                    anime.genres.forEach { genre->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        anime.genres.forEach { genre->
                             Chip(
                                 onClick = { },
                                 content = {
@@ -110,6 +110,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                             )
                         }
                     }
+
                 } else {
                     anime.genres.take(3).let { genres ->
                         Row(
