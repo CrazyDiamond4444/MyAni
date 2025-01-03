@@ -112,6 +112,14 @@ fun SearchScreen(
                 .padding(innerPadding)
         ) {
             if(selectedType == "ANIME" || selectedType == "MANGA") {
+                selectedType?.let { it ->
+                    TypeChips(
+                        selectedType = it,
+                        onTypeSelected = { viewModel.setType(it) },
+                        viewModel
+                    )
+                }
+
                 SearchBar(
                     query = searchQuery,
                     onQueryChange = { searchQuery = it },
@@ -121,14 +129,6 @@ fun SearchScreen(
                     onFilterClick = { showFilterDialog = true },
                     onSortClick = { showSortDialog = true }
                 )
-
-                selectedType?.let { it ->
-                    TypeChips(
-                        selectedType = it,
-                        onTypeSelected = { viewModel.setType(it) },
-                        viewModel
-                    )
-                }
 
                 val searchResults = viewModel.mediaSearchResults.collectAsStateWithLifecycle()
                 val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
@@ -169,13 +169,6 @@ fun SearchScreen(
                 val searchResults = viewModel.characterSearchResults.collectAsStateWithLifecycle()
                 val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
 
-                SearchBarNoFilter(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onSearch = {
-                        viewModel.performSearchResetPage(searchQuery)
-                    },
-                )
 
                 selectedType?.let { it ->
                     TypeChips(
@@ -184,6 +177,14 @@ fun SearchScreen(
                         viewModel = viewModel
                     )
                 }
+
+                SearchBarNoFilter(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = {
+                        viewModel.performSearchResetPage(searchQuery)
+                    },
+                )
 
                 if (isLoading.value && searchResults.value.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -217,14 +218,6 @@ fun SearchScreen(
                 val searchResults = viewModel.staffSearchResults.collectAsStateWithLifecycle()
                 val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
 
-                SearchBarNoFilter(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onSearch = {
-                        viewModel.performSearchResetPage(searchQuery)
-                    },
-                )
-
                 selectedType?.let { it ->
                     TypeChips(
                         selectedType = it,
@@ -232,6 +225,14 @@ fun SearchScreen(
                         viewModel = viewModel
                     )
                 }
+
+                SearchBarNoFilter(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = {
+                        viewModel.performSearchResetPage(searchQuery)
+                    },
+                )
 
                 if (isLoading.value && searchResults.value.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -543,16 +544,18 @@ fun ScrollableColumn(content: @Composable ColumnScope.() -> Unit) {
 @Composable
 fun FilterSections(viewModel: SearchViewModel) {
 
-    CompactFilterSection(
-        "Season Year",
-        viewModel.seasonYears,
-        viewModel.selectedSeasonYear.collectAsState().value
-    ) { viewModel.setSeasonYear(it) }
-    CompactFilterSection(
-        "Season",
-        viewModel.seasons,
-        viewModel.selectedSeason.collectAsState().value
-    ) { viewModel.setSeason(it) }
+    if(viewModel.selectedType.value == "ANIME") {
+        CompactFilterSection(
+            "Season Year",
+            viewModel.seasonYears,
+            viewModel.selectedSeasonYear.collectAsState().value
+        ) { viewModel.setSeasonYear(it) }
+        CompactFilterSection(
+            "Season",
+            viewModel.seasons,
+            viewModel.selectedSeason.collectAsState().value
+        ) { viewModel.setSeason(it) }
+    }
     if (viewModel.selectedType.value == "ANIME") {
         CompactFilterSection(
             "Format",

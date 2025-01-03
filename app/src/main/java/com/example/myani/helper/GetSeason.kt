@@ -30,7 +30,7 @@ fun getSeasonYear(season: MediaSeason): Int {
         MediaSeason.SPRING -> getYear
         MediaSeason.SUMMER -> getYear
         MediaSeason.FALL -> getYear
-        MediaSeason.WINTER -> getYear+1
+        MediaSeason.WINTER -> getYear
         else -> 0
     }
 }

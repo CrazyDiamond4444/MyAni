@@ -12,6 +12,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -49,12 +51,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -124,12 +127,21 @@ fun HomeView(
     val context = LocalContext.current
 
 
-    val lazyListState = rememberLazyListState()
-    val isAtTop by remember {
-        derivedStateOf { lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset == 0 }
-    }
+    val listState = rememberLazyListState()
+    val isVisible = remember { mutableStateOf(true) }
 
-    val showBottomNav = isAtTop
+    LaunchedEffect(listState) {
+        var previousScrollOffset = 0
+        snapshotFlow { listState.firstVisibleItemScrollOffset }
+            .collect { currentScrollOffset ->
+                isVisible.value = when {
+                    currentScrollOffset > previousScrollOffset -> false // Scrolling down
+                    currentScrollOffset < previousScrollOffset -> true  // Scrolling up
+                    else -> isVisible.value
+                }
+                previousScrollOffset = currentScrollOffset
+            }
+    }
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -137,9 +149,9 @@ fun HomeView(
     Scaffold(
         bottomBar = {
             AnimatedVisibility(
-                visible = showBottomNav,
-                enter = slideInVertically(initialOffsetY = { it }),
-                exit = slideOutVertically(targetOffsetY = { it })
+                visible = isVisible.value,
+                enter = slideInVertically { it } + fadeIn(),
+                exit = slideOutVertically { it } + fadeOut(),
             ) {
                 BottomNavBar(navController, user.isLoggedIn)
             }
@@ -147,7 +159,7 @@ fun HomeView(
         containerColor = MaterialTheme.colorScheme.background
     ) {
         LazyColumn(
-            state = lazyListState,
+            state = listState,
             modifier = Modifier
                 .fillMaxSize()
                 .padding(bottom = 8.dp)

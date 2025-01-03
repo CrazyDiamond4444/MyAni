@@ -2,8 +2,7 @@ package com.example.myani.ui.app
 
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -165,28 +164,25 @@ fun MyApp(
             navController = navController,
             startDestination = "home",
             enterTransition = {
-                fadeIn() +
-                        slideIntoContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.Start,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                        )
+                slideIntoContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Left,
+                    animationSpec = tween(300)
+                ) + fadeIn(animationSpec = tween(300))
             },
             exitTransition = {
-                fadeOut() +
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                        )
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.Right,
+                    animationSpec = tween(300)
+                ) + fadeOut(animationSpec = tween(300))
             },
             popEnterTransition = {
                 fadeIn()
             },
             popExitTransition = {
-                fadeOut() +
-                        slideOutOfContainer(
-                            towards = AnimatedContentTransitionScope.SlideDirection.End,
-                            animationSpec = spring(stiffness = Spring.StiffnessMediumLow)
-                        )
+                slideOutOfContainer(
+                    towards = AnimatedContentTransitionScope.SlideDirection.End,
+                    animationSpec = tween(300),
+                ) + fadeOut(animationSpec = tween(300))
             }
         ) {
 
