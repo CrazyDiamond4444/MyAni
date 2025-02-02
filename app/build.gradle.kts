@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.org.jetbrains.kotlin.android)
-    id("com.apollographql.apollo") version "4.0.1"
+    id("com.apollographql.apollo") version "4.1.0"
     id("kotlin-kapt")
     id("com.google.dagger.hilt.android")
     id ("kotlinx-serialization")

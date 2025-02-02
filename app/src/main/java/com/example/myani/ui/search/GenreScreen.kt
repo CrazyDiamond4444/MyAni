@@ -1,6 +1,7 @@
 package com.example.myani.ui.search
 
 import android.annotation.SuppressLint
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -43,6 +44,10 @@ fun GenreScreen(
             mutableStateOf(
                 selectedGenresViewModel.toSet()
             )
+    }
+
+    BackHandler(enabled = true) {
+        onNavigateBack()
     }
 
     Scaffold(

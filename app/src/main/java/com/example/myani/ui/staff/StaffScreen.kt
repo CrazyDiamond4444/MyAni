@@ -50,7 +50,6 @@ import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.response.StaffCharacters
 import com.example.myani.data.response.StaffDetails
-import com.example.myani.data.response.StaffMedia
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
