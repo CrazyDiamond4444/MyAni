@@ -152,7 +152,6 @@ fun ListEditor(
             }
 
             Button(onClick = {
-                viewModel.setStatus(listStatusTemp.value!!)
                 viewModel.save()
             }) {
                 Text(text = "Save")
@@ -435,6 +434,7 @@ fun ListStatusSection(
                 statuses = statusList,
                 selectedStatus = media.mediaListEntry?.status,
                 onStatusSelected = { newStatus ->
+                    println("Selected status: $newStatus")
                     viewModel.setStatus(newStatus)
                     isDialogOpen = false
                 },

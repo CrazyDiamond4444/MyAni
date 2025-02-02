@@ -214,6 +214,7 @@ class AnimeDetailsViewModel(
             "REPEATING" -> MediaListStatus.REPEATING
             else -> null
         }
+        println("mediastatus: $mediaStatus")
         when(mediaStatus) {
             null -> {
                 _uiState.update {
@@ -238,6 +239,7 @@ class AnimeDetailsViewModel(
                 }
             }
         }
+        println("ui media status: ${_uiState.value.mediaDetails?.mediaListEntry?.status}")
     }
 
     fun setProgress(progress: Int?, limit: Int?) {
@@ -442,7 +444,7 @@ class AnimeDetailsViewModel(
     fun save() {
         viewModelScope.launch {
             try {
-
+                println("${_uiState.value.mediaDetails?.mediaListEntry?.status} s")
                 val statusQuery = if (_uiState.value.mediaDetails?.mediaListEntry?.status != null) {
                     _uiState.value.mediaDetails?.mediaListEntry?.status!!
                 }

@@ -54,7 +54,7 @@ fun BottomNavBar(
                 label = { Text("Anime") },
                 selected = currentDestination == "anime",
                 onClick = {
-                    if (isLoggedIn == true) {
+                    if (isLoggedIn == true && currentDestination != "anime") {
 
                         println(isLoggedIn)
 //                        navController.navigate("anime")
@@ -82,7 +82,10 @@ fun BottomNavBar(
                 },
                 label = { Text("Home") },
                 selected = currentDestination == "home",
-                onClick = { navController.navigate("home") }
+                onClick = {
+                    if(currentDestination != "home")
+                        navController.navigate("home")
+                }
             )
             NavigationBarItem(
                 colors = NavigationBarItemColors(
@@ -103,7 +106,7 @@ fun BottomNavBar(
                 label = { Text("Manga") },
                 selected = currentDestination == "manga",
                 onClick = {
-                    if (isLoggedIn == true) {
+                    if (isLoggedIn == true && currentDestination != "manga") {
                         navController.navigate("manga")
                     }
                     else {

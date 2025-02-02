@@ -157,7 +157,6 @@ import com.example.myani.ui.animeitems.ListEditor
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
-import com.example.type.MediaList
 import com.example.type.MediaListStatus
 import com.example.type.ReviewRating
 import com.example.type.ReviewSort
@@ -262,7 +261,8 @@ private fun MediaDetailsLayout(
             FloatingMediaButton(
                 media = media,
                 viewModel = viewModel,
-                user = user
+                user = user,
+                navController = navController
             )
         }
     )
@@ -1289,7 +1289,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
     val episodeInfo : String = when(anime.type) {
         "ANIME" -> {
             if (isAiring)
-                "Episodes: ${(anime.nextAiringEpisode?.episode)?.minus(1) ?: "??"}/${anime.episodes ?: "??"}"
+                "Episodes: ${(anime.nextAiringEpisode.episode).minus(1)}/${anime.episodes ?: "??"}"
             else
                 "Episodes: ${anime.episodes ?: "??"}"
         }
@@ -1303,7 +1303,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
 
     val nextEpisodeInfo = remember(anime.nextAiringEpisode) {
         if (isAiring) {
-            val (timeUntil, type) = timeConverter(anime.nextAiringEpisode!!.timeUntilAiring.toLong())
+            val (timeUntil, type) = timeConverter(anime.nextAiringEpisode.timeUntilAiring.toLong())
             when (type) {
                 "day" -> "Next Episode: $timeUntil days"
                 "hour" -> "Next Episode: $timeUntil hours"
@@ -2187,7 +2187,8 @@ private fun StreamingLinksSection(links: List<ExternalLink>?) {
 fun FloatingMediaButton(
     media: MediaDetails,
     viewModel: AnimeDetailsViewModel,
-    user: User
+    user: User,
+    navController: NavHostController
 ) {
 
     var show by remember { mutableStateOf(false) }
@@ -2235,5 +2236,7 @@ fun FloatingMediaButton(
                 show = false
             }
         }
+        else
+            navController.navigate("login")
     }
 }

@@ -4,7 +4,6 @@ import android.content.Intent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -30,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -47,7 +48,9 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
+import com.example.myani.data.response.StaffCharacters
 import com.example.myani.data.response.StaffDetails
+import com.example.myani.data.response.StaffMedia
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
@@ -57,8 +60,9 @@ import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.character.ErrorScreen
 import com.example.myani.ui.media.OverviewItem
+import com.example.myani.ui.media.SegmentedButton
+import com.example.myani.ui.media.SegmentedButtonItem
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
-import com.example.myani.utils.MarkDownUtils.onMarkdownLinkClicked
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -121,6 +125,7 @@ fun StaffDetailContent(
             ) {
                 item { TopBarsStaff(staffState.staffDetails, onBackPress, apolloClient) }
                 item { StaffHeader(staffState.staffDetails) }
+                item { StaffCharacters(staffState.staffCharacters) }
                 item { StaffInfo(staffState.staffDetails) }
                 item {
                     StaffDescription(staffState.staffDetails.description, directionToLinkDialog = {
@@ -217,6 +222,8 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
 fun StaffHeader(staffDetails: StaffDetails) {
 
     var showFullscreen by remember { mutableStateOf(false) }
+    var selectedIndex by remember { mutableIntStateOf(0) }
+
 
     Box(
         modifier = Modifier
@@ -252,6 +259,15 @@ fun StaffHeader(staffDetails: StaffDetails) {
                     text = staffDetails.name.native,
                     style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f)
+                )
+                Spacer(modifier = Modifier.height(24.dp))
+                SegmentedButton(modifier = Modifier.align(Alignment.CenterHorizontally),
+                    items = listOf(
+                    SegmentedButtonItem(R.drawable.ic_film, "Media"),
+                    SegmentedButtonItem(R.drawable.ic_voice, "VA"),
+                ),
+                    selectedItemIndex = selectedIndex,
+                    onItemSelected = { selectedIndex = it }
                 )
             }
         }
@@ -343,4 +359,15 @@ fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Un
         }
     }
 
+}
+
+@Composable
+fun StaffCharacters(staffCharacters: StaffCharacters?) {
+    if(staffCharacters?.edges?.size != 0) {
+        LazyRow {
+            items(staffCharacters?.edges?.size!!) {
+
+            }
+        }
+    }
 }

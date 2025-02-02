@@ -61,19 +61,7 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                         }
                     }
 
-                    false -> {
-                        apolloClient.query(
-                            SearchAnimeTrendQuery(
-                                page = Optional.present(1),
-                                perPage = Optional.present(25),
-                                isAdult = Optional.present(false)
-                            )
-                        ).execute().let {
-                            _trendingAnime.value = it.data?.convert() ?: emptyList()
-                        }
-                    }
-
-                    null -> {
+                    else -> {
                         apolloClient.query(
                             SearchAnimeTrendQuery(
                                 page = Optional.present(1),
@@ -114,19 +102,7 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                         ).execute()
                         _seasonAnime.value = query.data?.convert() ?: emptyList()
                     }
-                    false -> {
-                        val query = apolloClient.query(
-                            SearchSeasonalQuery(
-                                page = Optional.present(1),
-                                perPage = Optional.present(25),
-                                season = season,
-                                seasonYear = seasonYear,
-                                isAdult = Optional.present(false)
-                            )
-                        ).execute()
-                        _seasonAnime.value = query.data?.convert() ?: emptyList()
-                    }
-                    null -> {
+                    else -> {
                         val query = apolloClient.query(
                             SearchSeasonalQuery(
                                 page = Optional.present(1),
@@ -195,19 +171,7 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                         ).execute()
                         _nextSeason.value = query.data?.convert() ?: emptyList()
                     }
-                    false -> {
-                        val query = apolloClient.query(
-                            SearchSeasonalQuery(
-                                page = Optional.present(1),
-                                perPage = Optional.present(25),
-                                season = nextSeason,
-                                seasonYear = seasonYear,
-                                isAdult = Optional.present(false)
-                            )
-                        ).execute()
-                        _nextSeason.value = query.data?.convert() ?: emptyList()
-                    }
-                    null -> {
+                    else -> {
                         val query = apolloClient.query(
                             SearchSeasonalQuery(
                                 page = Optional.present(1),

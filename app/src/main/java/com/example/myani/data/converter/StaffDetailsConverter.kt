@@ -34,7 +34,7 @@ fun StaffDetailsQuery.Data.convert() : com.example.myani.data.response.StaffDeta
             native = this.Staff?.name?.native ?: "",
             alternative = (this.Staff?.name?.alternative ?: "").toString()
         ),
-        isFavourite = this.Staff?.isFavourite ?: false,
+        isFavourite = this.Staff?.isFavourite == true,
         favourites = this.Staff?.favourites ?: 0,
         age = this.Staff?.age ?: 0,
         bloodType = this.Staff?.bloodType ?: "Unknown",
@@ -78,7 +78,7 @@ fun StaffCharactersQuery.Data.convert() : StaffCharacters {
         } ?: listOf(),
         pageInfo = PageInfo(
             currentPage = this.Staff?.staffMedia?.pageInfo?.currentPage ?: 0,
-            hasNextPage = this.Staff?.staffMedia?.pageInfo?.hasNextPage ?: false,
+            hasNextPage = this.Staff?.staffMedia?.pageInfo?.hasNextPage == true,
             perPage = this.Staff?.staffMedia?.pageInfo?.perPage ?: 0,
             total = this.Staff?.staffMedia?.pageInfo?.total ?: 0,
             lastPage = this.Staff?.staffMedia?.pageInfo?.lastPage ?: 0
@@ -89,7 +89,7 @@ fun StaffCharactersQuery.Data.convert() : StaffCharacters {
 fun StaffMediaQuery.Data.convert() : StaffMedia {
     return StaffMedia(
         pageInfo = PageInfo(
-            hasNextPage = this.Staff?.staffMedia?.pageInfo?.hasNextPage ?: false,
+            hasNextPage = this.Staff?.staffMedia?.pageInfo?.hasNextPage == true,
             perPage = this.Staff?.staffMedia?.pageInfo?.perPage ?: 0,
             total = this.Staff?.staffMedia?.pageInfo?.total ?: 0,
             lastPage = this.Staff?.staffMedia?.pageInfo?.lastPage ?: 0,
