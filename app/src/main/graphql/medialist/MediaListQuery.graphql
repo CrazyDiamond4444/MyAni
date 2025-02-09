@@ -1,4 +1,4 @@
-query MediaListCollection($userId: Int, $type: MediaType, $format: ScoreFormat, $sort: [MediaListSort] = UPDATED_TIME_DESC) {
+query AnimeListCollection($userId: Int, $type: MediaType = ANIME, $format: ScoreFormat, $sort: [MediaListSort] = UPDATED_TIME_DESC) {
   MediaListCollection(userId: $userId, type: $type,sort: $sort) {
     lists {
       entries {
@@ -28,9 +28,41 @@ query MediaListCollection($userId: Int, $type: MediaType, $format: ScoreFormat, 
              episode
              timeUntilAiring
           }
+          status
+          format
+          meanScore
+          isFavourite
+          isFavouriteBlocked
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
         }
         progress
       }
+      name
+      status
     }
   }
 }

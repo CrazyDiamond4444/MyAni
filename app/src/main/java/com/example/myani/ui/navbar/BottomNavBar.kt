@@ -51,13 +51,14 @@ fun BottomNavBar(
                 label = { Text("Anime") },
                 selected = currentDestination == "anime",
                 onClick = {
-                    if (isLoggedIn == true && currentDestination != "anime") {
-
-                        println(isLoggedIn)
-//                        navController.navigate("anime")
-                    }
-                    else {
-                        navController.navigate("login")
+                    when {
+                        isLoggedIn == true && currentDestination != "anime" -> {
+                            navController.navigate("anime")
+                        }
+                        isLoggedIn == true && currentDestination == "anime" -> {
+                            //refresh the screen
+                        }
+                        else -> navController.navigate("login")
                     }
                 }
             )
@@ -103,11 +104,14 @@ fun BottomNavBar(
                 label = { Text("Manga") },
                 selected = currentDestination == "manga",
                 onClick = {
-                    if (isLoggedIn == true && currentDestination != "manga") {
-                        navController.navigate("manga")
-                    }
-                    else {
-                        navController.navigate("login")
+                    when {
+                        isLoggedIn == true && currentDestination != "manga" -> {
+                            navController.navigate("manga")
+                        }
+                        isLoggedIn == true && currentDestination == "manga" -> {
+                            //refresh the screen
+                        }
+                        else -> navController.navigate("login")
                     }
                 }
             )

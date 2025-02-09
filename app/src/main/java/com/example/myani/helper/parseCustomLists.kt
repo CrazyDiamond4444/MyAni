@@ -17,8 +17,12 @@ fun parseCustomList(input: Any?) : NameBooleanPair? {
     } else {
         s.substring(0, lastEqualIndex).trim()
     }
-    val boolean = s.substring(lastEqualIndex + 1).trim().lowercase().toBooleanStrictOrNull()
 
+    val boolean = if (s.last() == '}' || s.last() == ']') {
+        s.substring(lastEqualIndex + 1, s.length - 1).trim().lowercase().toBooleanStrictOrNull()
+    } else {
+        s.substring(lastEqualIndex + 1).trim().lowercase().toBooleanStrictOrNull()
+    }
     return NameBooleanPair(name, boolean)
 }
 
