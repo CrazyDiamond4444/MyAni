@@ -1,4 +1,4 @@
-query StaffDetails($staffId: Int = 97619) {
+query StaffDetails($staffId: Int) {
   Staff(id: $staffId) {
     age
     bloodType

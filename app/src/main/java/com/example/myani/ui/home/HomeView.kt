@@ -104,7 +104,8 @@ fun HomeView(
     imageLoader: ImageLoader,
     apolloClient: ApolloClient,
     isAdult: Boolean = false,
-    user: User
+    user: User,
+    viewModel: HomeViewModel
 ) {
 
     val bannerImage = user.bannerImage
@@ -113,10 +114,6 @@ fun HomeView(
     val animeEpisodesWatched = user.animeEpisodesWatched
     val mangaChaptersRead = user.mangaChaptersRead
     val profileColor = user.profileColor
-
-    val viewModel: HomeViewModel = viewModel(
-        factory = HomeViewModelFactory(apolloClient, isAdult)
-    )
 
     val trendingAnime by viewModel.trendingAnime.collectAsStateWithLifecycle()
     val seasonAnime by viewModel.seasonAnime.collectAsStateWithLifecycle()

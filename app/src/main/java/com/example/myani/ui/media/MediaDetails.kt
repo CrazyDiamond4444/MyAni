@@ -151,6 +151,7 @@ import com.example.myani.helper.htmlToSpanned
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.timeConverter
 import com.example.myani.helper.toggleAnimeFavorite
+import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.animeitems.AnimatedStatusDot
 import com.example.myani.ui.animeitems.DarkLabelOverlay
 import com.example.myani.ui.animeitems.ListEditor
@@ -215,7 +216,7 @@ private fun MediaDetailsContent(
             animeId = animeId,
             user = user
         )
-        else -> ErrorScreen()
+        else -> ErrorScreen("Error loading anime details")
     }
 }
 
@@ -336,18 +337,6 @@ private fun MediaDetailsLayout(
             item { media.trailer?.let { it1 -> TrailerSection(media.trailer.thumbnail, it1.site) } }
             item { StreamingLinksSection(media.externalLinks) }
         }
-    }
-}
-
-
-
-@Composable
-private fun ErrorScreen() {
-    Box(
-        modifier = Modifier.fillMaxSize(),
-        contentAlignment = Alignment.Center
-    ) {
-        Text("Error loading anime details", color = MaterialTheme.colorScheme.error)
     }
 }
 

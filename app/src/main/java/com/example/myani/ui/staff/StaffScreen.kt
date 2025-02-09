@@ -1,9 +1,16 @@
 package com.example.myani.ui.staff
 
+import android.annotation.SuppressLint
 import android.content.Intent
+import android.widget.Toast
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.EaseOutBack
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,15 +18,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -30,6 +41,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +51,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +72,8 @@ import com.example.myani.helper.formatNumber
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.character.ErrorScreen
+import com.example.myani.ui.media.AnimatedButton
+import com.example.myani.ui.media.ButtonInfo
 import com.example.myani.ui.media.OverviewItem
 import com.example.myani.ui.media.SegmentedButton
 import com.example.myani.ui.media.SegmentedButtonItem
@@ -76,7 +92,9 @@ fun StaffScreen(
     apolloClient: ApolloClient,
 ) {
     val fetchStaff = remember(staffId) {
-        { viewModel.fetchStaffDetails(staffId) }
+        {
+            viewModel.fetchStaffDetails(staffId)
+        }
     }
 //    val fetchStaffCharacters = remember(staffId) {
 //        { viewModel.fetchStaffCharacters(staffId) }
@@ -110,6 +128,9 @@ fun StaffDetailContent(
     var directionToLink by remember { mutableStateOf(false) }
     var selectedLink by remember { mutableStateOf("") }
 
+    val onShowVoiceBool = remember { mutableStateOf(false) }
+    val onShowOtherBool = remember { mutableStateOf(false) }
+
     if (staffState.isLoading) {
         LoadingScreen()
     } else if (staffState.staffDetails != null) {
@@ -123,8 +144,16 @@ fun StaffDetailContent(
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 item { TopBarsStaff(staffState.staffDetails, onBackPress, apolloClient) }
-                item { StaffHeader(staffState.staffDetails) }
-                item { StaffCharacters(staffState.staffCharacters) }
+                item { StaffHeader(staffState.staffDetails,
+                    onShowVoice = {
+                        onShowVoiceBool.value = true
+                        onShowOtherBool.value = false
+                    },
+                    onShowOther = {
+                        onShowVoiceBool.value = false
+                        onShowOtherBool.value = true
+                    }
+                ) }
                 item { StaffInfo(staffState.staffDetails) }
                 item {
                     StaffDescription(staffState.staffDetails.description, directionToLinkDialog = {
@@ -218,11 +247,17 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
 }
 
 @Composable
-fun StaffHeader(staffDetails: StaffDetails) {
+fun StaffHeader(staffDetails: StaffDetails, onShowVoice: () -> Unit, onShowOther: () -> Unit) {
 
     var showFullscreen by remember { mutableStateOf(false) }
-    var selectedIndex by remember { mutableIntStateOf(0) }
 
+    val buttons = listOf(
+        ButtonInfo(painterResource(id = R.drawable.ic_voice), "voice actings"),
+        ButtonInfo(painterResource(id = R.drawable.ic_film), "other")
+    )
+
+    val onShowVoiceBool = remember { mutableStateOf(false) }
+    val onShowOtherBool = remember { mutableStateOf(false) }
 
     Box(
         modifier = Modifier
@@ -260,14 +295,23 @@ fun StaffHeader(staffDetails: StaffDetails) {
                     color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.7f)
                 )
                 Spacer(modifier = Modifier.height(24.dp))
-                SegmentedButton(modifier = Modifier.align(Alignment.CenterHorizontally),
-                    items = listOf(
-                    SegmentedButtonItem(R.drawable.ic_film, "Media"),
-                    SegmentedButtonItem(R.drawable.ic_voice, "VA"),
-                ),
-                    selectedItemIndex = selectedIndex,
-                    onItemSelected = { selectedIndex = it }
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+
+                    buttons.forEachIndexed { index, buttonInfo ->
+                        key(index) {
+                            AnimatedButton(
+                                buttonInfo,
+                                index,
+                                onShowVoice,
+                                onShowOther
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -366,6 +410,64 @@ fun StaffCharacters(staffCharacters: StaffCharacters?) {
         LazyRow {
             items(staffCharacters?.edges?.size!!) {
 
+            }
+        }
+    }
+}
+
+
+
+
+@SuppressLint("UseOfNonLambdaOffsetOverload")
+@Composable
+fun AnimatedButton(
+    buttonInfo: ButtonInfo,
+    index: Int,
+    onShowVoice: () -> Unit,
+    onShowOther: () -> Unit
+) {
+    var visible by remember { mutableStateOf(false) }
+    val offsetX by animateFloatAsState(
+        targetValue = if (visible) 0f else 100f,
+        animationSpec = tween(durationMillis = 360, delayMillis = index * 80, easing = EaseOutBack),
+        label = ""
+    )
+
+    val context = LocalContext.current
+
+    LaunchedEffect(Unit) {
+        visible = true
+    }
+
+    Box(
+        modifier = Modifier
+            .offset(x = offsetX.dp)
+            .size(36.dp)
+            .clip(CircleShape)
+            .border(1.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
+    ) {
+        IconButton(
+            onClick = {
+                when(buttonInfo.contentDescription) {
+                    "voice actings" -> onShowVoice()
+                    "other" -> onShowOther()
+                }
+            },
+            modifier = Modifier.fillMaxSize()
+        ) {
+            when (buttonInfo.icon) {
+                is ImageVector -> Icon(
+                    imageVector = buttonInfo.icon,
+                    contentDescription = buttonInfo.contentDescription,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(20.dp)
+                )
+                is Painter -> Icon(
+                    painter = buttonInfo.icon,
+                    contentDescription = buttonInfo.contentDescription,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
     }
