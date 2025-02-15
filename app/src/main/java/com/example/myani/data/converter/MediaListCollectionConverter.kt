@@ -5,7 +5,6 @@ import com.example.myani.data.response.Entry
 import com.example.myani.data.response.Lists
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.MediaList
-import com.example.myani.data.response.MediaListStatus
 import com.example.myani.helper.parseMultiplePairs
 
 fun AnimeListCollectionQuery.Data.convert(): MediaList? {
@@ -15,9 +14,7 @@ fun AnimeListCollectionQuery.Data.convert(): MediaList? {
                 entries = it?.entries?.map {
                     Entry(
                         score = it?.score,
-                        status = MediaListStatus(
-                            it?.status.toString()
-                        ),
+                        status = it?.status.toString(),
                         progress = it?.progress ?: 0,
                         media = Media(
                             id = it?.media?.id ?: 0,

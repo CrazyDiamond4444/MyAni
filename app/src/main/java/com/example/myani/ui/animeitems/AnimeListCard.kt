@@ -1,7 +1,9 @@
 package com.example.myani.ui.animeitems
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,10 +32,14 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +52,7 @@ import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.airingAt
 import com.example.myani.helper.getColorHex
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.lists.animelist.AnimeListViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -53,16 +60,40 @@ fun AnimeListCard(
     anime: Entry,
     navController: NavHostController,
     onPlusOne: () -> Unit,
-    user: User
+    user: User,
+    viewModel: AnimeListViewModel,
+    listIndex: Int,
+    entryIndex: Int
 ) {
     val isAiring = anime.media.status == "RELEASING"
     val totalEpisodes = anime.media.episodes ?: 0
     val progress = anime.progress
 
+    val showListEditor = remember { mutableStateOf(false) }
+
+    if (showListEditor.value) {
+        ListEditor(media = anime.media, viewModel = viewModel, onDismiss = { showListEditor.value = false })
+    }
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { navigateToAnimeDetails(anime.media.id, navController) },
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onLongPress = {
+                        viewModel.currentIndex(listIndex, entryIndex)
+                        viewModel.modalBottomSheetLaunched()
+                        showListEditor.value = true
+                    },
+                    onTap = {
+                        navigateToAnimeDetails(anime.media.id, navController)
+                    }
+                )
+            },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -91,7 +122,7 @@ fun AnimeListCard(
                     RatingBadge(
                         rating = anime.score.toString(),
                         user = user,
-                        modifier = Modifier.align(Alignment.BottomEnd)
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp)
                     )
                 }
             }
@@ -135,8 +166,6 @@ fun AnimeListCard(
                     )
                 }
             }
-
-
         }
     }
 }
@@ -216,14 +245,13 @@ fun AnimeProgressControls(
     }
 }
 
-//I don't like the current design of this, but I'll keep it for now.
 @Composable
 fun RatingBadge(rating: String, user: User, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .background(
                 color = getColorHex(user.profileColor.toString(), MaterialTheme.colorScheme.background),
-                shape = RoundedCornerShape(topStart = 16.dp, bottomEnd = 8.dp, topEnd = 4.dp, bottomStart = 4.dp)
+                shape = RoundedCornerShape(32.dp)
             )
             .padding(start = 8.dp, end = 4.dp),
         contentAlignment = Alignment.Center
@@ -237,12 +265,11 @@ fun RatingBadge(rating: String, user: User, modifier: Modifier = Modifier) {
                 fontWeight = FontWeight.Bold,
                 fontSize = 12.sp
             )
-            Spacer(Modifier.width(4.dp))
             Icon(
                 imageVector = Icons.Default.Star,
                 contentDescription = "Rating Star",
                 tint = Color.Black,
-                modifier = Modifier.size(12.dp)
+                modifier = Modifier.size(12.dp).padding(bottom = 1.dp)
             )
         }
     }

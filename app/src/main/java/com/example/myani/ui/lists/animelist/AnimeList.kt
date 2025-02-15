@@ -2,7 +2,7 @@ package com.example.myani.ui.lists.animelist
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
-import androidx.collection.mutableIntSetOf
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.fadeIn
@@ -18,12 +18,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.pullrefresh.PullRefreshIndicator
+import androidx.compose.material.pullrefresh.pullRefresh
+import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -33,12 +40,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
-import com.example.myani.data.response.Lists
 import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
@@ -55,26 +63,68 @@ fun AnimeListScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
+    if (uiState.animeList == null) {
+        viewModel.fetchAnimeList()
+    }
+
     AnimeListContent(
         uiState = uiState,
         navController = navController,
-        user = user
+        user = user,
+        viewModel = viewModel
     )
 }
 
+@OptIn(ExperimentalMaterialApi::class)
 @Composable
-fun AnimeListContent(uiState: AnimeList, navController: NavHostController, user: User) {
+fun AnimeListContent(
+    uiState: AnimeList,
+    navController: NavHostController,
+    user: User,
+    viewModel: AnimeListViewModel,
+) {
     val lazyListState = rememberLazyListState()
+    var refreshing = remember { mutableStateOf(false) }
+    val isRefreshing = viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    val pullRefreshState = rememberPullRefreshState(
+        refreshing = refreshing.value,
+        onRefresh = {
+            refreshing.value = true
+
+            Toast.makeText(context, "Refreshing.", Toast.LENGTH_SHORT).show()
+
+            viewModel.fetchAnimeListRefresh()
+
+            if(!isRefreshing.value)
+                refreshing.value = false
+        }
+    )
 
     when {
-        uiState.isLoading -> LoadingScreen()
-        uiState.animeList != null -> AnimeListLayout(
-            animeList = uiState.animeList,
-            lazyListState = lazyListState,
-            navController = navController,
-            onHomeClick = { navController.navigate("home") },
-            user = user
-        )
+        uiState.isLoading && uiState.animeList == null -> {
+            LoadingScreen()
+        }
+        uiState.animeList != null ->
+            Box(Modifier.pullRefresh(pullRefreshState)) {
+                AnimeListLayout(
+                    animeList = uiState.animeList,
+                    lazyListState = lazyListState,
+                    navController = navController,
+                    onHomeClick = { navController.navigate("home") },
+                    user = user,
+                    viewModel = viewModel
+                )
+
+                PullRefreshIndicator(
+                    refreshing = isRefreshing.value,
+                    state = pullRefreshState,
+                    modifier = Modifier.align(Alignment.TopCenter),
+                    backgroundColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.primary
+                )
+            }
         else -> com.example.myani.ui.ErrorScreen("Error loading anime list\n${uiState.error}")
     }
 }
@@ -82,7 +132,14 @@ fun AnimeListContent(uiState: AnimeList, navController: NavHostController, user:
 @OptIn(ExperimentalAnimationApi::class)
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "MutableCollectionMutableState")
 @Composable
-fun AnimeListLayout(animeList: MediaList, lazyListState: LazyListState, navController: NavHostController, onHomeClick: () -> Unit, user: User) {
+fun AnimeListLayout(
+    animeList: MediaList,
+    lazyListState: LazyListState,
+    navController: NavHostController,
+    onHomeClick: () -> Unit,
+    user: User,
+    viewModel: AnimeListViewModel
+) {
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val isAtTop by remember { derivedStateOf {
@@ -95,16 +152,27 @@ fun AnimeListLayout(animeList: MediaList, lazyListState: LazyListState, navContr
     val isVisible = remember { mutableStateOf(true) }
 
     LaunchedEffect(lazyListState) {
+        var previousFirstVisibleItem = 0
         var previousScrollOffset = 0
-        snapshotFlow { lazyListState.firstVisibleItemScrollOffset }
-            .collect { currentScrollOffset ->
-                isVisible.value = when {
-                    currentScrollOffset > previousScrollOffset -> false // Scrolling down
-                    currentScrollOffset < previousScrollOffset -> true  // Scrolling up
-                    else -> isVisible.value
-                }
-                previousScrollOffset = currentScrollOffset
+
+        snapshotFlow {
+            Pair(
+                lazyListState.firstVisibleItemIndex,
+                lazyListState.firstVisibleItemScrollOffset
+            )
+        }.collect { (firstVisibleItem, scrollOffset) ->
+            val isScrollingDown = when {
+                firstVisibleItem > previousFirstVisibleItem -> true
+                firstVisibleItem < previousFirstVisibleItem -> false
+                scrollOffset > previousScrollOffset -> true
+                scrollOffset < previousScrollOffset -> false
+                else -> !isVisible.value
             }
+
+            isVisible.value = !isScrollingDown
+            previousFirstVisibleItem = firstVisibleItem
+            previousScrollOffset = scrollOffset
+        }
     }
 
     val lists: ArrayList<String> = ArrayList()
@@ -140,6 +208,9 @@ fun AnimeListLayout(animeList: MediaList, lazyListState: LazyListState, navContr
             }
         }
     }
+
+    val showSaveButton = viewModel.isSaveButtonEnabled.collectAsStateWithLifecycle()
+
     Scaffold(
         bottomBar = {
             AnimatedVisibility(
@@ -148,6 +219,19 @@ fun AnimeListLayout(animeList: MediaList, lazyListState: LazyListState, navContr
                 exit = slideOutVertically { it } + fadeOut(),
             ) {
                 BottomNavBar(navController, user.isLoggedIn)
+            }
+        },
+        floatingActionButton = {
+            if (showSaveButton.value) {
+                AnimatedVisibility(
+                    visible = isVisible.value,
+                    enter = slideInVertically { it } + fadeIn(),
+                    exit = slideOutVertically { it } + fadeOut(),
+                ) {
+                    IconButton(onClick = { viewModel.saveButtonClicked() }) {
+                        Icon(imageVector = Icons.Default.Done, contentDescription = "Save Progresses")
+                    }
+                }
             }
         },
         topBar = {
@@ -175,8 +259,18 @@ fun AnimeListLayout(animeList: MediaList, lazyListState: LazyListState, navContr
                 AnimeListCard(
                     anime = animeList.lists[rememberListIndex.intValue].entries[index],
                     navController = navController,
-                    onPlusOne = { /*TODO*/ },
-                    user = user
+                    onPlusOne = {
+                        viewModel.enableSaveButton()
+                        viewModel.nextEpisodeButton(
+                            rememberListIndex.intValue,
+                            index,
+                            animeList.lists[rememberListIndex.intValue].entries[index].media.mediaListEntry?.id!!
+                        )
+                    },
+                    user = user,
+                    viewModel = viewModel,
+                    listIndex = rememberListIndex.intValue,
+                    entryIndex = index
                 )
             }
         }

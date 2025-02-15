@@ -16,6 +16,7 @@ import com.example.myani.data.response.MediaDetails
 import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.NameBooleanPair
+import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseCustomListsFromDatastore
 import com.example.myani.helper.parseMultiplePairs
@@ -82,7 +83,7 @@ class AnimeDetailsViewModel(
                             )
                         }
 
-                        if(response.data?.Media?.mediaListEntry?.customLists == null) {
+                        if(response.data?.Media?.mediaListEntry?.customLists == null) { // I don't remember if this works or not
                             when(response.data?.Media?.type?.rawValue) {
                                 "ANIME" -> {
                                     _uiState.update {
@@ -105,7 +106,6 @@ class AnimeDetailsViewModel(
                                             )
                                         )
                                     }
-
                                 }
                             }
                         }
@@ -214,7 +214,6 @@ class AnimeDetailsViewModel(
             "REPEATING" -> MediaListStatus.REPEATING
             else -> null
         }
-        println("mediastatus: $mediaStatus")
         when(mediaStatus) {
             null -> {
                 _uiState.update {
@@ -239,7 +238,6 @@ class AnimeDetailsViewModel(
                 }
             }
         }
-        println("ui media status: ${_uiState.value.mediaDetails?.mediaListEntry?.status}")
     }
 
     fun setProgress(progress: Int?, limit: Int?) {
@@ -444,7 +442,6 @@ class AnimeDetailsViewModel(
     fun save() {
         viewModelScope.launch {
             try {
-                println("${_uiState.value.mediaDetails?.mediaListEntry?.status} s")
                 val statusQuery = if (_uiState.value.mediaDetails?.mediaListEntry?.status != null) {
                     _uiState.value.mediaDetails?.mediaListEntry?.status!!
                 }
@@ -678,17 +675,6 @@ class AnimeDetailsViewModel(
                 savingState.value = false
             }
         }
-    }
-
-
-    private fun canChangeProgressTo(value: Int?, limit: Int?) = when {
-        value == null -> true //allow to set empty
-        value < 0 -> false //progress must be positive
-        value == 0 -> true //allow set to 0
-        limit == null -> true //no limitations
-        limit <= 0 -> true //no limitations
-        value <= limit -> true //progress must be below total
-        else -> false
     }
 
     fun changeVolumeProgress(progress: Int?, limit : Int?) {
