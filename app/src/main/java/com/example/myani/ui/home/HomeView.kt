@@ -128,16 +128,27 @@ fun HomeView(
     val isVisible = remember { mutableStateOf(true) }
 
     LaunchedEffect(listState) {
+        var previousFirstVisibleItem = 0
         var previousScrollOffset = 0
-        snapshotFlow { listState.firstVisibleItemScrollOffset }
-            .collect { currentScrollOffset ->
-                isVisible.value = when {
-                    currentScrollOffset > previousScrollOffset -> false // Scrolling down
-                    currentScrollOffset < previousScrollOffset -> true  // Scrolling up
-                    else -> isVisible.value
-                }
-                previousScrollOffset = currentScrollOffset
+
+        snapshotFlow {
+            Pair(
+                listState.firstVisibleItemIndex,
+                listState.firstVisibleItemScrollOffset
+            )
+        }.collect { (firstVisibleItem, scrollOffset) ->
+            val isScrollingDown = when {
+                firstVisibleItem > previousFirstVisibleItem -> true
+                firstVisibleItem < previousFirstVisibleItem -> false
+                scrollOffset > previousScrollOffset -> true
+                scrollOffset < previousScrollOffset -> false
+                else -> !isVisible.value
             }
+
+            isVisible.value = !isScrollingDown
+            previousFirstVisibleItem = firstVisibleItem
+            previousScrollOffset = scrollOffset
+        }
     }
 
     val configuration = LocalConfiguration.current

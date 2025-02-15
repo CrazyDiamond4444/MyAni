@@ -164,6 +164,10 @@ fun MyApp(
         factory = HomeViewModelFactory(apolloClient, isAdult)
     )
 
+    val viewModel: AnimeListViewModel = viewModel(
+        factory = AnimeListViewModelFactory(apolloClient, user)
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -218,9 +222,6 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
-                val viewModel: AnimeListViewModel = viewModel(
-                    factory = AnimeListViewModelFactory(apolloClient, user)
-                )
                 AnimeListScreen(
                     viewModel = viewModel,
                     navController = navController,

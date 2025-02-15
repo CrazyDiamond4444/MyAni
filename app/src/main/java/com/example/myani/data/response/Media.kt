@@ -1,23 +1,20 @@
 package com.example.myani.data.response
 
-import androidx.compose.runtime.Immutable
-
-@Immutable
 data class Media(
-    val id: Int,
-    val title: Title,
-    val coverImage: CoverImage,
-    val averageScore: Int?,
-    val isAdult: Boolean,
-    val genres: List<String?>,
-    val episodes: Int?,
-    val bannerImage: String?,
-    val nextAiringEpisode: NextAiringEpisode?,
-    val isFavourite: Boolean,
-    val isFavouriteBlocked: Boolean,
-    val mediaListEntry: MediaListEntry?,
-    val status: String,
-    val format: String,
-    val meanScore: Int?
+    val id: Int = 0,
+    val title: Title = Title("","","",""),
+    val coverImage: CoverImage = CoverImage("","","",""),
+    val averageScore: Int? = 0,
+    val isAdult: Boolean = false,
+    val genres: List<String?> = listOf<String>(),
+    val episodes: Int? = 0,
+    val bannerImage: String? = "",
+    val nextAiringEpisode: NextAiringEpisode? = NextAiringEpisode(0,0,0),
+    val isFavourite: Boolean = false,
+    val isFavouriteBlocked: Boolean = false,
+    val mediaListEntry: MediaListEntry? = null,
+    val status: String = "",
+    val format: String = "",
+    val meanScore: Int? = 0
 )
 
