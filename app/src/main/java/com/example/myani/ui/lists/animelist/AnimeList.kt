@@ -24,13 +24,10 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -52,6 +49,7 @@ import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.ui.animeitems.AnimeListCard
 import com.example.myani.ui.animeitems.AnimeListTopBar
+import com.example.myani.ui.animeitems.ListSelectionDialog
 import com.example.myani.ui.navbar.BottomNavBar
 
 @Composable
@@ -181,10 +179,6 @@ fun AnimeListLayout(
         lists.add(i.name)
     }
 
-    val rememberLists by rememberSaveable {
-        mutableStateOf(lists)
-    }
-
     val rememberListIndex = rememberSaveable {
         mutableIntStateOf(0)
     }
@@ -192,21 +186,17 @@ fun AnimeListLayout(
     val isListsPressed = remember {
         mutableStateOf(false)
     }
+
     if (isListsPressed.value == true) {
-        DropdownMenu(
-            expanded = isListsPressed.value,
-            onDismissRequest = { isListsPressed.value = false }
-        ) {
-            rememberLists.forEachIndexed { index, s ->
-                DropdownMenuItem(
-                    text = { Text(text = s) },
-                    onClick = {
-                        rememberListIndex.intValue = index
-                        isListsPressed.value = false
-                    }
-                )
-            }
-        }
+        ListSelectionDialog(
+            items = lists,
+            onDismiss = { isListsPressed.value = false },
+            onItemSelected = {
+                rememberListIndex.intValue = it
+                isListsPressed.value = false
+            },
+            selected = rememberListIndex.intValue
+        )
     }
 
     val showSaveButton = viewModel.isSaveButtonEnabled.collectAsStateWithLifecycle()
@@ -239,9 +229,9 @@ fun AnimeListLayout(
                 onMoreOptionsClick = { /*TODO*/ },
                 onListChange = { isListsPressed.value = !isListsPressed.value  },
                 currentList = rememberListIndex.intValue,
-                currentListTitle = rememberLists[rememberListIndex.intValue],
+                currentListTitle = lists[rememberListIndex.intValue],
                 backgroundColor = backgroundColor,
-                isAtTop = isAtTop
+                isAtTop = isAtTop,
             )
         }
     ) {
