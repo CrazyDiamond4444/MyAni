@@ -22,6 +22,8 @@ val mediaCoverImageWidth = 145.dp
 
 val statusList = listOf("CURRENT", "PLANNING", "COMPLETED", "DROPPED", "PAUSED", "REPEATING")
 
+val listSortOptions = listOf("Last Updated", "Score", "Media Title")
+
 const val ANILIST_ANIME_URL = "$ANILIST_URL/anime/"
 const val ANILIST_MANGA_URL = "$ANILIST_URL/manga/"
 const val ANILIST_THREAD_URL = "$ANILIST_URL/forum/thread/"

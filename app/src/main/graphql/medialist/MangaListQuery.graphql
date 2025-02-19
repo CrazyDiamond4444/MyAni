@@ -1,0 +1,68 @@
+query MangaListCollection($userId: Int, $type: MediaType = MANGA, $format: ScoreFormat, $sort: [MediaListSort] = UPDATED_TIME_DESC) {
+  MediaListCollection(userId: $userId, type: $type,sort: $sort) {
+    lists {
+      entries {
+        score(format: $format)
+        status
+        media {
+          id
+          bannerImage
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          isAdult
+          genres
+          episodes
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          status
+          format
+          meanScore
+          isFavourite
+          isFavouriteBlocked
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
+        }
+        progress
+      }
+      name
+      status
+    }
+  }
+}

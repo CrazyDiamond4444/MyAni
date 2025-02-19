@@ -44,6 +44,9 @@ import com.example.myani.ui.home.HomeViewModelFactory
 import com.example.myani.ui.lists.animelist.AnimeListScreen
 import com.example.myani.ui.lists.animelist.AnimeListViewModel
 import com.example.myani.ui.lists.animelist.AnimeListViewModelFactory
+import com.example.myani.ui.lists.mangalist.MangaListScreen
+import com.example.myani.ui.lists.mangalist.MangaListViewModel
+import com.example.myani.ui.lists.mangalist.MangaListViewModelFactory
 import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
@@ -164,8 +167,12 @@ fun MyApp(
         factory = HomeViewModelFactory(apolloClient, isAdult)
     )
 
-    val viewModel: AnimeListViewModel = viewModel(
+    val animeListViewModel: AnimeListViewModel = viewModel(
         factory = AnimeListViewModelFactory(apolloClient, user)
+    )
+
+    val mangaListViewModel: MangaListViewModel = viewModel(
+        factory = MangaListViewModelFactory(apolloClient, user)
     )
 
     Box(
@@ -223,7 +230,7 @@ fun MyApp(
                 popExitTransition = { fadeOut() },
             ) {
                 AnimeListScreen(
-                    viewModel = viewModel,
+                    viewModel = animeListViewModel,
                     navController = navController,
                     user = user
                 )
@@ -235,7 +242,11 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
-                // Manga screen content
+                MangaListScreen(
+                    viewModel = mangaListViewModel,
+                    navController = navController,
+                    user = user
+                )
             }
             composable(
                 route = "login",

@@ -20,6 +20,7 @@ import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseMultiplePairs
 import com.example.type.FuzzyDateInput
+import com.example.type.MediaListSort
 import com.example.type.MediaListStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -153,21 +154,25 @@ class AnimeListViewModel(
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    fun fetchAnimeListRefresh() {
+    fun fetchAnimeListRefresh(sort: List<MediaListSort?>) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
                 _isRefreshing.value = true
-                apolloClient.query(AnimeListCollectionQuery(userId = Optional.presentIfNotNull(user.id?.toInt())))
-                    .execute().let { response ->
-                        _uiState.update {
-                            it.copy(
-                                animeList = response.data?.convert(),
-                                isLoading = false,
-                                error = response.errors?.toString()
-                            )
-                        }
+                apolloClient.query(
+                    AnimeListCollectionQuery(
+                        userId = Optional.presentIfNotNull(user.id?.toInt()),
+                        sort = Optional.presentIfNotNull(sort)
+                    )
+                ).execute().let { response ->
+                    _uiState.update {
+                        it.copy(
+                            animeList = response.data?.convert(),
+                            isLoading = false,
+                            error = response.errors?.toString()
+                        )
                     }
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(

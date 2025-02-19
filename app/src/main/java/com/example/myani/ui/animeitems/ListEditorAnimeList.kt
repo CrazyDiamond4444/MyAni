@@ -387,7 +387,6 @@ fun ListStatusSection(
                 statuses = statusList,
                 selectedStatus = media.mediaListEntry?.status,
                 onStatusSelected = { newStatus ->
-                    println("Selected status: $newStatus")
                     viewModel.setStatus(newStatus)
                     isDialogOpen = false
                 },

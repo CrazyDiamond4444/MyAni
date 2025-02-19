@@ -24,15 +24,13 @@ import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.pullrefresh.PullRefreshIndicator
 import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -52,7 +50,10 @@ import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.ui.animeitems.AnimeListCard
 import com.example.myani.ui.animeitems.AnimeListTopBar
+import com.example.myani.ui.animeitems.ListSelectionDialog
 import com.example.myani.ui.navbar.BottomNavBar
+import com.example.myani.utils.listSortOptions
+import com.example.type.MediaListSort
 
 @Composable
 fun AnimeListScreen(
@@ -88,6 +89,11 @@ fun AnimeListContent(
     val isRefreshing = viewModel.isRefreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
+    val onSortByUpdated = rememberSaveable {
+        mutableStateOf(true)
+    }
+
+
     val pullRefreshState = rememberPullRefreshState(
         refreshing = refreshing.value,
         onRefresh = {
@@ -95,7 +101,12 @@ fun AnimeListContent(
 
             Toast.makeText(context, "Refreshing.", Toast.LENGTH_SHORT).show()
 
-            viewModel.fetchAnimeListRefresh()
+            viewModel.fetchAnimeListRefresh(
+                listOf(
+                    if (onSortByUpdated.value) MediaListSort.UPDATED_TIME_DESC else MediaListSort.SCORE_DESC,
+                    MediaListSort.UPDATED_TIME_DESC
+                )
+            )
 
             if(!isRefreshing.value)
                 refreshing.value = false
@@ -114,7 +125,8 @@ fun AnimeListContent(
                     navController = navController,
                     onHomeClick = { navController.navigate("home") },
                     user = user,
-                    viewModel = viewModel
+                    viewModel = viewModel,
+                    onSortByUpdated = onSortByUpdated
                 )
 
                 PullRefreshIndicator(
@@ -138,8 +150,9 @@ fun AnimeListLayout(
     navController: NavHostController,
     onHomeClick: () -> Unit,
     user: User,
-    viewModel: AnimeListViewModel
-) {
+    viewModel: AnimeListViewModel,
+    onSortByUpdated: MutableState<Boolean>
+    ) {
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val isAtTop by remember { derivedStateOf {
@@ -181,10 +194,6 @@ fun AnimeListLayout(
         lists.add(i.name)
     }
 
-    val rememberLists by rememberSaveable {
-        mutableStateOf(lists)
-    }
-
     val rememberListIndex = rememberSaveable {
         mutableIntStateOf(0)
     }
@@ -192,22 +201,47 @@ fun AnimeListLayout(
     val isListsPressed = remember {
         mutableStateOf(false)
     }
+
+
+
     if (isListsPressed.value == true) {
-        DropdownMenu(
-            expanded = isListsPressed.value,
-            onDismissRequest = { isListsPressed.value = false }
-        ) {
-            rememberLists.forEachIndexed { index, s ->
-                DropdownMenuItem(
-                    text = { Text(text = s) },
-                    onClick = {
-                        rememberListIndex.intValue = index
-                        isListsPressed.value = false
-                    }
-                )
-            }
-        }
+        ListSelectionDialog(
+            items = lists,
+            onDismiss = { isListsPressed.value = false },
+            onItemSelected = {
+                rememberListIndex.intValue = it
+                isListsPressed.value = false
+            },
+            selected = rememberListIndex.intValue
+        )
     }
+
+//    if (onShowSortOptions.value) {
+//        ListSelectionDialog(
+//            items = listSortOptions,
+//            onDismiss = { onShowSortOptions.value = false },
+//            onItemSelected = {
+//                if (listSortOptions[it] == "Media Title") {
+//                    when (user.titleLanguage) {
+//                        "ROMAJI" -> viewModel.fetchAnimeListRefresh(listOf(MediaListSort.MEDIA_TITLE_ROMAJI))
+//                        "ENGLISH" -> viewModel.fetchAnimeListRefresh(listOf(MediaListSort.MEDIA_TITLE_ENGLISH))
+//                        "NATIVE" -> viewModel.fetchAnimeListRefresh(listOf(MediaListSort.MEDIA_TITLE_NATIVE))
+//                    }
+//                } else if (listSortOptions[it] == "Score") {
+//                    viewModel.fetchAnimeListRefresh(
+//                        listOf(
+//                            MediaListSort.SCORE_DESC, MediaListSort.UPDATED_TIME_DESC
+//                        )
+//                    )
+//                } else {
+//                    viewModel.fetchAnimeListRefresh(listOf(MediaListSort.UPDATED_TIME_DESC))
+//                }
+//
+//                rememberSortOption.intValue = it
+//            },
+//            selected = rememberSortOption.intValue
+//        )
+//    }
 
     val showSaveButton = viewModel.isSaveButtonEnabled.collectAsStateWithLifecycle()
 
@@ -223,25 +257,27 @@ fun AnimeListLayout(
         },
         floatingActionButton = {
             if (showSaveButton.value) {
-                AnimatedVisibility(
-                    visible = isVisible.value,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
-                ) {
-                    IconButton(onClick = { viewModel.saveButtonClicked() }) {
-                        Icon(imageVector = Icons.Default.Done, contentDescription = "Save Progresses")
-                    }
+                IconButton(onClick = { viewModel.saveButtonClicked() }) {
+                    Icon(imageVector = Icons.Default.Done, contentDescription = "Save Progresses")
                 }
             }
         },
         topBar = {
             AnimeListTopBar(
-                onMoreOptionsClick = { /*TODO*/ },
+                sortOption = {
+                    onSortByUpdated.value = !onSortByUpdated.value
+                    viewModel.fetchAnimeListRefresh(
+                        if (onSortByUpdated.value) listOf(MediaListSort.UPDATED_TIME_DESC) else listOf(
+                            MediaListSort.SCORE_DESC, MediaListSort.UPDATED_TIME_DESC
+                        )
+                    )
+                },
                 onListChange = { isListsPressed.value = !isListsPressed.value  },
                 currentList = rememberListIndex.intValue,
-                currentListTitle = rememberLists[rememberListIndex.intValue],
+                currentListTitle = lists[rememberListIndex.intValue],
                 backgroundColor = backgroundColor,
-                isAtTop = isAtTop
+                isAtTop = isAtTop,
+                currentSort = onSortByUpdated.value
             )
         }
     ) {

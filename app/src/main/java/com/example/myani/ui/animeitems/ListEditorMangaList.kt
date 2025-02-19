@@ -1,0 +1,399 @@
+package com.example.myani.ui.animeitems
+
+import android.annotation.SuppressLint
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheetProperties
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextIndent
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.example.myani.R
+import com.example.myani.data.model.maxValue
+import com.example.myani.data.model.smileyIcon
+import com.example.myani.data.response.Media
+import com.example.myani.data.user.datastore.UserPreferencesRepository
+import com.example.myani.data.user.datastore.dataStore
+import com.example.myani.helper.NameBooleanPair
+import com.example.myani.ui.lists.animelist.AnimeListViewModel
+import com.example.myani.ui.lists.mangalist.MangaListViewModel
+import com.example.myani.ui.media.SegmentedButton
+import com.example.myani.ui.media.SegmentedButtonItem
+import com.example.myani.utils.NumberUtils.format
+import com.example.myani.utils.NumberUtils.toDoubleLocaleInvariant
+import com.example.myani.utils.UNKNOWN_CHAR
+import com.example.myani.utils.statusList
+import com.example.type.MediaListStatus
+import com.example.type.ScoreFormat
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ListEditor(
+    media: Media,
+    viewModel: MangaListViewModel,
+    onDismiss: () -> Unit,
+) {
+
+
+    val listStatusTemp = remember {
+        mutableStateOf(media.mediaListEntry?.status?.rawValue)
+    }
+
+    if (listStatusTemp.value.isNullOrEmpty())
+        listStatusTemp.value = "PLANNING"
+
+
+    val context = LocalContext.current
+
+    val userScoring =
+        UserPreferencesRepository(context.dataStore).userScoreFormat.collectAsState(initial = "POINT_10").value
+
+    val savingState = viewModel.isSaving.collectAsState(initial = true)
+
+    val isKeyboardVisible = WindowInsets.isImeVisible
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    var selectedIndex by rememberSaveable { mutableIntStateOf(1) }
+
+    ModalBottomSheet(
+        onDismissed = { onDismiss() },
+        windowInsets = WindowInsets(0, 0, 0, 0),
+        sheetState = rememberModalBottomSheetState(),
+        properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
+    ) { dismiss ->
+
+        if (!savingState.value) {
+            dismiss()
+        }
+
+        BackHandler(enabled = true) {
+            if (isKeyboardVisible) keyboardController?.hide()
+            else dismiss()
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = {
+                viewModel.cancel()
+                dismiss()
+            }) {
+                Text(text = "Cancel")
+            }
+
+            Button(onClick = {
+                viewModel.save()
+            }) {
+                Text(text = "Save")
+            }
+        }
+
+        when (selectedIndex) {
+            0 -> {
+                ListSettingsSection(media = media, viewModel = viewModel)
+            }
+
+            1 -> {
+                ListStatusSection(media = media, viewModel = viewModel)
+            }
+
+            2 -> {
+                ScoreView(
+                    format = userScoringFormat(userScoring),
+                    rating = media.mediaListEntry?.score,
+                    onRatingChanged = {
+                        when (userScoringFormat(userScoring)) {
+                            ScoreFormat.POINT_10 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore10(it1) }
+
+                            ScoreFormat.POINT_100 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore100(it1) }
+
+                            ScoreFormat.POINT_10_DECIMAL -> it?.let { it1 ->
+                                viewModel.setScore10Decimal(
+                                    it1
+                                )
+                            }
+
+                            ScoreFormat.POINT_5 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore5(it1) }
+
+                            ScoreFormat.POINT_3 -> it?.toInt()
+                                ?.let { it1 -> viewModel.setScore3(it1) }
+
+                            else -> it?.toInt()?.let { it1 -> viewModel.setScore10(it1) }
+                        }
+                    }
+                )
+            }
+
+        }
+
+        SegmentedButton(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            items = listOf(
+                SegmentedButtonItem(R.drawable.ic_setting, "Settings"),
+                SegmentedButtonItem(R.drawable.bookmark_24, "Progress"),
+                SegmentedButtonItem(R.drawable.star_24, "Rating")
+            ),
+            selectedItemIndex = selectedIndex,
+            onItemSelected = { selectedIndex = it }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+
+    }
+}
+
+@Composable
+fun ListSettingsSection(media: Media, viewModel: MangaListViewModel) {
+
+    val deleteDialog = remember { mutableStateOf(false) }
+
+    SwitchPreference(
+        title = "Hide from status lists",
+        preferenceValue = media.mediaListEntry?.hiddenFromStatusLists,
+        icon = R.drawable.ic_non_visible,
+        iconTint = LocalContentColor.current,
+        iconPadding = PaddingValues(
+            start = 16.dp,
+            top = 16.dp,
+            bottom = 16.dp
+        ),
+        onValueChange = { viewModel.setHiddenFromStatusList(it) },
+    )
+    SwitchPreference(
+        title = "Private",
+        preferenceValue = media.mediaListEntry?.private,
+        icon = R.drawable.ic_lock,
+        iconTint = LocalContentColor.current,
+        iconPadding = PaddingValues(
+            start = 16.dp,
+            top = 16.dp,
+            bottom = 16.dp
+        ),
+        onValueChange = { viewModel.setPrivate(it) },
+    )
+    if (media.mediaListEntry?.id != null) {
+        OutlinedButton(
+            onClick = { deleteDialog.value = true },
+            shape = RoundedCornerShape(92.dp),
+            modifier = Modifier
+                .padding(horizontal = 16.dp)
+                .fillMaxWidth()
+        ) {
+            Text(
+                text = "Delete",
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.Red
+            )
+        }
+    }
+
+    if (deleteDialog.value) {
+        Dialog(onDismissRequest = { deleteDialog.value = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+                    .wrapContentHeight()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.Transparent),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .wrapContentHeight()
+                        .fillMaxWidth()
+                        .padding(16.dp)
+                        .animateContentSize(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+
+                    Text(text = "Are you sure you want to delete this media from your list?")
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                viewModel.delete()
+                                deleteDialog.value = false
+                            },
+                            shape = RoundedCornerShape(92.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = Color.Red,
+                                containerColor = Color.Transparent
+                            ),
+                            border = ButtonDefaults.outlinedButtonBorder(
+                                enabled = true
+                            )
+                        ) {
+                            Text(text = "Delete", color = Color.Red)
+                        }
+
+                        TextButton(onClick = { deleteDialog.value = false }) {
+                            Text(text = "Cancel")
+                        }
+
+                    }
+                }
+            }
+        }
+    }
+
+}
+
+@Composable
+fun ListStatusSection(
+    media: Media,
+    viewModel: MangaListViewModel,
+) {
+    var isDialogOpen by remember { mutableStateOf(false) }
+    var customListsDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        OutlinedButton(
+            onClick = { isDialogOpen = true },
+            shape = RoundedCornerShape(92.dp),
+
+            modifier = Modifier
+                .fillMaxWidth()
+        ) {
+            Text(
+                text = (media.mediaListEntry?.status ?: "PLANNING").toString(),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+            )
+        }
+
+        EditMediaProgressRow(
+            label = "Episodes",
+            icon = R.drawable.ic_play_arrow,
+            progress = media.mediaListEntry?.progress,
+            totalProgress = media.episodes,
+            onValueChange = {
+                viewModel.setProgress(it.toIntOrNull(), media.episodes)
+            },
+            onMinusClick = {
+                viewModel.setProgressMinus(media.episodes)
+            },
+            onPlusClick = {
+                viewModel.setProgressPlus(media.episodes)
+            }
+        )
+
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier
+                .align(Alignment.Start)
+                .fillMaxWidth()
+                .height(48.dp)
+                .clickable {
+                    customListsDialog = true
+                },
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(imageVector = Icons.AutoMirrored.Filled.List, contentDescription = "Custom Lists")
+            Text(text = "Custom lists",color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+
+        if (isDialogOpen) {
+            StatusSelectionDialog(
+                statuses = statusList,
+                selectedStatus = media.mediaListEntry?.status,
+                onStatusSelected = { newStatus ->
+                    println("Selected status: $newStatus")
+                    viewModel.setStatus(newStatus)
+                    isDialogOpen = false
+                },
+                onDismiss = { isDialogOpen = false }
+            )
+        }
+
+        if (customListsDialog) {
+            CustomListDialog(
+                onDismiss = { customListsDialog = false },
+                customLists = media.mediaListEntry?.customLists,
+                changeCustomListEntry = { list, value ->
+                    viewModel.changeCustomListEntry(list, value)
+                }
+            )
+        }
+    }
+}
