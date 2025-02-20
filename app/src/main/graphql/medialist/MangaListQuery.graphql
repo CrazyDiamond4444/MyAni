@@ -22,7 +22,7 @@ query MangaListCollection($userId: Int, $type: MediaType = MANGA, $format: Score
           averageScore
           isAdult
           genres
-          episodes
+          chapters
           nextAiringEpisode {
              airingAt
              episode
