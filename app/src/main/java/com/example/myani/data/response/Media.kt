@@ -8,6 +8,7 @@ data class Media(
     val isAdult: Boolean = false,
     val genres: List<String?> = listOf<String>(),
     val episodes: Int? = 0,
+    val volumes: Int? = 0,
     val bannerImage: String? = "",
     val nextAiringEpisode: NextAiringEpisode? = NextAiringEpisode(0,0,0),
     val isFavourite: Boolean = false,

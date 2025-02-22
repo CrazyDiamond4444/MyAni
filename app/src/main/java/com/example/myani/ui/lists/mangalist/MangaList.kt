@@ -48,6 +48,7 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
+import com.example.myani.helper.sortBy
 import com.example.myani.ui.animeitems.AnimeListTopBar
 import com.example.myani.ui.animeitems.ListSelectionDialog
 import com.example.myani.ui.animeitems.MangaListCard
@@ -99,11 +100,8 @@ fun MangaListContent(
 
             Toast.makeText(context, "Refreshing.", Toast.LENGTH_SHORT).show()
 
-            viewModel.fetchMangaListRefresh(
-                if (onSortByUpdated.value) listOf(MediaListSort.UPDATED_TIME_DESC) else listOf(
-                    MediaListSort.SCORE_DESC, MediaListSort.UPDATED_TIME_DESC
-                )
-            )
+            viewModel.fetchMangaListRefresh(sortBy(onSortByUpdated.value))
+
 
             if(!isRefreshing.value)
                 refreshing.value = false
@@ -282,11 +280,8 @@ fun MangaList(
             AnimeListTopBar(
                 sortOption = {
                     onSortByUpdated.value = !onSortByUpdated.value
-                    viewModel.fetchMangaListRefresh(
-                        if (onSortByUpdated.value) listOf(MediaListSort.UPDATED_TIME_DESC) else listOf(
-                            MediaListSort.SCORE_DESC, MediaListSort.UPDATED_TIME_DESC
-                        )
-                    )
+                    viewModel.fetchMangaListRefresh(sortBy(onSortByUpdated.value))
+
                 },
                 onListChange = { isListsPressed.value = !isListsPressed.value  },
                 currentList = rememberListIndex.intValue,
@@ -322,7 +317,10 @@ fun MangaList(
                     user = user,
                     viewModel = viewModel,
                     listIndex = rememberListIndex.intValue,
-                    entryIndex = index
+                    entryIndex = index,
+                    onUpdateList = {
+                        viewModel.fetchMangaListRefresh(sortBy(onSortByUpdated.value))
+                    }
                 )
             }
         }

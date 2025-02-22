@@ -48,12 +48,11 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
+import com.example.myani.helper.sortBy
 import com.example.myani.ui.animeitems.AnimeListCard
 import com.example.myani.ui.animeitems.AnimeListTopBar
 import com.example.myani.ui.animeitems.ListSelectionDialog
 import com.example.myani.ui.navbar.BottomNavBar
-import com.example.myani.utils.listSortOptions
-import com.example.type.MediaListSort
 
 @Composable
 fun AnimeListScreen(
@@ -101,12 +100,7 @@ fun AnimeListContent(
 
             Toast.makeText(context, "Refreshing.", Toast.LENGTH_SHORT).show()
 
-            viewModel.fetchAnimeListRefresh(
-                listOf(
-                    if (onSortByUpdated.value) MediaListSort.UPDATED_TIME_DESC else MediaListSort.SCORE_DESC,
-                    MediaListSort.UPDATED_TIME_DESC
-                )
-            )
+            viewModel.fetchAnimeListRefresh(sortBy(onSortByUpdated.value))
 
             if(!isRefreshing.value)
                 refreshing.value = false
@@ -267,9 +261,7 @@ fun AnimeListLayout(
                 sortOption = {
                     onSortByUpdated.value = !onSortByUpdated.value
                     viewModel.fetchAnimeListRefresh(
-                        if (onSortByUpdated.value) listOf(MediaListSort.UPDATED_TIME_DESC) else listOf(
-                            MediaListSort.SCORE_DESC, MediaListSort.UPDATED_TIME_DESC
-                        )
+                        sortBy(onSortByUpdated.value)
                     )
                 },
                 onListChange = { isListsPressed.value = !isListsPressed.value  },
@@ -306,7 +298,8 @@ fun AnimeListLayout(
                     user = user,
                     viewModel = viewModel,
                     listIndex = rememberListIndex.intValue,
-                    entryIndex = index
+                    entryIndex = index,
+                    onUpdateList = { viewModel.fetchAnimeListRefresh(sortBy(onSortByUpdated.value)) }
                 )
             }
         }

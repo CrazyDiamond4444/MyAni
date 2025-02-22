@@ -49,7 +49,8 @@ fun MangaListCard(
     user: User,
     viewModel: MangaListViewModel,
     listIndex: Int,
-    entryIndex: Int
+    entryIndex: Int,
+    onUpdateList: () -> Unit
 ) {
     val isAiring = anime.media.status == "RELEASING"
     val totalEpisodes = anime.media.episodes ?: 0
@@ -58,7 +59,7 @@ fun MangaListCard(
     val showListEditor = remember { mutableStateOf(false) }
 
     if (showListEditor.value) {
-        ListEditor(media = anime.media, viewModel = viewModel, onDismiss = { showListEditor.value = false })
+        ListEditor(media = anime.media, viewModel = viewModel, onDismiss = { showListEditor.value = false }, onUpdateList = onUpdateList)
     }
 
     val interactionSource = remember { MutableInteractionSource() }
@@ -138,7 +139,8 @@ fun MangaListCard(
                     AnimeProgressControls(
                         progress = progress,
                         totalEpisodes = totalEpisodes,
-                        onPlusOne = onPlusOne
+                        onPlusOne = onPlusOne,
+                        type = "manga"
                     )
                 }
             }

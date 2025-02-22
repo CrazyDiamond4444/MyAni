@@ -79,11 +79,18 @@ class MangaListViewModel(
     }
 
     private val _mutatedEntriesMap = mutableMapOf<Int, Int>()
+    private val _mutatedEntriesMapStatus = mutableMapOf<Int, String>()
+    private val _mutatedEntriesRepeat = mutableMapOf<Int, Int>()
 
     fun nextEpisodeButton(listIndex: Int, entryIndex: Int, mediaEntryId: Int) {
         val currentProgress =
             _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.progress
                 ?: 0
+
+        val currentRepeat =
+            _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.repeat
+                ?: 0
+
         _uiState.update {
             it.copy(
                 mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
@@ -96,6 +103,44 @@ class MangaListViewModel(
         }
 
         _mutatedEntriesMap[mediaEntryId] = currentProgress.plus(1)
+
+        if (_uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes == currentProgress.plus(
+                1
+            ) && _uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes != null
+        ) {
+            when (_uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.status) {
+                "CURRENT" -> {
+                    _uiState.update {
+                        it.copy(
+                            mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
+                                if (listIdx == listIndex) list.copy(
+                                    entries = list.entries.mapIndexed { entryIdx, entry ->
+                                        if (entryIdx == entryIndex) entry.copy(status = "COMPLETED") else entry
+                                    }) else list
+                            })
+                        )
+                    }
+                }
+
+                "REPEATING" -> {
+                    _uiState.update {
+                        it.copy(
+                            mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
+                                if (listIdx == listIndex) list.copy(
+                                    entries = list.entries.mapIndexed { entryIdx, entry ->
+                                        if (entryIdx == entryIndex) entry.copy(
+                                            status = "COMPLETED",
+                                            repeat = currentRepeat.plus(1)
+                                        ) else entry
+                                    }) else list
+                            })
+                        )
+                    }
+                    _mutatedEntriesRepeat[mediaEntryId] = currentRepeat.plus(1)
+                }
+            }
+            _mutatedEntriesMapStatus[mediaEntryId] = "COMPLETED"
+        }
     }
 
     private val _isSaveButtonEnabled = MutableStateFlow(false)
@@ -130,6 +175,12 @@ class MangaListViewModel(
                             progress = Optional.presentIfNotNull(
                                 progress
                             ),
+                            status = Optional.presentIfNotNull(
+                                getStatus(_mutatedEntriesMapStatus[id])
+                            ),
+                            repeat = Optional.presentIfNotNull(
+                                _mutatedEntriesRepeat[id]
+                            )
                         )
                     ).execute()
                 }

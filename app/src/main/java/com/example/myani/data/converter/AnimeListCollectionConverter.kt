@@ -70,7 +70,8 @@ fun AnimeListCollectionQuery.Data.convert(): MediaList? {
                                 createdAt = it?.media?.mediaListEntry?.createdAt,
                             ),
                             meanScore = it?.media?.meanScore ?: 0
-                        )
+                        ),
+                        repeat = it?.repeat ?: 0,
                     )
 
                 } ?: emptyList(),

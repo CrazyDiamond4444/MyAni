@@ -1,15 +1,12 @@
 package com.example.myani.ui.lists.animelist
 
-import android.util.ArraySet
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
-import com.benasher44.uuid.uuidFrom
 import com.example.AnimeListCollectionQuery
 import com.example.DeleteMediaMutation
-import com.example.GetAnimeDetailsQuery
 import com.example.SaveMediaListEntryMutation
 import com.example.myani.data.converter.convert
 import com.example.myani.data.response.DateNullable
@@ -82,11 +79,19 @@ class AnimeListViewModel(
     }
 
     private val _mutatedEntriesMap = mutableMapOf<Int, Int>()
+    private val _mutatedEntriesMapStatus = mutableMapOf<Int, String>()
+    private val _mutatedEntriesRepeat = mutableMapOf<Int, Int>()
 
     fun nextEpisodeButton(listIndex: Int, entryIndex: Int, mediaEntryId: Int) {
+
         val currentProgress =
             _uiState.value.animeList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.progress
                 ?: 0
+
+        val currentRepeat =
+            _uiState.value.animeList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.repeat
+                ?: 0
+
         _uiState.update {
             it.copy(
                 animeList = it.animeList?.copy(lists = it.animeList.lists.mapIndexed { listIdx, list ->
@@ -99,6 +104,45 @@ class AnimeListViewModel(
         }
 
         _mutatedEntriesMap[mediaEntryId] = currentProgress.plus(1)
+
+        if (_uiState.value.animeList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes == currentProgress.plus(
+                1
+            ) && _uiState.value.animeList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes != null
+        ) {
+            when (_uiState.value.animeList?.lists[listIndex]?.entries[entryIndex]?.status) {
+                "CURRENT" -> {
+                    _uiState.update {
+                        it.copy(
+                            animeList = it.animeList?.copy(lists = it.animeList.lists.mapIndexed { listIdx, list ->
+                                if (listIdx == listIndex) list.copy(
+                                    entries = list.entries.mapIndexed { entryIdx, entry ->
+                                        if (entryIdx == entryIndex) entry.copy(status = "COMPLETED") else entry
+                                    }) else list
+                            })
+                        )
+                    }
+                }
+
+                "REPEATING" -> {
+                    _uiState.update {
+                        it.copy(
+                            animeList = it.animeList?.copy(lists = it.animeList.lists.mapIndexed { listIdx, list ->
+                                if (listIdx == listIndex) list.copy(
+                                    entries = list.entries.mapIndexed { entryIdx, entry ->
+                                        if (entryIdx == entryIndex) entry.copy(
+                                            status = "COMPLETED",
+                                            repeat = currentRepeat.plus(1)
+                                        ) else entry
+                                    }) else list
+                            })
+                        )
+                    }
+                    _mutatedEntriesRepeat[mediaEntryId] = currentRepeat.plus(1)
+                }
+            }
+
+            _mutatedEntriesMapStatus[mediaEntryId] = "COMPLETED"
+        }
     }
 
     private val _isSaveButtonEnabled = MutableStateFlow(false)
@@ -133,6 +177,12 @@ class AnimeListViewModel(
                             progress = Optional.presentIfNotNull(
                                 progress
                             ),
+                            status = Optional.presentIfNotNull(
+                                getStatus(_mutatedEntriesMapStatus[id])
+                            ),
+                            repeat = Optional.presentIfNotNull(
+                                _mutatedEntriesRepeat[id]
+                            )
                         )
                     ).execute()
                 }
@@ -1012,41 +1062,7 @@ class AnimeListViewModel(
         }
     }
 
-
-    fun changeVolumeProgress(progress: Int?, limit: Int?) {
-        if (canChangeProgressTo(progress, limit)) {
-            _uiState.update { currentState ->
-                currentState.copy(
-                    animeList = currentState.animeList?.copy(
-                        lists = currentState.animeList.lists.toMutableList().apply {
-                            if (_currentIndex?.first in indices) {
-                                // Get the current list at listIndex
-                                val currentList = this[_currentIndex?.first!!]
-                                // Create new entries list with updated entry
-                                val newEntries = currentList.entries.toMutableList().apply {
-                                    if (_currentIndex?.second in indices) {
-                                        this[_currentIndex?.second!!] =
-                                            this[_currentIndex?.second!!].copy(
-                                                media = this[_currentIndex?.second!!].media.copy(
-                                                    mediaListEntry = this[_currentIndex?.second!!].media.mediaListEntry?.copy(
-                                                        progressVolumes = progress,
-                                                    )
-                                                )
-                                            )
-                                    }
-                                }
-                                // Update the list with new entries
-                                this[_currentIndex?.first!!] =
-                                    currentList.copy(entries = newEntries)
-                            }
-                        }
-                    )
-                )
-            }
-        }
-    }
-
-    fun delete() { // TODO: Delete the anime from the user's list
+    fun delete() { // TODO: Delete the anime from the user's list in the UI
         viewModelScope.launch {
             try {
                 apolloClient.mutation(

@@ -23,6 +23,7 @@ query MangaListCollection($userId: Int, $type: MediaType = MANGA, $format: Score
           isAdult
           genres
           chapters
+          volumes
           nextAiringEpisode {
              airingAt
              episode
@@ -60,6 +61,8 @@ query MangaListCollection($userId: Int, $type: MediaType = MANGA, $format: Score
           }
         }
         progress
+        repeat
+        progressVolumes
       }
       name
       status

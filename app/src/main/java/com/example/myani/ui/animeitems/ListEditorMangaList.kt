@@ -1,18 +1,13 @@
 package com.example.myani.ui.animeitems
 
-import android.annotation.SuppressLint
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,38 +15,25 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -61,37 +43,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextIndent
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.myani.R
-import com.example.myani.data.model.maxValue
-import com.example.myani.data.model.smileyIcon
 import com.example.myani.data.response.Media
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.dataStore
-import com.example.myani.helper.NameBooleanPair
-import com.example.myani.ui.lists.animelist.AnimeListViewModel
 import com.example.myani.ui.lists.mangalist.MangaListViewModel
 import com.example.myani.ui.media.SegmentedButton
 import com.example.myani.ui.media.SegmentedButtonItem
-import com.example.myani.utils.NumberUtils.format
-import com.example.myani.utils.NumberUtils.toDoubleLocaleInvariant
-import com.example.myani.utils.UNKNOWN_CHAR
 import com.example.myani.utils.statusList
-import com.example.type.MediaListStatus
 import com.example.type.ScoreFormat
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -100,6 +64,7 @@ fun ListEditor(
     media: Media,
     viewModel: MangaListViewModel,
     onDismiss: () -> Unit,
+    onUpdateList: () -> Unit
 ) {
 
 
@@ -154,6 +119,7 @@ fun ListEditor(
 
             Button(onClick = {
                 viewModel.save()
+                onUpdateList
             }) {
                 Text(text = "Save")
             }
@@ -343,7 +309,7 @@ fun ListStatusSection(
 
         EditMediaProgressRow(
             label = "Episodes",
-            icon = R.drawable.ic_play_arrow,
+            icon = R.drawable.ic_chapter,
             progress = media.mediaListEntry?.progress,
             totalProgress = media.episodes,
             onValueChange = {
@@ -354,6 +320,26 @@ fun ListStatusSection(
             },
             onPlusClick = {
                 viewModel.setProgressPlus(media.episodes)
+            }
+        )
+
+        EditMediaProgressRow(
+            label = "Volumes",
+            icon = R.drawable.bookmark_24,
+            progress = media.mediaListEntry?.progressVolumes,
+            totalProgress = media.volumes,
+            onValueChange = { viewModel.changeVolumeProgress(it.toIntOrNull(), media.volumes) },
+            onMinusClick = {
+                viewModel.changeVolumeProgress(
+                    media.mediaListEntry?.progressVolumes?.minus(1),
+                    media.volumes
+                )
+            },
+            onPlusClick = {
+                viewModel.changeVolumeProgress(
+                    media.mediaListEntry?.progressVolumes?.plus(1),
+                    media.volumes
+                )
             }
         )
 
