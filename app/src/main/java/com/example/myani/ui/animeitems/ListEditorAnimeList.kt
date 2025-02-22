@@ -99,6 +99,7 @@ fun ListEditor(
     media: Media,
     viewModel: AnimeListViewModel,
     onDismiss: () -> Unit,
+    onUpdateList: () -> Unit
 ) {
 
 
@@ -153,6 +154,7 @@ fun ListEditor(
 
             Button(onClick = {
                 viewModel.save()
+                onUpdateList
             }) {
                 Text(text = "Save")
             }

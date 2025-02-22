@@ -38,6 +38,7 @@ fun MangaListCollectionQuery.Data.convert(): MediaList? {
                             genres = it?.media?.genres?.filterNotNull() ?: listOf(),
                             format = it?.media?.format?.toString() ?: "",
                             episodes = it?.media?.chapters ?: 0,
+                            volumes = it?.media?.volumes ?: 0,
                             nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
                                 airingAt = it?.media?.nextAiringEpisode?.airingAt ?: 0,
                                 episode = it?.media?.nextAiringEpisode?.episode,

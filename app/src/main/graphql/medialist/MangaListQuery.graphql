@@ -23,6 +23,7 @@ query MangaListCollection($userId: Int, $type: MediaType = MANGA, $format: Score
           isAdult
           genres
           chapters
+          volumes
           nextAiringEpisode {
              airingAt
              episode
