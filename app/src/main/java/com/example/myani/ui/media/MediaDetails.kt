@@ -639,7 +639,7 @@ private fun HeaderContent(
                             Spacer(modifier = Modifier.width(16.dp))
                         }
                     }
-                    Spacer(modifier = Modifier.width(16.dp)) // Content padding
+                    Spacer(modifier = Modifier.width(16.dp))
                 }
             }
             else {
@@ -662,7 +662,7 @@ private fun HeaderContent(
                             Spacer(modifier = Modifier.width(16.dp))
                         }
                     }
-                    Spacer(modifier = Modifier.width(16.dp)) // Content padding
+                    Spacer(modifier = Modifier.width(16.dp))
                 }
             }
         }

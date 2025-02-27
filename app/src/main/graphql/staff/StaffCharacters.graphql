@@ -1,20 +1,72 @@
-query StaffCharacters($staffId: Int, $type: MediaType, $onList: Boolean, $page: Int, $perPage: Int) {
+query StaffCharacters($staffId: Int = 151336, $onList: Boolean, $page: Int, $perPage: Int = 50) {
   Staff(id: $staffId) {
-    staffMedia(sort: [START_DATE_DESC], type: $type, onList: $onList, page: $page, perPage: $perPage) {
+    characterMedia(sort: [START_DATE_DESC], onList: $onList, page: $page, perPage: $perPage) {
       edges {
         id
         node {
           id
+          bannerImage
           title {
+            romaji
+            english
+            native
             userPreferred
           }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+          averageScore
+          isAdult
+          genres
+          episodes
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          status
+          format
+          meanScore
+          isFavourite
+          isFavouriteBlocked
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
         }
+        characterName
         characters {
           id
           image {
             large
             medium
           }
+          favourites
+          isFavourite
           name {
             userPreferred
           }
@@ -23,9 +75,9 @@ query StaffCharacters($staffId: Int, $type: MediaType, $onList: Boolean, $page: 
       pageInfo {
         currentPage
         hasNextPage
+        lastPage
         perPage
         total
-        lastPage
       }
     }
   }

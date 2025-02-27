@@ -2,7 +2,6 @@ package com.example.myani.ui.staff
 
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutBack
 import androidx.compose.animation.core.animateFloatAsState
@@ -29,8 +28,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -42,7 +39,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -63,7 +59,10 @@ import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.response.StaffCharacters
+import com.example.myani.data.response.StaffCharactersCharacter
 import com.example.myani.data.response.StaffDetails
+import com.example.myani.data.response.StaffMedia
+import com.example.myani.data.response.StaffMediaNode
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
@@ -72,11 +71,8 @@ import com.example.myani.helper.formatNumber
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.character.ErrorScreen
-import com.example.myani.ui.media.AnimatedButton
 import com.example.myani.ui.media.ButtonInfo
 import com.example.myani.ui.media.OverviewItem
-import com.example.myani.ui.media.SegmentedButton
-import com.example.myani.ui.media.SegmentedButtonItem
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CoroutineScope
@@ -96,12 +92,12 @@ fun StaffScreen(
             viewModel.fetchStaffDetails(staffId)
         }
     }
-//    val fetchStaffCharacters = remember(staffId) {
-//        { viewModel.fetchStaffCharacters(staffId) }
-//    }
-//    val fetchStaffMedia = remember(staffId) {
-//        { viewModel.fetchStaffMedia(staffId) }
-//    }
+    val fetchStaffCharacters = remember(staffId) {
+        { viewModel.fetchStaffCharacters(staffId) }
+    }
+    val fetchStaffMedia = remember(staffId) {
+        { viewModel.fetchStaffMedia(staffId) }
+    }
 
     LaunchedEffect(staffId) {
         fetchStaff()
@@ -124,12 +120,12 @@ fun StaffDetailContent(
     navController: NavHostController,
     apolloClient: ApolloClient,
 ) {
-
     var directionToLink by remember { mutableStateOf(false) }
     var selectedLink by remember { mutableStateOf("") }
 
-    val onShowVoiceBool = remember { mutableStateOf(false) }
-    val onShowOtherBool = remember { mutableStateOf(false) }
+    // Track which content to show
+    var showVoiceActings by remember { mutableStateOf(false) }
+    var showOther by remember { mutableStateOf(false) }
 
     if (staffState.isLoading) {
         LoadingScreen()
@@ -144,22 +140,53 @@ fun StaffDetailContent(
                     .background(MaterialTheme.colorScheme.background)
             ) {
                 item { TopBarsStaff(staffState.staffDetails, onBackPress, apolloClient) }
-                item { StaffHeader(staffState.staffDetails,
-                    onShowVoice = {
-                        onShowVoiceBool.value = true
-                        onShowOtherBool.value = false
-                    },
-                    onShowOther = {
-                        onShowVoiceBool.value = false
-                        onShowOtherBool.value = true
-                    }
-                ) }
+                item {
+                    StaffHeader(
+                        staffDetails = staffState.staffDetails,
+                        onShowVoice = {
+                            showVoiceActings = true
+                            showOther = false
+                        },
+                        onShowOther = {
+                            showVoiceActings = false
+                            showOther = true
+                        }
+                    )
+                }
                 item { StaffInfo(staffState.staffDetails) }
                 item {
                     StaffDescription(staffState.staffDetails.description, directionToLinkDialog = {
                         selectedLink = it
                         directionToLink = true
                     })
+                }
+
+                // Display staff media or characters based on button selection
+                when {
+                    showVoiceActings && staffState.staffCharacters != null -> {
+                        item {
+                            Text(
+                                text = "Voice Acting Roles",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                        item { StaffCharactersSection(staffState.staffCharacters, navController) }
+                    }
+                    showOther && staffState.staffMedia != null -> {
+                        item {
+                            Text(
+                                text = "Other Works",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.tertiary,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        }
+                        item { StaffMediaSection(staffState.staffMedia, navController) }
+                    }
                 }
             }
         }
@@ -404,19 +431,6 @@ fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Un
 
 }
 
-@Composable
-fun StaffCharacters(staffCharacters: StaffCharacters?) {
-    if(staffCharacters?.edges?.size != 0) {
-        LazyRow {
-            items(staffCharacters?.edges?.size!!) {
-
-            }
-        }
-    }
-}
-
-
-
 
 @SuppressLint("UseOfNonLambdaOffsetOverload")
 @Composable
@@ -432,8 +446,6 @@ fun AnimatedButton(
         animationSpec = tween(durationMillis = 360, delayMillis = index * 80, easing = EaseOutBack),
         label = ""
     )
-
-    val context = LocalContext.current
 
     LaunchedEffect(Unit) {
         visible = true
@@ -470,5 +482,247 @@ fun AnimatedButton(
                 )
             }
         }
+    }
+}
+
+
+@Composable
+fun StaffCharactersSection(staffCharacters: StaffCharacters, navController: NavHostController) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (staffCharacters.edges.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            ) {
+                items(staffCharacters.edges.size) { index ->
+                    val edge = staffCharacters.edges[index]
+                    edge.characters.forEach { character ->
+                        CharacterItem(
+                            character = character,
+                            mediaTitle = edge.node.title.toString(),
+                            onClick = {
+                                character.id.let { characterId ->
+                                    navController.navigate("character_details/$characterId")
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+
+            staffCharacters.pageInfo.let { pageInfo ->
+                if (pageInfo.hasNextPage) {
+                    TextButton(
+                        onClick = { /* Implement pagination if needed */ },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            "Show More",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "No voice acting roles found",
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun CharacterItem(
+    character: StaffCharactersCharacter,
+    mediaTitle: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(120.dp)
+            .padding(8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        AsyncImage(
+            model = character.image.medium,
+            contentDescription = character.name,
+            modifier = Modifier
+                .size(100.dp)
+                .clip(RoundedCornerShape(8.dp))
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = character.name,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = mediaTitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+
+@Composable
+fun StaffMediaSection(staffMedia: StaffMedia, navController: NavHostController) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        if (staffMedia.edges.isNotEmpty()) {
+            LazyRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp)
+            ) {
+                items(staffMedia.edges.size) { index ->
+                    val edge = staffMedia.edges[index]
+                    MediaItem(
+                        media = edge.node,
+                        staffRole = edge.staffRole,
+                        onClick = {
+                            // Navigate to media details screen
+                            navController.navigate("media_details/${edge.node.id}")
+                        }
+                    )
+                }
+            }
+
+            // Show pagination info if available
+            staffMedia.pageInfo.let { pageInfo ->
+                if (pageInfo.hasNextPage) {
+                    TextButton(
+                        onClick = { /* Implement pagination if needed */ },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            "Show More",
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    "No other works found",
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun MediaItem(
+    media: StaffMediaNode,
+    staffRole: String,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .width(150.dp)
+            .padding(8.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surface)
+            .padding(8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(modifier = Modifier.height(200.dp)) {
+            AsyncImage(
+                model = media.coverImage.large,
+                contentDescription = media.title.userPreferred,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(8.dp))
+            )
+
+            // Score badge
+            media.averageScore?.let {
+                if (it > 0) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(4.dp)
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer)
+                            .padding(4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${media.averageScore}",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = media.title.userPreferred ?: "",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            fontWeight = FontWeight.Bold,
+            maxLines = 2,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Text(
+            text = staffRole,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
+            maxLines = 1,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        // Format badge
+        Text(
+            text = media.format,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onPrimary,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .background(
+                    MaterialTheme.colorScheme.primary,
+                    RoundedCornerShape(4.dp)
+                )
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
     }
 }
