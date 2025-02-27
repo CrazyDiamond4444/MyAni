@@ -11,7 +11,6 @@ import com.example.myani.data.response.PageInfo
 import com.example.myani.data.response.StaffCharacters
 import com.example.myani.data.response.StaffCharactersCharacter
 import com.example.myani.data.response.StaffCharactersEdge
-import com.example.myani.data.response.StaffCharactersNode
 import com.example.myani.data.response.StaffMedia
 import com.example.myani.data.response.StaffMediaEdge
 import com.example.myani.data.response.StaffMediaNode
@@ -57,12 +56,62 @@ fun StaffDetailsQuery.Data.convert() : com.example.myani.data.response.StaffDeta
 
 fun StaffCharactersQuery.Data.convert() : StaffCharacters {
     return StaffCharacters(
-        edges = this.Staff?.staffMedia?.edges?.map { it ->
+        edges = this.Staff?.characterMedia?.edges?.map { it ->
             StaffCharactersEdge(
                 id = it?.id ?: 0,
-                node = StaffCharactersNode(
+                node = com.example.myani.data.response.Media(
                     id = it?.node?.id ?: 0,
-                    title = it?.node?.title?.userPreferred ?: ""
+                    title = Title(
+                        romaji = it?.node?.title?.romaji ?: "",
+                        english = it?.node?.title?.english ?: "",
+                        native = it?.node?.title?.native ?: "",
+                        userPreferred = it?.node?.title?.userPreferred ?: ""
+                    ),
+                    coverImage = com.example.myani.data.response.CoverImage(
+                        extraLarge = it?.node?.coverImage?.extraLarge ?: "",
+                        large = it?.node?.coverImage?.large ?: "",
+                        medium = it?.node?.coverImage?.medium ?: "",
+                        color = it?.node?.coverImage?.color ?: ""
+                    ),
+                    averageScore = it?.node?.averageScore ?: 0,
+                    isAdult = it?.node?.isAdult ?: false,
+                    bannerImage = it?.node?.bannerImage ?: "",
+                    status = it?.node?.status?.toString() ?: "",
+                    genres = it?.node?.genres?.filterNotNull() ?: listOf(),
+                    format = it?.node?.format?.toString() ?: "",
+                    episodes = it?.node?.episodes ?: 0,
+                    nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
+                        airingAt = it?.node?.nextAiringEpisode?.airingAt ?: 0,
+                        episode = it?.node?.nextAiringEpisode?.episode,
+                        timeUntilAiring = it?.node?.nextAiringEpisode?.timeUntilAiring ?: 0
+                    ),
+                    isFavourite = it?.node?.isFavourite ?: false,
+                    isFavouriteBlocked = it?.node?.isFavouriteBlocked ?: false,
+                    mediaListEntry = MediaListEntry(
+                        id = it?.node?.mediaListEntry?.id,
+                        mediaId = it?.node?.mediaListEntry?.mediaId,
+                        userId = it?.node?.mediaListEntry?.userId,
+                        status = it?.node?.mediaListEntry?.status,
+                        score = it?.node?.mediaListEntry?.score,
+                        progress = it?.node?.mediaListEntry?.progress,
+                        progressVolumes = it?.node?.mediaListEntry?.progressVolumes,
+                        repeat = it?.node?.mediaListEntry?.repeat,
+                        private = it?.node?.mediaListEntry?.private,
+                        hiddenFromStatusLists = it?.node?.mediaListEntry?.hiddenFromStatusLists,
+                        customLists = parseMultiplePairs(it?.node?.mediaListEntry?.customLists),
+                        startedAt = DateNullable(
+                            day = it?.node?.mediaListEntry?.startedAt?.day,
+                            month = it?.node?.mediaListEntry?.startedAt?.month,
+                            year = it?.node?.mediaListEntry?.startedAt?.year
+                        ),
+                        completedAt = DateNullable(
+                            day = it?.node?.mediaListEntry?.completedAt?.day,
+                            month = it?.node?.mediaListEntry?.completedAt?.month,
+                            year = it?.node?.mediaListEntry?.completedAt?.year
+                        ),
+                        updatedAt = it?.node?.mediaListEntry?.updatedAt,
+                        createdAt = it?.node?.mediaListEntry?.createdAt,
+                    )
                 ),
                 characters = it?.characters?.filterNotNull()?.map {
                     StaffCharactersCharacter(
@@ -71,17 +120,19 @@ fun StaffCharactersQuery.Data.convert() : StaffCharacters {
                             large = it.image?.large ?: "",
                             medium = it.image?.medium ?: ""
                         ),
-                        name = it.name?.userPreferred ?: ""
+                        name = it.name?.userPreferred ?: "",
+                        favourites = it.favourites ?: 0,
+                        isFavourite = it.isFavourite == true
                     )
                 } ?: listOf()
             )
         } ?: listOf(),
         pageInfo = PageInfo(
-            currentPage = this.Staff?.staffMedia?.pageInfo?.currentPage ?: 0,
-            hasNextPage = this.Staff?.staffMedia?.pageInfo?.hasNextPage == true,
-            perPage = this.Staff?.staffMedia?.pageInfo?.perPage ?: 0,
-            total = this.Staff?.staffMedia?.pageInfo?.total ?: 0,
-            lastPage = this.Staff?.staffMedia?.pageInfo?.lastPage ?: 0
+            currentPage = this.Staff?.characterMedia?.pageInfo?.currentPage ?: 0,
+            hasNextPage = this.Staff?.characterMedia?.pageInfo?.hasNextPage == true,
+            perPage = this.Staff?.characterMedia?.pageInfo?.perPage ?: 0,
+            total = this.Staff?.characterMedia?.pageInfo?.total ?: 0,
+            lastPage = this.Staff?.characterMedia?.pageInfo?.lastPage ?: 0
         )
     )
 }

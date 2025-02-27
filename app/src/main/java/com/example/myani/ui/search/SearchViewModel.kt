@@ -219,7 +219,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                             }
                         }
 
-                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage == true
 
                         searchQuery = query
 
@@ -280,8 +280,6 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                 meanScore = media.meanScore ?: 0
                             )
                         } ?: emptyList()
-
-                        println(animeList)
 
                         _mediaSearchResults.value += animeList
                     } catch (_: Exception) {

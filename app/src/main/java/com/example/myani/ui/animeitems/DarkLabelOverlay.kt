@@ -16,7 +16,7 @@ import java.text.DecimalFormat
 
 
 @Composable
-fun DarkLabelOverlay(text: String) {
+fun DarkLabelOverlay(text: String, modifier: Modifier = Modifier) {
     Box(
         modifier = Modifier
             .background(Color.Black.copy(alpha = 0.5f), shape = RoundedCornerShape(8.dp))
