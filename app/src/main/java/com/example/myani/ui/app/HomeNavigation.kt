@@ -339,6 +339,9 @@ fun MyApp(
                 )
 
             }
+            composable("profile") {
+
+            }
             composable(route = "genre") {
                 GenreScreen(
                     userPreferencesRepository,

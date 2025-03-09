@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
@@ -61,20 +62,17 @@ import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.response.StaffCharacters
-import com.example.myani.data.response.StaffCharactersCharacter
 import com.example.myani.data.response.StaffDetails
 import com.example.myani.data.response.StaffMedia
-import com.example.myani.data.response.StaffMediaNode
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.formatNumber
-import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
-import com.example.myani.ui.animeitems.DarkLabelOverlay
 import com.example.myani.ui.animeitems.StaffCharacterCard
+import com.example.myani.ui.animeitems.StaffMediaCard
 import com.example.myani.ui.character.ErrorScreen
 import com.example.myani.ui.media.ButtonInfo
 import com.example.myani.ui.media.OverviewItem
@@ -589,7 +587,6 @@ fun StaffCharactersSection(
     }
 }
 
-// Improved StaffMediaSection with better visuals and pagination
 @Composable
 fun StaffMediaSection(
     staffMedia: StaffMedia,
@@ -615,267 +612,61 @@ fun StaffMediaSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp),
-                content = {
-                    items(staffMedia.edges.size) { index ->
-                        val edge = staffMedia.edges[index]
-                        MediaItem(
-                            media = edge.node,
-                            staffRole = edge.staffRole,
-                            onClick = {
-                                navigateToAnimeDetails(edge.node.id, navController)
-                            }
-                        )
-                    }
+                contentPadding = PaddingValues(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                items(staffMedia.edges.size) { index ->
+                    val edge = staffMedia.edges[index]
+                    StaffMediaCard(
+                        anime = edge.node,
+                        staffRole = edge.staffRole,
+                        navController = navController,
+                        context = LocalContext.current
+                    )
+                }
 
-                    // Add loading indicator at the end when loading more
-                    if (isLoadingMore) {
-                        item {
-                            Box(
-                                modifier = Modifier
-                                    .padding(16.dp)
-                                    .width(150.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(32.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    strokeWidth = 2.dp
-                                )
-                            }
-                        }
-                    }
-
-                    // Add load more button if has next page
-                    if (hasNextPage == true && !isLoadingMore) {
-                        item {
-                            LoadMoreButton(
-                                onClick = {
-                                    isLoadingMore = true
-                                    CoroutineScope(Dispatchers.IO).launch {
-                                        // Load more media
-                                        viewModel.fetchStaffMedia(
-                                            staffId,
-                                            currentPage.intValue + 1
-                                        )
-                                        currentPage.intValue++
-                                        isLoadingMore = false
-                                    }
-                                }
+                if (isLoadingMore) {
+                    item {
+                        Box(
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .width(150.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator(
+                                modifier = Modifier.size(32.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                strokeWidth = 2.dp
                             )
                         }
                     }
                 }
-            )
+
+                if (hasNextPage == true && !isLoadingMore) {
+                    item {
+                        LoadMoreButton(
+                            onClick = {
+                                isLoadingMore = true
+                                CoroutineScope(Dispatchers.IO).launch {
+                                    // Load more media
+                                    viewModel.fetchStaffMedia(
+                                        staffId,
+                                        currentPage.intValue + 1
+                                    )
+                                    currentPage.intValue++
+                                    isLoadingMore = false
+                                }
+                            }
+                        )
+                    }
+                }
+            }
         } else {
             EmptyStateMessage(message = "No other works found")
         }
     }
 }
 
-@Composable
-fun CharacterItem(
-    character: StaffCharactersCharacter,
-    mediaTitle: String,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .width(140.dp)
-            .padding(8.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                RoundedCornerShape(12.dp)
-            )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .padding(bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier.height(160.dp)
-        ) {
-            AsyncImage(
-                model = character.image.medium,
-                contentDescription = character.name,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(160.dp)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-            )
-
-            // Add a gradient overlay at the bottom for better text readability
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = character.name,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-        )
-
-        Text(
-            text = mediaTitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
-}
-
-// Improved media item with better visuals
-@Composable
-fun MediaItem(
-    media: StaffMediaNode,
-    staffRole: String,
-    onClick: () -> Unit
-) {
-    Column(
-        modifier = Modifier
-            .width(160.dp)
-            .padding(8.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
-            .background(
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f),
-                RoundedCornerShape(12.dp)
-            )
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .padding(bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(modifier = Modifier.height(220.dp)) {
-            AsyncImage(
-                model = media.coverImage.large,
-                contentDescription = media.title.userPreferred,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(220.dp)
-                    .clip(RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)),
-                contentScale = androidx.compose.ui.layout.ContentScale.Crop
-            )
-
-            // Score badge with animation
-            media.averageScore?.let {
-                if (it > 0) {
-                    val animatedSize by animateFloatAsState(
-                        targetValue = 1f,
-                        animationSpec = tween(durationMillis = 300, easing = androidx.compose.animation.core.EaseOutBack),
-                        label = ""
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .size(45.dp * animatedSize)
-                            .clip(CircleShape)
-                            .background(
-                                when {
-                                    it >= 80 -> Color(0xFF4CAF50)  // Green for high scores
-                                    it >= 60 -> Color(0xFFFFC107)  // Yellow for medium scores
-                                    else -> Color(0xFFFF5722)      // Orange for low scores
-                                }
-                            )
-                            .border(1.dp, Color.White.copy(alpha = 0.5f), CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = "${media.averageScore}%",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color.White
-                        )
-                    }
-                }
-            }
-
-            // Add a gradient overlay at the bottom for better text readability
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .background(
-                        brush = androidx.compose.ui.graphics.Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Transparent,
-                                Color.Black.copy(alpha = 0.7f)
-                            )
-                        )
-                    )
-            )
-
-            DarkLabelOverlay(
-                text = media.format,
-                modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(8.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = media.title.userPreferred ?: "",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp)
-        )
-
-        Text(
-            text = staffRole,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-        )
-    }
-}
-
-// Load more button component
 @Composable
 fun LoadMoreButton(onClick: () -> Unit) {
     Box(
@@ -901,7 +692,7 @@ fun LoadMoreButton(onClick: () -> Unit) {
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
-                painter = painterResource(id = R.drawable.ic_down_arrow),
+                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Load More",
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.size(32.dp)
@@ -920,7 +711,6 @@ fun LoadMoreButton(onClick: () -> Unit) {
     }
 }
 
-// Empty state message component
 @Composable
 fun EmptyStateMessage(message: String) {
     Box(

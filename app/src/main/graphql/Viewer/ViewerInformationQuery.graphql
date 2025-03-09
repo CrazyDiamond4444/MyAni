@@ -140,5 +140,6 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
       updatedAt
     }
     siteUrl
+    createdAt
   }
 }
