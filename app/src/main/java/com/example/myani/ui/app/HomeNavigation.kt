@@ -51,6 +51,9 @@ import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
 import com.example.myani.ui.media.MediaDetailsScreen
+import com.example.myani.ui.profile.ProfileScreen
+import com.example.myani.ui.profile.ProfileScreenViewModel
+import com.example.myani.ui.profile.ProfileScreenViewModelFactory
 import com.example.myani.ui.reviews.ReviewsView
 import com.example.myani.ui.search.GenreScreen
 import com.example.myani.ui.search.SearchScreen
@@ -62,6 +65,9 @@ import com.example.myani.ui.seasonal.SeasonalViewModelFactory
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreen
+import com.example.myani.ui.userlist.UserAnimeListScreen
+import com.example.myani.ui.userlist.UserAnimeListViewModel
+import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
 
 
 @Composable
@@ -175,6 +181,10 @@ fun MyApp(
         factory = MangaListViewModelFactory(apolloClient, user)
     )
 
+    val viewModel: ProfileScreenViewModel = viewModel(
+        factory = ProfileScreenViewModelFactory(apolloClient)
+    )
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -246,6 +256,25 @@ fun MyApp(
                     viewModel = mangaListViewModel,
                     navController = navController,
                     user = user
+                )
+            }
+
+            composable(
+                route = "anime_list/{userId}/{profileColor}",
+                arguments = listOf(navArgument("userId") { type = NavType.IntType }),
+            ) { backStackEntry ->
+                val userId = remember { backStackEntry.arguments?.getInt("userId") ?: 0 }
+                val profileColor = remember { backStackEntry.arguments?.getString("profileColor") }
+
+                val viewModel: UserAnimeListViewModel = viewModel(
+                    factory = UserAnimeListViewModelFactory(apolloClient, userId)
+                )
+
+                UserAnimeListScreen(
+                    viewModel = viewModel,
+                    navController = navController,
+                    userId = userId,
+                    profileColor = profileColor.toString()
                 )
             }
             composable(
@@ -339,8 +368,20 @@ fun MyApp(
                 )
 
             }
-            composable("profile") {
+            composable(
+                route = "profile/{userId}",
+                arguments = listOf(navArgument("userId") { type = NavType.IntType })
+            ) { backStackEntry ->
 
+                val userId = remember { backStackEntry.arguments?.getInt("userId") ?: user.id?.toInt() ?: 0 }
+                if (userId == 0)
+                    LoginView(navController)
+                else {
+                    if (userId == user.id?.toInt())
+                        ProfileScreen(viewModel, navController, userId, true)
+                    else
+                        ProfileScreen(viewModel, navController, userId, false)
+                }
             }
             composable(route = "genre") {
                 GenreScreen(

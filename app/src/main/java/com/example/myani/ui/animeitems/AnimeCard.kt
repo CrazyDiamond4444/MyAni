@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
-import com.example.myani.data.response.Media
 import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.utils.mediaCoverImageHeight
@@ -41,7 +40,9 @@ import com.example.myani.utils.mediaCoverImageWidth
 
 @Composable
 fun AnimeCard(
-    anime: Media,
+    coverImage: String?,
+    title: String?,
+    id: Int,
     navController: NavController,
     context: Context
 ) {
@@ -67,7 +68,7 @@ fun AnimeCard(
         }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(anime.coverImage.large)
+        .data(coverImage)
         .crossfade(true)
         .build()
 
@@ -76,7 +77,7 @@ fun AnimeCard(
             onPress = { isPressed.value = true },
             onRelease = { isPressed.value = false }
         ) {
-            navigateToAnimeDetails(anime.id, navController)
+            navigateToAnimeDetails(id, navController)
         },
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
@@ -84,7 +85,7 @@ fun AnimeCard(
         Box(modifier = Modifier.fillMaxSize()) {
             AnimeImage(imageRequest)
             GradientOverlay()
-            AnimeInfo(anime)
+            AnimeInfo(title)
         }
     }
 }
@@ -113,7 +114,7 @@ private fun GradientOverlay() {
 }
 
 @Composable
-private fun AnimeInfo(anime: Media) {
+private fun AnimeInfo(title: String?) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -123,7 +124,7 @@ private fun AnimeInfo(anime: Media) {
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Text(
-                text = anime.title.userPreferred ?: "",
+                text = title ?: "",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold

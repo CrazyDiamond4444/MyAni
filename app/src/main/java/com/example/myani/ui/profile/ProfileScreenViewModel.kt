@@ -1,0 +1,361 @@
+package com.example.myani.ui.profile
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
+import com.example.FollowerQuery
+import com.example.FollowingQuery
+import com.example.ViewerInformationQuery
+import com.example.myani.data.converter.convert
+import com.example.myani.data.response.AnimeFavorites
+import com.example.myani.data.response.CharacterFavorites
+import com.example.myani.data.response.CharacterImage
+import com.example.myani.data.response.CharacterName
+import com.example.myani.data.response.CharacterNode
+import com.example.myani.data.response.Favorites
+import com.example.myani.data.response.Followers
+import com.example.myani.data.response.MangaFavorites
+import com.example.myani.data.response.Options
+import com.example.myani.data.response.PreviousName
+import com.example.myani.data.response.StaffFavorites
+import com.example.myani.data.response.StaffFavoritesNode
+import com.example.myani.data.response.ViewerDetails
+import com.example.myani.helper.parseMultiplePairs
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class ProfileUIState(
+    val viewer: ViewerDetails? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
+
+data class FollowersUIState(
+    var followers: Followers? = null,
+    val isLoading: Boolean = false,
+    val error: String? = null
+)
+
+class ProfileScreenViewModel(
+    private val apolloClient: ApolloClient
+): ViewModel() {
+    private val _uiState = MutableStateFlow(ProfileUIState())
+    val uiState: StateFlow<ProfileUIState> = _uiState.asStateFlow()
+
+    private val _followers = MutableStateFlow(FollowersUIState())
+    val followers: StateFlow<FollowersUIState> = _followers.asStateFlow()
+
+    private val _following = MutableStateFlow(FollowersUIState())
+    val following: StateFlow<FollowersUIState> = _following.asStateFlow()
+
+    fun fetchViewerInformation() {
+        if (_uiState.value.viewer == null) {
+            _uiState.update { it.copy(isLoading = true) }
+            try {
+                viewModelScope.launch {
+                    apolloClient.query(ViewerInformationQuery()).execute().let { response ->
+                        _uiState.update {
+                            it.copy(
+                                viewer = ViewerDetails(
+                                    avatar = CharacterImage(
+                                        large = response.data?.Viewer?.avatar?.large ?: "",
+                                        medium = response.data?.Viewer?.avatar?.medium ?: ""
+                                    ),
+                                    about = response.data?.Viewer?.about,
+                                    bannerImage = response.data?.Viewer?.bannerImage,
+                                    createdAt = response.data?.Viewer?.createdAt,
+                                    favourites = Favorites(
+                                        animeFavorites = AnimeFavorites(
+                                            nodes = response.data?.Viewer?.favourites?.anime?.nodes?.map {
+                                                com.example.myani.data.response.Media(
+                                                    id = it?.id ?: 0,
+                                                    title = com.example.myani.data.response.Title(
+                                                        romaji = it?.title?.romaji ?: "",
+                                                        english = it?.title?.english ?: "",
+                                                        native = it?.title?.native ?: "",
+                                                        userPreferred = it?.title?.userPreferred ?: ""
+                                                    ),
+                                                    coverImage = com.example.myani.data.response.CoverImage(
+                                                        extraLarge = it?.coverImage?.extraLarge ?: "",
+                                                        large = it?.coverImage?.large ?: "",
+                                                        medium = it?.coverImage?.medium ?: "",
+                                                        color = it?.coverImage?.color ?: ""
+                                                    ),
+                                                    averageScore = it?.averageScore ?: 0,
+                                                    isAdult = it?.isAdult == true,
+                                                    bannerImage = it?.bannerImage ?: "",
+                                                    status = it?.status?.rawValue.toString(),
+                                                    genres = it?.genres?.filterNotNull() ?: listOf(),
+                                                    episodes = it?.episodes ?: 0,
+                                                    isFavourite = it?.isFavourite == true,
+                                                    isFavouriteBlocked = it?.isFavouriteBlocked == true,
+                                                    mediaListEntry = com.example.myani.data.response.MediaListEntry(
+                                                        id = it?.mediaListEntry?.id,
+                                                        mediaId = it?.mediaListEntry?.mediaId,
+                                                        userId = it?.mediaListEntry?.userId,
+                                                        status = it?.mediaListEntry?.status,
+                                                        score = it?.mediaListEntry?.score,
+                                                        progress = it?.mediaListEntry?.progress,
+                                                        progressVolumes = it?.mediaListEntry?.progressVolumes,
+                                                        repeat = it?.mediaListEntry?.repeat,
+                                                        private = it?.mediaListEntry?.private,
+                                                        hiddenFromStatusLists = it?.mediaListEntry?.hiddenFromStatusLists,
+                                                        customLists = parseMultiplePairs(it?.mediaListEntry?.customLists),
+                                                        startedAt = com.example.myani.data.response.DateNullable(
+                                                            day = it?.mediaListEntry?.startedAt?.day,
+                                                            month = it?.mediaListEntry?.startedAt?.month,
+                                                            year = it?.mediaListEntry?.startedAt?.year
+                                                        ),
+                                                        completedAt = com.example.myani.data.response.DateNullable(
+                                                            day = it?.mediaListEntry?.completedAt?.day,
+                                                            month = it?.mediaListEntry?.completedAt?.month,
+                                                            year = it?.mediaListEntry?.completedAt?.year
+                                                        ),
+                                                        updatedAt = it?.mediaListEntry?.updatedAt,
+                                                        createdAt = it?.mediaListEntry?.createdAt,
+                                                    ),
+                                                    meanScore = it?.meanScore ?: 0,
+                                                    nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
+                                                        airingAt = it?.nextAiringEpisode?.airingAt ?: 0,
+                                                        episode = it?.nextAiringEpisode?.episode,
+                                                        timeUntilAiring = it?.nextAiringEpisode?.timeUntilAiring ?: 0
+                                                    )
+                                                )
+                                            } ?: emptyList(),
+                                            pageInfo = com.example.myani.data.response.PageInfo(
+                                                total = response.data?.Viewer?.favourites?.anime?.pageInfo?.total ?: 0,
+                                                perPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.perPage ?: 0,
+                                                currentPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.currentPage ?: 0,
+                                                lastPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.lastPage ?: 0,
+                                                hasNextPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.hasNextPage == true
+                                            )
+                                        ),
+                                        charactersFavorites = CharacterFavorites(
+                                            nodes = response.data?.Viewer?.favourites?.characters?.nodes?.map {
+                                                CharacterNode(
+                                                    id = it?.id ?: 0,
+                                                    name = CharacterName(
+                                                        full = it?.name?.full ?: "",
+                                                        native = it?.name?.native ?: "",
+                                                        userPreferred = it?.name?.userPreferred ?: ""
+                                                    ),
+                                                    image = CharacterImage(
+                                                        large = it?.image?.large ?: "",
+                                                        medium = it?.image?.medium ?: "",
+                                                    ),
+                                                    favourites = it?.favourites ?: 0,
+                                                    age = it?.age ?: "",
+                                                    description = it?.description ?: "",
+                                                    gender = it?.gender ?: "",
+                                                    isFavourite = it?.isFavourite == true
+                                                )
+                                            } ?: emptyList(),
+                                            pageInfo = com.example.myani.data.response.PageInfo(
+                                                total = response.data?.Viewer?.favourites?.characters?.pageInfo?.total ?: 0,
+                                                perPage = response.data?.Viewer?.favourites?.characters?.pageInfo?.perPage ?: 0,
+                                                lastPage = response.data?.Viewer?.favourites?.characters?.pageInfo?.lastPage ?: 0,
+                                                currentPage = response.data?.Viewer?.favourites?.characters?.pageInfo?.currentPage ?: 0,
+                                                hasNextPage = response.data?.Viewer?.favourites?.characters?.pageInfo?.hasNextPage == true
+                                            )
+                                        ),
+                                        mangaFavorites = MangaFavorites(
+                                            nodes = response.data?.Viewer?.favourites?.manga?.nodes?.map {
+                                                com.example.myani.data.response.Media(
+                                                    id = it?.id ?: 0,
+                                                    title = com.example.myani.data.response.Title(
+                                                        romaji = it?.title?.romaji ?: "",
+                                                        english = it?.title?.english ?: "",
+                                                        native = it?.title?.native ?: "",
+                                                        userPreferred = it?.title?.userPreferred ?: ""
+                                                    ),
+                                                    coverImage = com.example.myani.data.response.CoverImage(
+                                                        extraLarge = it?.coverImage?.extraLarge ?: "",
+                                                        large = it?.coverImage?.large ?: "",
+                                                        medium = it?.coverImage?.medium ?: "",
+                                                        color = it?.coverImage?.color ?: ""
+                                                    ),
+                                                    averageScore = it?.averageScore ?: 0,
+                                                    isAdult = it?.isAdult == true,
+                                                    bannerImage = it?.bannerImage ?: "",
+                                                    status = it?.status?.rawValue.toString(),
+                                                    genres = it?.genres?.filterNotNull() ?: listOf(),
+                                                    episodes = it?.episodes ?: 0,
+                                                    isFavourite = it?.isFavourite == true,
+                                                    isFavouriteBlocked = it?.isFavouriteBlocked == true,
+                                                    mediaListEntry = com.example.myani.data.response.MediaListEntry(
+                                                        id = it?.mediaListEntry?.id,
+                                                        mediaId = it?.mediaListEntry?.mediaId,
+                                                        userId = it?.mediaListEntry?.userId,
+                                                        status = it?.mediaListEntry?.status,
+                                                        score = it?.mediaListEntry?.score,
+                                                        progress = it?.mediaListEntry?.progress,
+                                                        progressVolumes = it?.mediaListEntry?.progressVolumes,
+                                                        repeat = it?.mediaListEntry?.repeat,
+                                                        private = it?.mediaListEntry?.private,
+                                                        hiddenFromStatusLists = it?.mediaListEntry?.hiddenFromStatusLists,
+                                                        customLists = parseMultiplePairs(it?.mediaListEntry?.customLists),
+                                                        startedAt = com.example.myani.data.response.DateNullable(
+                                                            day = it?.mediaListEntry?.startedAt?.day,
+                                                            month = it?.mediaListEntry?.startedAt?.month,
+                                                            year = it?.mediaListEntry?.startedAt?.year
+                                                        ),
+                                                        completedAt = com.example.myani.data.response.DateNullable(
+                                                            day = it?.mediaListEntry?.completedAt?.day,
+                                                            month = it?.mediaListEntry?.completedAt?.month,
+                                                            year = it?.mediaListEntry?.completedAt?.year
+                                                        ),
+                                                        updatedAt = it?.mediaListEntry?.updatedAt,
+                                                        createdAt = it?.mediaListEntry?.createdAt,
+                                                    ),
+                                                    meanScore = it?.meanScore ?: 0,
+                                                    nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
+                                                        airingAt = it?.nextAiringEpisode?.airingAt ?: 0,
+                                                        episode = it?.nextAiringEpisode?.episode,
+                                                        timeUntilAiring = it?.nextAiringEpisode?.timeUntilAiring ?: 0
+                                                    )
+                                                )
+                                            } ?: emptyList(),
+                                            pageInfo = com.example.myani.data.response.PageInfo(
+                                                total = response.data?.Viewer?.favourites?.anime?.pageInfo?.total ?: 0,
+                                                perPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.perPage ?: 0,
+                                                currentPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.currentPage ?: 0,
+                                                lastPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.lastPage ?: 0,
+                                                hasNextPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.hasNextPage == true
+                                            )
+                                        ),
+                                        staffFavorites = StaffFavorites(
+                                            nodes = response.data?.Viewer?.favourites?.staff?.nodes?.map {
+                                                StaffFavoritesNode(
+                                                    name = it?.name?.userPreferred,
+                                                    image = CharacterImage(
+                                                        large = it?.image?.large ?: "",
+                                                        medium = it?.image?.medium ?: "",
+                                                    ),
+                                                    id = it?.id ?: 0
+                                                )
+                                            } ?: emptyList(),
+                                            pageInfo = com.example.myani.data.response.PageInfo(
+                                                total = response.data?.Viewer?.favourites?.staff?.pageInfo?.total ?: 0,
+                                                perPage = response.data?.Viewer?.favourites?.staff?.pageInfo?.perPage ?: 0,
+                                                currentPage = response.data?.Viewer?.favourites?.staff?.pageInfo?.currentPage ?: 0,
+                                                lastPage = response.data?.Viewer?.favourites?.staff?.pageInfo?.lastPage ?: 0,
+                                                hasNextPage = response.data?.Viewer?.favourites?.staff?.pageInfo?.hasNextPage == true
+                                            )
+                                        )
+                                    ),
+                                    id = response.data?.Viewer?.id,
+                                    name = response.data?.Viewer?.name,
+                                    options = Options(
+                                        displayAdultContent = response.data?.Viewer?.options?.displayAdultContent,
+                                        profileColor = response.data?.Viewer?.options?.profileColor,
+                                        titleLanguage = response.data?.Viewer?.options?.titleLanguage
+                                    ),
+                                    previousNames = response.data?.Viewer?.previousNames?.map {
+                                        PreviousName(
+                                            name = it?.name
+                                        )
+                                    },
+                                    siteUrl = response.data?.Viewer?.siteUrl,
+                                    unreadNotificationCount = response.data?.Viewer?.unreadNotificationCount ?: 0,
+                                    updatedAt = response.data?.Viewer?.updatedAt
+                                ),
+                                isLoading = false
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        error = e.localizedMessage,
+                        isLoading = false
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+
+        }
+    }
+
+    fun fetchUserInformation(userId: Int) {
+
+    }
+
+    fun fetchFollowers(page: Int = 1, userId : Int) {
+        if (_followers.value.followers == null) {
+            try {
+                _followers.update { it.copy(isLoading = true) }
+                viewModelScope.launch {
+                    apolloClient.query(
+                        FollowerQuery(
+                            page = Optional.presentIfNotNull(page),
+                            perPage = Optional.presentIfNotNull(50),
+                            userId = userId
+                        )
+                    ).execute().let { response ->
+                        _followers.update {
+                            it.copy(
+                                followers = response.data?.convert(),
+                                isLoading = false
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                _followers.update {
+                    it.copy(
+                        error = e.localizedMessage
+                    )
+                }
+            } finally {
+                _followers.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+    fun fetchFollowing(page: Int = 1, userId : Int) {
+        if(_following.value.followers == null) {
+            try {
+                _following.update { it.copy(isLoading = true) }
+                viewModelScope.launch {
+                    apolloClient.query(
+                        FollowingQuery(
+                            page = Optional.presentIfNotNull(page),
+                            perPage = Optional.presentIfNotNull(50), userId = userId
+                        )
+                    ).execute().let { response ->
+                        _following.update {
+                            it.copy(
+                                followers = response.data?.convert(),
+                                isLoading = false
+                            )
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                _following.update {
+                    it.copy(
+                        error = e.localizedMessage
+                    )
+                }
+            } finally {
+                _following.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+}
+
+class ProfileScreenViewModelFactory(private val apolloClient: ApolloClient) : ViewModelProvider.Factory {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+        if (modelClass.isAssignableFrom(ProfileScreenViewModel::class.java)) {
+            @Suppress("UNCHECKED_CAST")
+            return ProfileScreenViewModel(apolloClient) as T
+        }
+        throw IllegalArgumentException("Unknown ViewModel class")
+    }
+}

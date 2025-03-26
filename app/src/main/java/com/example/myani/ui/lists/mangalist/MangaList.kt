@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -26,6 +27,7 @@ import androidx.compose.material.pullrefresh.pullRefresh
 import androidx.compose.material.pullrefresh.rememberPullRefreshState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
@@ -118,7 +120,7 @@ fun MangaListContent(
                     animeList = uiState.mangaList,
                     lazyListState = lazyListState,
                     navController = navController,
-                    onHomeClick = { navController.navigate("home") },
+                    onBackClick = { navController.popBackStack() },
                     user = user,
                     viewModel = viewModel,
                     onSortByUpdated = onSortByUpdated
@@ -143,7 +145,7 @@ fun MangaList(
     animeList: MediaList,
     lazyListState: LazyListState,
     navController: NavHostController,
-    onHomeClick: () -> Unit,
+    onBackClick: () -> Unit,
     user: User,
     viewModel: MangaListViewModel,
     onSortByUpdated: MutableState<Boolean>
@@ -265,14 +267,15 @@ fun MangaList(
         },
         floatingActionButton = {
             if (showSaveButton.value) {
-                AnimatedVisibility(
-                    visible = isVisible.value,
-                    enter = slideInVertically { it } + fadeIn(),
-                    exit = slideOutVertically { it } + fadeOut(),
+                IconButton(
+                    onClick = { viewModel.saveButtonClicked() },
+                    colors = IconButtonDefaults.iconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.size(48.dp)
                 ) {
-                    IconButton(onClick = { viewModel.saveButtonClicked() }) {
-                        Icon(imageVector = Icons.Default.Done, contentDescription = "Save Progresses")
-                    }
+                    Icon(imageVector = Icons.Default.Done, contentDescription = "Save Progresses")
                 }
             }
         },
@@ -288,7 +291,8 @@ fun MangaList(
                 currentListTitle = lists[rememberListIndex.intValue],
                 backgroundColor = backgroundColor,
                 isAtTop = isAtTop,
-                currentSort = onSortByUpdated.value
+                currentSort = onSortByUpdated.value,
+                onBackClick = onBackClick
             )
         }
     ) {

@@ -22,7 +22,6 @@ fun timeConverter(anime: Long): Pair<Long, String> {
     }
 }
 
-//Not sure if it's correct, but it works
 fun getTimeAgo(timestampInSeconds: Long): String {
     val now = Instant.now()
     val pastTime = Instant.ofEpochSecond(timestampInSeconds).atZone(ZoneId.systemDefault())

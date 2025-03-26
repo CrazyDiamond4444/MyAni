@@ -60,7 +60,7 @@ fun AnimeListCard(
     anime: Entry,
     navController: NavHostController,
     onPlusOne: () -> Unit,
-    user: User,
+    profileColor: String,
     viewModel: AnimeListViewModel,
     listIndex: Int,
     entryIndex: Int,
@@ -122,7 +122,7 @@ fun AnimeListCard(
                 if (anime.score != 0.0) {
                     RatingBadge(
                         rating = anime.score.toString(),
-                        user = user,
+                        profileColor = profileColor,
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp)
                     )
                 }
@@ -258,11 +258,11 @@ fun AnimeProgressControls(
 }
 
 @Composable
-fun RatingBadge(rating: String, user: User, modifier: Modifier = Modifier) {
+fun RatingBadge(rating: String, profileColor: String, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .background(
-                color = getColorHex(user.profileColor.toString(), MaterialTheme.colorScheme.background),
+                color = getColorHex(profileColor, MaterialTheme.colorScheme.background),
                 shape = RoundedCornerShape(32.dp)
             )
             .padding(start = 8.dp, end = 4.dp),

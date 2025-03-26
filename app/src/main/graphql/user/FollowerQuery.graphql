@@ -1,0 +1,19 @@
+query FollowerQuery($page: Int, $perPage: Int, $userId: Int!) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+    followers(userId: $userId) {
+      avatar {
+        large
+        medium
+      }
+      id
+      name
+    }
+  }
+}

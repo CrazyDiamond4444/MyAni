@@ -23,20 +23,6 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
       titleLanguage
       displayAdultContent
     }
-    mediaListOptions {
-      animeList {
-        advancedScoringEnabled
-        customLists
-        sectionOrder
-      }
-      mangaList {
-        advancedScoringEnabled
-        customLists
-        sectionOrder
-      }
-      rowOrder
-      scoreFormat
-    }
     id
     favourites(page: $page) {
       anime(page: $animePage2, perPage: $perPage) {
@@ -48,20 +34,59 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
           total
         }
         nodes {
-          id
-          title {
-            romaji
-            english
-            native
-            userPreferred
-          }
+          bannerImage
+          genres
+          episodes
+          averageScore
+          meanScore
           coverImage {
-            extraLarge
+            color
             large
             medium
-            color
+            extraLarge
           }
-          averageScore
+          title {
+            english
+            native
+            romaji
+            userPreferred
+          }
+          id
+          isAdult
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          isFavourite
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
+          isFavouriteBlocked
+          status
+          favourites
         }
       }
       characters(page: $charactersPage2, perPage: $charactersPerPage2) {
@@ -82,6 +107,7 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
           description
           gender
           favourites
+          isFavourite
           id
           image {
             large
@@ -98,20 +124,58 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
           total
         }
         nodes {
-          id
-          title {
-            romaji
-            english
-            native
-            userPreferred
-          }
+          bannerImage
+          genres
+          episodes
+          averageScore
+          meanScore
           coverImage {
-            extraLarge
+            color
             large
             medium
-            color
+            extraLarge
           }
-          averageScore
+          title {
+            english
+            native
+            romaji
+            userPreferred
+          }
+          id
+          isAdult
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          isFavourite
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
+          isFavouriteBlocked
+          status
         }
       }
       staff(page: $staffPage2, perPage: $staffPerPage2) {
@@ -130,16 +194,24 @@ query ViewerInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $chara
           name {
             userPreferred
           }
+          id
         }
       }
     }
     about(asHtml: $asHtml)
     previousNames {
-      createdAt
       name
-      updatedAt
     }
     siteUrl
     createdAt
+    mediaListOptions {
+      animeList {
+        customLists
+      }
+      mangaList {
+        customLists
+      }
+      scoreFormat
+    }
   }
 }

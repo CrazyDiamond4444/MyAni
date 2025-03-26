@@ -72,7 +72,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import coil.ImageLoader
@@ -114,6 +113,7 @@ fun HomeView(
     val animeEpisodesWatched = user.animeEpisodesWatched
     val mangaChaptersRead = user.mangaChaptersRead
     val profileColor = user.profileColor
+    val userId = user.id?.toInt() ?: 0
 
     val trendingAnime by viewModel.trendingAnime.collectAsStateWithLifecycle()
     val seasonAnime by viewModel.seasonAnime.collectAsStateWithLifecycle()
@@ -182,6 +182,7 @@ fun HomeView(
                         imageLoader,
                         context,
                         userName,
+                        userId = userId,
                         animeEpisodesWatched,
                         mangaChaptersRead,
                         profileColor
@@ -255,6 +256,7 @@ fun Profile(
     imageLoader: ImageLoader,
     context: Context,
     userName: String?,
+    userId: Int,
     animeEpisodesWatched: String?,
     mangaChaptersRead: String?,
     profileColor: String?
@@ -313,7 +315,7 @@ fun Profile(
                 .border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
                 .clip(CircleShape)
                 .size(50.dp)
-                .clickable { navController.navigate("profile") }
+                .clickable { navController.navigate("profile/$userId") }
         )
         Box(
             modifier = Modifier
@@ -640,9 +642,11 @@ fun AnimeListSection(
                     key = { index -> animeList[index].id }
                 ) { index ->
                     AnimeCard(
-                        anime = animeList[index],
+                        title = animeList[index].title.userPreferred,
                         navController = navController,
-                        context = context
+                        context = context,
+                        id = animeList[index].id,
+                        coverImage = animeList[index].coverImage.large
                     )
                 }
             }

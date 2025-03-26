@@ -16,6 +16,7 @@ data class Media(
     val mediaListEntry: MediaListEntry? = null,
     val status: String = "",
     val format: String = "",
-    val meanScore: Int? = 0
+    val meanScore: Int? = 0,
+    val favorites: Int? = 0,
 )
 

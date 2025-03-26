@@ -36,7 +36,6 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Entry
 import com.example.myani.data.user.datastore.User
-import com.example.myani.helper.airingAt
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.ui.lists.mangalist.MangaListViewModel
 
@@ -108,7 +107,7 @@ fun MangaListCard(
                 if (anime.score != 0.0) {
                     RatingBadge(
                         rating = anime.score.toString(),
-                        user = user,
+                        profileColor = user.profileColor.toString(),
                         modifier = Modifier.align(Alignment.BottomEnd).padding(end = 4.dp, bottom = 4.dp)
                     )
                 }
