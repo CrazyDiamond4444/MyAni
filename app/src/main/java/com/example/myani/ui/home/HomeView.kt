@@ -646,7 +646,8 @@ fun AnimeListSection(
                         navController = navController,
                         context = context,
                         id = animeList[index].id,
-                        coverImage = animeList[index].coverImage.large
+                        coverImage = animeList[index].coverImage.large,
+                        score = animeList[index].meanScore
                     )
                 }
             }

@@ -61,11 +61,15 @@ fun MyAniTheme(
         else -> LightColorScheme
     }
 
+    /*
     val colors = if (darkTheme) {
         DarkColorScheme
     } else {
         LightColorScheme
     }
+    */
+
+    val colors = DarkColorScheme
 
     MaterialTheme(
         colorScheme = colors,

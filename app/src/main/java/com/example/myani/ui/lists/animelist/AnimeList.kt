@@ -19,6 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
@@ -273,7 +275,7 @@ fun AnimeListLayout(
                         sortBy(onSortByUpdated.value)
                     )
                 },
-                onListChange = { isListsPressed.value = !isListsPressed.value  },
+                onListChange = { isListsPressed.value = !isListsPressed.value },
                 currentList = rememberListIndex.intValue,
                 currentListTitle = lists[rememberListIndex.intValue],
                 backgroundColor = backgroundColor,

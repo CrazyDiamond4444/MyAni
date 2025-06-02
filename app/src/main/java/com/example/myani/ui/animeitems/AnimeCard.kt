@@ -32,6 +32,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import coil.request.ImageRequest
 import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.helper.navigateToAnimeDetails
@@ -44,7 +49,8 @@ fun AnimeCard(
     title: String?,
     id: Int,
     navController: NavController,
-    context: Context
+    context: Context,
+    score: Int?
 ) {
     val isPressed = remember { mutableStateOf(false) }
 
@@ -85,7 +91,7 @@ fun AnimeCard(
         Box(modifier = Modifier.fillMaxSize()) {
             AnimeImage(imageRequest)
             GradientOverlay()
-            AnimeInfo(title)
+            AnimeInfo(title, score)
         }
     }
 }
@@ -114,7 +120,7 @@ private fun GradientOverlay() {
 }
 
 @Composable
-private fun AnimeInfo(title: String?) {
+private fun AnimeInfo(title: String?, score: Int?) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -132,7 +138,22 @@ private fun AnimeInfo(title: String?) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            if (score != 0) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = Color.Yellow,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${score}%",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
+                    )
+                }
+            }
         }
     }
 }
