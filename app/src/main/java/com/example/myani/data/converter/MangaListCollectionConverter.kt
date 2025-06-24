@@ -1,6 +1,5 @@
 package com.example.myani.data.converter
 
-import com.example.AnimeListCollectionQuery
 import com.example.MangaListCollectionQuery
 import com.example.myani.data.response.Entry
 import com.example.myani.data.response.Lists

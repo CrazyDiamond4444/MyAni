@@ -1,0 +1,218 @@
+query UserInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $charactersPage2: Int, $charactersPerPage2: Int, $mangaPage2: Int, $mangaPerPage2: Int, $staffPage2: Int, $staffPerPage2: Int, $asHtml: Boolean, $userId: Int) {
+  User(id: $userId) {
+    updatedAt
+    statistics {
+      anime {
+        count
+        episodesWatched
+      }
+      manga {
+        chaptersRead
+        count
+      }
+    }
+    unreadNotificationCount
+    name
+    bannerImage
+    avatar {
+      large
+      medium
+    }
+    options {
+      profileColor
+      titleLanguage
+      displayAdultContent
+    }
+    id
+    favourites(page: $page) {
+      anime(page: $animePage2, perPage: $perPage) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          bannerImage
+          genres
+          episodes
+          averageScore
+          meanScore
+          coverImage {
+            color
+            large
+            medium
+            extraLarge
+          }
+          title {
+            english
+            native
+            romaji
+            userPreferred
+          }
+          id
+          isAdult
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          isFavourite
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
+          isFavouriteBlocked
+          status
+          favourites
+        }
+      }
+      characters(page: $charactersPage2, perPage: $charactersPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          name {
+            full
+            native
+            userPreferred
+          }
+          age
+          description
+          gender
+          favourites
+          isFavourite
+          id
+          image {
+            large
+            medium
+          }
+        }
+      }
+      manga(page: $mangaPage2, perPage: $mangaPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          bannerImage
+          genres
+          episodes
+          averageScore
+          meanScore
+          coverImage {
+            color
+            large
+            medium
+            extraLarge
+          }
+          title {
+            english
+            native
+            romaji
+            userPreferred
+          }
+          id
+          isAdult
+          nextAiringEpisode {
+             airingAt
+             episode
+             timeUntilAiring
+          }
+          isFavourite
+          mediaListEntry {
+            id
+            userId
+            mediaId
+            status
+            score
+            progress
+            progressVolumes
+            repeat
+            private
+            hiddenFromStatusLists
+            customLists
+            startedAt {
+              day
+              month
+              year
+            }
+            completedAt {
+              day
+              month
+              year
+            }
+            updatedAt
+            createdAt
+          }
+          isFavouriteBlocked
+          status
+        }
+      }
+      staff(page: $staffPage2, perPage: $staffPerPage2) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          image {
+            large
+            medium
+          }
+          name {
+            userPreferred
+          }
+          id
+        }
+      }
+    }
+    about(asHtml: $asHtml)
+    previousNames {
+      name
+    }
+    siteUrl
+    createdAt
+    mediaListOptions {
+      animeList {
+        customLists
+      }
+      mangaList {
+        customLists
+      }
+      scoreFormat
+    }
+
+  }
+}

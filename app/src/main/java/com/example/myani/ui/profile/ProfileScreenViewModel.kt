@@ -7,6 +7,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.FollowerQuery
 import com.example.FollowingQuery
+import com.example.UserInformationQuery
 import com.example.ViewerInformationQuery
 import com.example.myani.data.converter.convert
 import com.example.myani.data.response.AnimeFavorites
@@ -279,12 +280,7 @@ class ProfileScreenViewModel(
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
             }
-
         }
-    }
-
-    fun fetchUserInformation(userId: Int) {
-
     }
 
     fun fetchFollowers(page: Int = 1, userId : Int) {

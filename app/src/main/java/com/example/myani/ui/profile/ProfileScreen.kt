@@ -50,6 +50,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
@@ -104,20 +105,21 @@ import com.example.myani.ui.staff.EmptyStateMessage
 fun ProfileScreen(
     viewModel: ProfileScreenViewModel,
     navController: NavController,
-    userId: Int,
+    userId: Int = 0,
     isViewer: Boolean,
 ) {
 
+
+    val fetchUser = remember {
+        { viewModel.fetchViewerInformation() }
+    }
+
+    LaunchedEffect(fetchUser) {
+        fetchUser()
+    }
+
     val state = viewModel.uiState.collectAsState()
 
-    if (state.value.viewer == null) {
-        when(isViewer) {
-            true -> { viewModel.fetchViewerInformation() }
-            else -> {
-                viewModel.fetchUserInformation(userId)
-            }
-        }
-    }
 
     val context = LocalContext.current
 
@@ -202,7 +204,8 @@ fun ProfileScreenContent(
             FollowersScreen(
                 onDismiss = { onFollowersClick.value = false },
                 followers = followersUIState,
-                navController = navController
+                navController = navController,
+                viewModel = viewModel
             )
         }
         if (onFollowingClick.value) {
@@ -211,7 +214,8 @@ fun ProfileScreenContent(
             FollowersScreen(
                 onDismiss = { onFollowingClick.value = false },
                 followers = followingUIState,
-                navController = navController
+                navController = navController,
+                viewModel = viewModel
             )
         }
     }
@@ -222,7 +226,8 @@ fun ProfileScreenContent(
 fun FollowersScreen(
     onDismiss: () -> Unit,
     followers: State<FollowersUIState>,
-    navController: NavController
+    navController: NavController,
+    viewModel: ProfileScreenViewModel
 ) {
     ModalBottomSheet(
         onDismissed = { onDismiss() },
@@ -250,7 +255,8 @@ fun FollowersScreen(
                     items(followers.value.followers?.followers?.size ?: 0) { index ->
                         FollowCard(
                             followers = followers.value.followers?.followers!![index],
-                            navController = navController
+                            navController = navController,
+                            viewModel = viewModel
                         )
                     }
                 }
@@ -260,12 +266,16 @@ fun FollowersScreen(
 }
 
 @Composable
-fun FollowCard(followers: FollowersSection, navController: NavController) {
+fun FollowCard(followers: FollowersSection, navController: NavController, viewModel: ProfileScreenViewModel) {
+
+    val followersId = followers.id
+
     Box(modifier = Modifier
         .wrapContentWidth()
         .height(180.dp)
         .clickable {
-            navController.navigate("profile/${followers.id}")
+            println("userId at click: $followersId")
+            navController.navigate("profile2/$followersId")
         }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

@@ -138,8 +138,7 @@ fun UserAnimeListCard(
 fun AnimeProgress(
     progress: Int,
     totalEpisodes: Int,
-    modifier: Modifier = Modifier,
-    type: String = "anime"
+    modifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier.wrapContentHeight(),
@@ -170,22 +169,12 @@ fun AnimeProgress(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                if (type == "anime") {
-                    Text(
-                        text = "/ ${if (totalEpisodes > 0) totalEpisodes else "?"} eps",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
-                else {
-                    Text(
-                        text = "/ ${if (totalEpisodes > 0) totalEpisodes else "?"} chp",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 2.dp)
-                    )
-                }
+                Text(
+                    text = "/ ${if (totalEpisodes > 0) totalEpisodes else "?"} eps",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 2.dp)
+                )
             }
 
         }
