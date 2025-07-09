@@ -1,0 +1,235 @@
+query ViewerNotificationQuery($type: NotificationType, $resetNotificationCount: Boolean) {
+  Notification(type: $type, resetNotificationCount: $resetNotificationCount) {
+    ... on AiringNotification {
+      id
+      type
+      animeId
+      episode
+      contexts
+      createdAt
+      media {
+        bannerImage
+        genres
+        episodes
+        averageScore
+        meanScore
+        coverImage {
+          color
+          large
+          medium
+          extraLarge
+        }
+        title {
+          english
+          native
+          romaji
+          userPreferred
+        }
+        id
+        isAdult
+        nextAiringEpisode {
+           airingAt
+           episode
+           timeUntilAiring
+        }
+        isFavourite
+        mediaListEntry {
+          id
+          userId
+          mediaId
+          status
+          score
+          progress
+          progressVolumes
+          repeat
+          private
+          hiddenFromStatusLists
+          customLists
+          startedAt {
+            day
+            month
+            year
+          }
+          completedAt {
+            day
+            month
+            year
+          }
+          updatedAt
+          createdAt
+        }
+        isFavouriteBlocked
+        status
+      }
+    }
+    ... on FollowingNotification {
+      id
+      userId
+      type
+      context
+      createdAt
+      user {
+        avatar {
+          large
+          medium
+        }
+        id
+        name
+      }
+    }
+    ... on ActivityMessageNotification {
+      id
+      userId
+      type
+      activityId
+      context
+      createdAt
+      message {
+        id
+        isLiked
+        message
+        replies {
+          id
+          likeCount
+          isLiked
+          text
+          user {
+            avatar {
+              large
+              medium
+            }
+            id
+            name
+          }
+        }
+        likeCount
+      }
+      user {
+        avatar {
+          large
+          medium
+        }
+        id
+        name
+      }
+    }
+    ... on ActivityReplyNotification {
+      id
+      userId
+      type
+      activityId
+      context
+      createdAt
+      activity {
+        ... on TextActivity {
+          id
+          isLiked
+          likeCount
+          replyCount
+          text
+          user {
+            avatar {
+              large
+              medium
+            }
+            id
+            name
+          }
+        }
+        ... on ListActivity {
+          id
+          isLiked
+          likeCount
+          media {
+            id
+            format
+            bannerImage
+            title {
+              romaji
+              english
+              native
+              userPreferred
+            }
+            coverImage {
+              extraLarge
+              large
+              medium
+              color
+            }
+            averageScore
+            meanScore
+            isAdult
+            genres
+            episodes
+            nextAiringEpisode {
+              airingAt
+              episode
+              timeUntilAiring
+            }
+            isFavourite
+            mediaListEntry {
+              id
+              userId
+              mediaId
+              status
+              score
+              progress
+              progressVolumes
+              repeat
+              private
+              hiddenFromStatusLists
+              customLists
+              startedAt {
+                day
+                month
+                year
+              }
+              completedAt {
+                day
+                month
+                year
+              }
+              updatedAt
+              createdAt
+            }
+            status
+            isFavouriteBlocked
+          }
+          progress
+          replyCount
+          user {
+            avatar {
+              large
+              medium
+            }
+            id
+            name
+          }
+        }
+        ... on MessageActivity {
+          id
+          isLiked
+          likeCount
+          message
+          messenger {
+            avatar {
+              large
+              medium
+            }
+            id
+            name
+          }
+          replyCount
+        }
+      }
+      user {
+        avatar {
+          large
+          medium
+        }
+        id
+        name
+      }
+    }
+  }
+}

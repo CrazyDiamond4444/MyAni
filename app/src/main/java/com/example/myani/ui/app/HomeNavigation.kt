@@ -51,6 +51,7 @@ import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
 import com.example.myani.ui.media.MediaDetailsScreen
+import com.example.myani.ui.notification.NotificationScreen
 import com.example.myani.ui.profile.Profile2Screen
 import com.example.myani.ui.profile.Profile2ScreenViewModel
 import com.example.myani.ui.profile.Profile2ScreenViewModelFactory
@@ -403,6 +404,10 @@ fun MyApp(
 
             composable(
                 route = "profile/{userId}",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
                 arguments = listOf(navArgument("userId") { type = NavType.IntType })
             ) { backStackEntry ->
 
@@ -418,6 +423,10 @@ fun MyApp(
 
             composable(
                 route = "profile2/{userId}",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
                 arguments = listOf(navArgument("userId") { type = NavType.IntType })
             ) { backStackEntry ->
 
@@ -436,6 +445,15 @@ fun MyApp(
                     userPreferencesRepository,
                     searchViewModel,
                     onNavigateBack = { navController.popBackStack() },
+                )
+            }
+
+            composable(route = "notifications") {
+
+                val notificationViewModel =
+
+                NotificationScreen(
+
                 )
             }
         }

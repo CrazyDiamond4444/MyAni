@@ -43,6 +43,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -96,7 +97,6 @@ import com.example.myani.helper.getColorHex
 import com.example.myani.helper.htmlToSpanned
 import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.animeitems.AnimeCardFavorite
-import com.example.myani.ui.animeitems.ModalBottomSheet
 import com.example.myani.ui.home.ShimmerAnimationBanner
 import com.example.myani.ui.staff.EmptyStateMessage
 
@@ -156,8 +156,8 @@ fun ProfileScreenContent(
     profileColor: String? = null
 ) {
 
-    val onFollowersClick = rememberSaveable { mutableStateOf(false) }
-    val onFollowingClick = rememberSaveable { mutableStateOf(false) }
+    var onFollowersClick by remember { mutableStateOf(false) }
+    var onFollowingClick by remember { mutableStateOf(false) }
 
     val followersUIState = viewModel.followers.collectAsState()
     val followingUIState = viewModel.following.collectAsState()
@@ -181,8 +181,8 @@ fun ProfileScreenContent(
             }
             item {
                 FollowersSection(
-                    onFollowersClicked = { onFollowersClick.value = true },
-                    onFollowingClicked = { onFollowingClick.value = true }
+                    onFollowersClicked = { onFollowersClick = true },
+                    onFollowingClicked = { onFollowingClick = true }
                 )
             }
             item {
@@ -198,25 +198,31 @@ fun ProfileScreenContent(
             if (viewer.about != null)
                 item { Description(viewer.about) }
         }
-        if (onFollowersClick.value) {
+        if (onFollowersClick) {
             if (followersUIState.value.followers == null)
                 viewModel.fetchFollowers(userId = userId)
-            FollowersScreen(
-                onDismiss = { onFollowersClick.value = false },
-                followers = followersUIState,
-                navController = navController,
-                viewModel = viewModel
-            )
+
+            else {
+                FollowersScreen(
+                    onDismiss = { onFollowersClick = false },
+                    followers = followersUIState.value,
+                    navController = navController,
+                    viewModel = viewModel
+                )
+            }
         }
-        if (onFollowingClick.value) {
+        if (onFollowingClick) {
             if (followingUIState.value.followers == null)
                 viewModel.fetchFollowing(userId = userId)
-            FollowersScreen(
-                onDismiss = { onFollowingClick.value = false },
-                followers = followingUIState,
-                navController = navController,
-                viewModel = viewModel
-            )
+
+            else {
+                FollowersScreen(
+                    onDismiss = { onFollowingClick = false },
+                    followers = followingUIState.value,
+                    navController = navController,
+                    viewModel = viewModel
+                )
+            }
         }
     }
 }
@@ -225,40 +231,33 @@ fun ProfileScreenContent(
 @Composable
 fun FollowersScreen(
     onDismiss: () -> Unit,
-    followers: State<FollowersUIState>,
+    followers: FollowersUIState,
     navController: NavController,
     viewModel: ProfileScreenViewModel
 ) {
     ModalBottomSheet(
-        onDismissed = { onDismiss() },
-        windowInsets = WindowInsets(0, 0, 0, 0),
-        sheetState = rememberModalBottomSheetState(),
+        onDismissRequest = { onDismiss() },
+        containerColor = MaterialTheme.colorScheme.background,
+        modifier = Modifier.wrapContentHeight(),
+        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
+
     ) {
 
-        if (followers.value.isLoading) {
-            LoadingScreen()
-        }
-        else if (followers.value.error != null) {
-            ErrorScreen(errorMessage = followers.value.error)
+        if(followers.followers?.followers?.size == 0) {
+            EmptyStateMessage(message = "No followers found")
         }
         else {
-
-            if(followers.value.followers?.followers?.size == 0) {
-                EmptyStateMessage(message = "No followers found")
-            }
-            else {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    modifier = Modifier.height(180.dp)
-                ) {
-                    items(followers.value.followers?.followers?.size ?: 0) { index ->
-                        FollowCard(
-                            followers = followers.value.followers?.followers!![index],
-                            navController = navController,
-                            viewModel = viewModel
-                        )
-                    }
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                modifier = Modifier.height(180.dp)
+            ) {
+                items(followers.followers?.followers?.size ?: 0) { index ->
+                    FollowCard(
+                        followers = followers.followers?.followers!![index],
+                        navController = navController,
+                        viewModel = viewModel
+                    )
                 }
             }
         }
