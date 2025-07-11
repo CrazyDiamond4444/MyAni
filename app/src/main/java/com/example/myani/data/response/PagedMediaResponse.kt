@@ -20,7 +20,7 @@ data class PagedMediaResponse<T>(
     }
 
     override fun indexOf(element: Media): Int {
-        return element.id
+        return element.id!!
     }
 
     override fun isEmpty(): Boolean {

@@ -49,7 +49,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { navigateToAnimeDetails(anime.id, navController) },
+            .clickable { navigateToAnimeDetails(anime?.id!!, navController) },
         shape = RoundedCornerShape(8.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
     ) {
@@ -59,7 +59,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                 .height(160.dp)
         ) {
             AsyncImage(
-                model = anime.coverImage.large,
+                model = anime.coverImage?.large,
                 contentDescription = "Anime Cover",
                 modifier = Modifier
                     .width(mediaCoverImageWidth * 16/21)
@@ -73,7 +73,7 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                     .padding(16.dp)
             ) {
                 Text(
-                    text = anime.title.userPreferred ?: "",
+                    text = anime.title?.userPreferred ?: "",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,

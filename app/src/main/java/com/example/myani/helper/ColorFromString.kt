@@ -63,8 +63,8 @@ fun getColorHex(colorName: String, except: Color): Color {
 
 @Composable
 fun animeColor(media: Media): Color {
-    val animeColor = remember(media.coverImage.color) {
-        if (media.coverImage.color?.isNotBlank() == true && media.coverImage.color != "null") {
+    val animeColor = remember(media.coverImage?.color) {
+        if (media.coverImage?.color?.isNotBlank() == true && media.coverImage.color != "null") {
             media.coverImage.color.toString()
         } else {
             ""

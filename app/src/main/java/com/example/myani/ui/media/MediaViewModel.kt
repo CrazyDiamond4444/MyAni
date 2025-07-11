@@ -83,7 +83,7 @@ class AnimeDetailsViewModel(
                             )
                         }
 
-                        if(response.data?.Media?.mediaListEntry?.customLists == null) { // I don't remember if this works or not
+                        if(response.data?.Media?.mediaListEntry?.customLists == null) { // I don't remember if this works or not, or if this is necessary or not
                             when(response.data?.Media?.type?.rawValue) {
                                 "ANIME" -> {
                                     _uiState.update {

@@ -76,7 +76,7 @@ fun MangaListCard(
                         showListEditor.value = true
                     },
                     onTap = {
-                        navigateToAnimeDetails(anime.media.id, navController)
+                        navigateToAnimeDetails(anime.media?.id!!, navController)
                     }
                 )
             },
@@ -96,7 +96,7 @@ fun MangaListCard(
                     .height(150.dp)
             ) {
                 AsyncImage(
-                    model = anime.media.coverImage.large,
+                    model = anime.media.coverImage?.large,
                     contentDescription = "Anime Cover",
                     modifier = Modifier
                         .fillMaxSize()
@@ -117,7 +117,7 @@ fun MangaListCard(
             Column (modifier = Modifier.fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Column {
                     Text(
-                        text = anime.media.title.userPreferred ?: "",
+                        text = anime.media.title?.userPreferred ?: "",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
@@ -128,7 +128,7 @@ fun MangaListCard(
                     Spacer(modifier = Modifier.height(8.dp))
 
                     Text(
-                        text = anime.media.status,
+                        text = anime.media?.status!!,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                     )

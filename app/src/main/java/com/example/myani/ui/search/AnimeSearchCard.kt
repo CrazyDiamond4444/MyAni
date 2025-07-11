@@ -75,7 +75,7 @@ fun AnimeSearchCard(
         }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(anime.coverImage.large)
+        .data(anime.coverImage?.large)
         .crossfade(true)
         .build()
 
@@ -84,7 +84,7 @@ fun AnimeSearchCard(
             onPress = { isPressed.value = true },
             onRelease = { isPressed.value = false }
         ) {
-            navigateToAnimeDetails(anime.id, navController)
+            navigateToAnimeDetails(anime.id!!, navController)
         },
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
@@ -132,7 +132,7 @@ private fun AnimeInfo(anime: Media) {
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Text(
-                text = anime.title.userPreferred ?: "",
+                text = anime.title?.userPreferred ?: "",
                 style = MaterialTheme.typography.labelMedium.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold

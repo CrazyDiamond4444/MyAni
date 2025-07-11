@@ -584,11 +584,11 @@ fun FavoritesSection(viewer: ViewerDetails, context: Context, navController: Nav
                             if (viewer.favourites?.animeFavorites?.nodes?.size != 0)
                                 items(count = viewer.favourites?.animeFavorites?.nodes?.size!!) {
                                     AnimeCardFavorite(
-                                        title = viewer.favourites.animeFavorites.nodes[it].title.userPreferred,
-                                        coverImage = viewer.favourites.animeFavorites.nodes[it].coverImage.large,
+                                        title = viewer.favourites.animeFavorites.nodes[it].title?.userPreferred,
+                                        coverImage = viewer.favourites.animeFavorites.nodes[it].coverImage?.large,
                                         navController = navController,
                                         context = context,
-                                        id = viewer.favourites.animeFavorites.nodes[it].id,
+                                        id = viewer.favourites.animeFavorites.nodes[it].id!!,
                                         type = "ANIME",
                                     )
                                 }
@@ -601,11 +601,11 @@ fun FavoritesSection(viewer: ViewerDetails, context: Context, navController: Nav
                             if (viewer.favourites?.mangaFavorites?.nodes?.size != 0)
                                 items(count = viewer.favourites?.mangaFavorites?.nodes?.size!!) {
                                     AnimeCardFavorite(
-                                        title = viewer.favourites.mangaFavorites.nodes[it].title.userPreferred,
-                                        coverImage = viewer.favourites.mangaFavorites.nodes[it].coverImage.large,
+                                        title = viewer.favourites.mangaFavorites.nodes[it].title?.userPreferred,
+                                        coverImage = viewer.favourites.mangaFavorites.nodes[it].coverImage?.large,
                                         navController = navController,
                                         context = context,
-                                        id = viewer.favourites.mangaFavorites.nodes[it].id,
+                                        id = viewer.favourites.mangaFavorites.nodes[it].id!!,
                                         type = "MANGA",
                                     )
                                 }

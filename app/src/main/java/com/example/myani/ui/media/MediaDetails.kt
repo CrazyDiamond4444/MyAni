@@ -1060,7 +1060,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient) {
                     .wrapContentHeight()
                     .clickable { /*TODO*/ }, verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
-                    model = review.user.avatar.medium,
+                    model = review.user.avatar?.medium,
                     contentDescription = "user avatar",
                     modifier = Modifier
                         .size(32.dp)
@@ -1072,7 +1072,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient) {
                         }
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Text(text = review.user.name, fontWeight = FontWeight.Bold, color = Color.LightGray, maxLines = 1)
+                review.user.name?.let { Text(text = it, fontWeight = FontWeight.Bold, color = Color.LightGray, maxLines = 1) }
             }
             Spacer(modifier = Modifier.height(8.dp))
             Text(text = review.summary, color = Color.LightGray)

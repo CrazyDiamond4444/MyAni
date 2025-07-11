@@ -639,14 +639,14 @@ fun AnimeListSection(
             ) {
                 items(
                     count = animeList.size,
-                    key = { index -> animeList[index].id }
+                    key = { index -> animeList[index].id!! }
                 ) { index ->
                     AnimeCard(
-                        title = animeList[index].title.userPreferred,
+                        title = animeList[index].title?.userPreferred,
                         navController = navController,
                         context = context,
-                        id = animeList[index].id,
-                        coverImage = animeList[index].coverImage.large,
+                        id = animeList[index].id!!,
+                        coverImage = animeList[index].coverImage?.large,
                         score = animeList[index].meanScore
                     )
                 }

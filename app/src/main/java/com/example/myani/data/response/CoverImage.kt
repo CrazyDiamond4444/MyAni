@@ -9,3 +9,8 @@ data class CoverImage(
     val medium: String?,
     val color: String?
 )
+
+data class CoverImage2(
+    val medium: String?,
+    val large: String?
+)

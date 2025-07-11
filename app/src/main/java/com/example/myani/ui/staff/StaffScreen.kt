@@ -367,7 +367,7 @@ fun StaffHeader(staffDetails: StaffDetails, onShowVoice: () -> Unit, onShowOther
 
     if (showFullscreen) {
         FullscreenImageViewer(
-            imageUrl = staffDetails.image.large,
+            imageUrl = staffDetails.image.large.toString(),
             onDismiss = { showFullscreen = false }
         )
     }
@@ -540,7 +540,7 @@ fun StaffCharactersSection(
                         StaffCharacterCard(
                             characterId = character.id,
                             characterName = character.name,
-                            animeTitle = edge.node.title.userPreferred,
+                            animeTitle = edge.node.title?.userPreferred,
                             navController = navController,
                             context = LocalContext.current,
                             coverImage = character.image.large.toString()

@@ -94,7 +94,7 @@ fun SeasonalHeader(
 ) {
 
     val banners : List<Pair<String, Int>> = rememberSaveable {
-        seasonalAnimes.filter { it.bannerImage?.isNotBlank() == true }.map { it.bannerImage!! to it.id }
+        seasonalAnimes.filter { it.bannerImage?.isNotBlank() == true }.map { it.bannerImage!! to it.id!! }
     }
     var currentBannerIndex by rememberSaveable { mutableIntStateOf(0) }
 
@@ -210,7 +210,7 @@ fun SeasonalAnimeList(
             verticalArrangement = Arrangement.spacedBy(16.dp),
             state = listState
         ) {
-            items(animeList, key = { it.id }) { anime ->
+            items(animeList, key = { it.id!! }) { anime ->
                 SeasonalCard(anime, navController)
             }
         }
