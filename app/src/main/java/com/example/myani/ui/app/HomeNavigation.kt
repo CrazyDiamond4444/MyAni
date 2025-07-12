@@ -1,6 +1,5 @@
 package com.example.myani.ui.app
 
-import android.content.Context
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -52,6 +51,8 @@ import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
 import com.example.myani.ui.media.MediaDetailsScreen
+import com.example.myani.ui.notification.NotificationScreen
+import com.example.myani.ui.notification.NotificationScreenFetch
 import com.example.myani.ui.notification.NotificationScreenViewModel
 import com.example.myani.ui.notification.NotificationScreenViewModelFactory
 import com.example.myani.ui.profile.Profile2Screen
@@ -77,7 +78,6 @@ import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
 import com.example.myani.ui.userlist.UserMangaListScreen
 import com.example.myani.ui.userlist.UserMangaListViewModel
 import com.example.myani.ui.userlist.UserMangaListViewModelFactory
-import com.example.notifications.NotificationScreenFetch
 
 
 @Composable
@@ -165,8 +165,6 @@ fun MyApp(
     userPreferencesRepository: UserPreferencesRepository,
 ) {
     val navController = rememberNavController()
-
-    val context: Context = LocalContext.current
 
 
     val isAdult = user.displayAdultContent.toString().toBoolean()
@@ -422,6 +420,7 @@ fun MyApp(
 
                 val userId = remember { backStackEntry.arguments?.getInt("userId") ?: 0}
 
+                println("userId: $userId")
                 ProfileScreen(viewModel, navController, userId, true)
             }
 
@@ -440,6 +439,7 @@ fun MyApp(
 
                 val userId = remember { backStackEntry.arguments?.getInt("userId") ?: 0}
 
+                println("userId: $userId")
                 Profile2Screen(viewModel, navController, userId, false)
             }
 
@@ -454,7 +454,7 @@ fun MyApp(
             composable(route = "notifications") {
 
                 val notificationViewModel: NotificationScreenViewModel = viewModel(
-                    factory = NotificationScreenViewModelFactory(apolloClient, context)
+                    factory = NotificationScreenViewModelFactory(apolloClient)
                 )
 
                 NotificationScreenFetch(
