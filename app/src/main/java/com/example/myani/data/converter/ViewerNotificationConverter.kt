@@ -1,5 +1,5 @@
 package com.example.myani.data.converter
-
+/*
 import com.example.NotificationsQuery
 import com.example.myani.data.response.Avatar
 import com.example.myani.data.response.CoverImage2
@@ -13,7 +13,7 @@ import com.example.myani.data.response.onActivityMessageNotification
 import com.example.myani.data.response.onActivityReplyNotification
 import com.example.myani.data.response.onAiringNotification
 import com.example.myani.data.response.onFollowingNotification
-/*
+
 fun NotificationsQuery.Data.convert(): PagedNotification? {
 
     return PagedNotification(

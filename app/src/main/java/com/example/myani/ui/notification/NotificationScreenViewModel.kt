@@ -37,7 +37,8 @@ class NotificationScreenViewModel(private val apolloClient: ApolloClient): ViewM
                     apolloClient.query(
                         NotificationsQuery(
                             page = Optional.presentIfNotNull(1),
-                            perPage = Optional.presentIfNotNull(25)
+                            perPage = Optional.presentIfNotNull(25),
+                            resetCount = Optional.presentIfNotNull(true)
                         )
                     ).execute().let { response ->
                         _uiState.update { it->

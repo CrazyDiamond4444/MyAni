@@ -1,5 +1,6 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
+import com.example.myani.data.response.Staff
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -7,14 +8,21 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,22 +41,24 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.helper.detectPressAndNavigate
-import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.utils.mediaCoverImageHeight
-import com.example.myani.utils.mediaCoverImageWidth
+import com.example.myani.helper.formatNumberToK
+import com.example.myani.helper.toggleAnimeFavorite
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
-fun AnimeCardFavorite(
-    coverImage: String?,
-    title: String?,
-    id: Int,
+fun StaffCard(
+    staff: Staff,
     navController: NavController,
+    imageLoader: ImageLoader,
     context: Context,
-    type: String,
+    apolloClient: ApolloClient
 ) {
     val isPressed = remember { mutableStateOf(false) }
 
@@ -64,7 +74,8 @@ fun AnimeCardFavorite(
     )
 
     val cardModifier = Modifier
-        .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
+        .fillMaxWidth()
+        .aspectRatio(148f / 210f) // Maintain the original aspect ratio
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -72,7 +83,7 @@ fun AnimeCardFavorite(
         }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(coverImage)
+        .data(staff.image.large)
         .crossfade(true)
         .build()
 
@@ -81,27 +92,24 @@ fun AnimeCardFavorite(
             onPress = { isPressed.value = true },
             onRelease = { isPressed.value = false }
         ) {
-            when(type) {
-                "CHARACTER" -> { navController.navigate("character/$id") }
-                "STAFF" -> { navController.navigate("staff/$id") }
-                else -> {navigateToAnimeDetails(id, navController)}
-            }
+            navController.navigate("staff/${staff.id}")
         },
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AnimeImage(imageRequest)
+            StaffImage(imageRequest, imageLoader)
             GradientOverlay()
-            AnimeInfo(title)
+            StaffInfo(staff,apolloClient)
         }
     }
 }
 
 @Composable
-private fun AnimeImage(imageRequest: ImageRequest) {
+private fun StaffImage(imageRequest: ImageRequest, imageLoader: ImageLoader) {
     AsyncImage(
         model = imageRequest,
+        imageLoader = imageLoader,
         contentDescription = "Anime Cover Image",
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Crop
@@ -122,9 +130,9 @@ private fun GradientOverlay() {
 }
 
 @Composable
-private fun AnimeInfo(
-    title: String?,
-) {
+private fun StaffInfo(staff: Staff, apolloClient: ApolloClient) {
+
+    var isFavorite by rememberSaveable { mutableStateOf(staff.isFavourite) }
 
     Box(
         modifier = Modifier
@@ -135,15 +143,32 @@ private fun AnimeInfo(
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Text(
-                text = title ?: "",
-                style = MaterialTheme.typography.bodyLarge.copy(
+                text = staff.name.userPreferred,
+                style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DarkLabelOverlay(text = formatNumberToK(staff.favourites))
+            Spacer(modifier = Modifier.width(4.dp))
+            IconButton(onClick = {
+                CoroutineScope(Dispatchers.IO).launch {
+                    if (toggleAnimeFavorite(apolloClient, staff.id, "STAFF")) isFavorite = !isFavorite
+                }
+            }, Modifier.size(12.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) Color.Red else Color.White
+                )
+            }
         }
     }
 }

@@ -54,7 +54,7 @@ import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.ui.animeitems.SeasonalCard
+import com.example.myani.ui.items.SeasonalCard
 import kotlinx.coroutines.delay
 import kotlin.random.Random
 

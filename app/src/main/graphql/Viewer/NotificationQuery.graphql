@@ -1,4 +1,7 @@
 query Notifications($page: Int, $perPage: Int, $typeIn: [NotificationType], $resetCount: Boolean) {
+  Viewer {
+    unreadNotificationCount
+  }
     Page(page: $page, perPage: $perPage) {
         notifications(resetNotificationCount: $resetCount, type_in: $typeIn) {
             ... on AiringNotification {
@@ -200,6 +203,10 @@ query Notifications($page: Int, $perPage: Int, $typeIn: [NotificationType], $res
                 }
                 type
                 createdAt
+              thread {
+                id
+                title
+              }
             }
             ... on RelatedMediaAdditionNotification {
                 id

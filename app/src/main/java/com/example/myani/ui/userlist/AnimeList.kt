@@ -33,9 +33,9 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.sortBy
-import com.example.myani.ui.animeitems.AnimeListTopBar
-import com.example.myani.ui.animeitems.ListSelectionDialog
-import com.example.myani.ui.animeitems.UserAnimeListCard
+import com.example.myani.ui.items.AnimeListTopBar
+import com.example.myani.ui.items.ListSelectionDialog
+import com.example.myani.ui.items.UserAnimeListCard
 import com.example.myani.ui.lists.animelist.AnimeList
 
 @Composable

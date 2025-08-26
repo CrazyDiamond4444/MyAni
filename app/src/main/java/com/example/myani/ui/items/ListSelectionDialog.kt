@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.Spring

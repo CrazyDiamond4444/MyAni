@@ -152,9 +152,9 @@ import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.timeConverter
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.animeitems.AnimatedStatusDot
-import com.example.myani.ui.animeitems.DarkLabelOverlay
-import com.example.myani.ui.animeitems.ListEditor
+import com.example.myani.ui.items.AnimatedStatusDot
+import com.example.myani.ui.items.DarkLabelOverlay
+import com.example.myani.ui.items.ListEditor
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth

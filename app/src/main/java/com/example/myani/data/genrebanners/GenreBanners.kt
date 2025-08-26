@@ -1,10 +1,16 @@
 package com.example.myani.data.genrebanners
 
+import android.content.Context
 import android.util.Log
+import androidx.hilt.work.HiltWorker
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.ApolloResponse
 import com.example.SearchAllGenreBannerQuery
 import com.example.myani.data.user.datastore.UserPreferencesRepository
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedInject
 import kotlinx.coroutines.coroutineScope
 import javax.inject.Inject
 
@@ -17,18 +23,22 @@ data class Title(
     val userPreferred: String
 )
 
-class UpdateGenre @Inject constructor(private val userPreferencesRepository: UserPreferencesRepository, private val apolloClient: ApolloClient) {
+@HiltWorker
+class UpdateGenre @AssistedInject constructor(
+    @Assisted private val context: Context,
+    @Assisted workerParams: WorkerParameters,
+    private val userPreferencesRepository: UserPreferencesRepository,
+    private val apolloClient: ApolloClient
+) : CoroutineWorker(context, workerParams) {
 
-    suspend fun doWork() = coroutineScope {
-        sendRequest()
-    }
-
-    private suspend fun sendRequest() {
+    override suspend fun doWork(): Result = coroutineScope {
         try {
             val response = apolloClient.query(SearchAllGenreBannerQuery()).execute()
             saveGenres(response, userPreferencesRepository)
+            Result.success()
         } catch (e: Exception) {
             Log.e("UpdateGenre", "Error executing monthly task", e)
+            Result.failure()
         }
     }
 

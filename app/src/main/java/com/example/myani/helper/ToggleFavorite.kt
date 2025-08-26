@@ -31,11 +31,9 @@ suspend fun toggleAnimeFavorite(apolloClient: ApolloClient, id: Int, mediaType: 
                 .execute()
         }
         else -> {
-            // Handle unsupported media type
             return false
         }
     }
 
-    // Check for errors in the response
     return !response.hasErrors() && response.data != null
 }

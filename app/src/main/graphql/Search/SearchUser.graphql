@@ -1,0 +1,53 @@
+query SearchUserQuery($search: String, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    users(search: $search) {
+      updatedAt
+      statistics {
+        anime {
+          count
+          episodesWatched
+        }
+        manga {
+          chaptersRead
+          count
+        }
+      }
+      unreadNotificationCount
+      name
+      bannerImage
+      avatar {
+        large
+        medium
+      }
+      options {
+        profileColor
+        titleLanguage
+        displayAdultContent
+      }
+      id
+      previousNames {
+        name
+      }
+      siteUrl
+      createdAt
+      mediaListOptions {
+        animeList {
+          customLists
+        }
+        mangaList {
+          customLists
+        }
+        scoreFormat
+      }
+      isFollower
+      isFollowing
+    }
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+  }
+}

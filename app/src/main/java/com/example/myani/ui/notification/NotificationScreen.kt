@@ -1,42 +1,82 @@
 package com.example.myani.ui.notification
 
-import android.content.Context
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import coil.transform.CircleCropTransformation
 import com.example.NotificationsQuery
-import com.example.adapter.NotificationsQuery_ResponseAdapter
+import com.example.myani.helper.navigateToAnimeDetails
+import com.example.type.ActivityReplyLikeNotification
+import com.example.type.ActivityReplyNotification
 import java.text.SimpleDateFormat
-import java.util.*
-
+import java.util.Date
+import java.util.Locale
 
 
 @Composable
-fun NotificationScreenFetch(viewModel: NotificationScreenViewModel) {
+fun NotificationScreenFetch(viewModel: NotificationScreenViewModel, navController: NavController) {
 
-    val context: Context = LocalContext.current
     val fetchNotifications = remember {
         { viewModel.fetchNotifications() }
     }
@@ -48,9 +88,10 @@ fun NotificationScreenFetch(viewModel: NotificationScreenViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     NotificationScreen(
-        notifications = uiState
+        notifications = uiState,
+        onBackPressed = { navController.popBackStack() },
+        navController = navController
     )
-
 }
 
 
@@ -58,18 +99,23 @@ fun NotificationScreenFetch(viewModel: NotificationScreenViewModel) {
 @Composable
 fun NotificationScreen(
     notifications: NotificationUIState,
-    onNotificationClick: (NotificationsQuery_ResponseAdapter.Notification) -> Unit = {},
-    onMarkAsRead: (Int) -> Unit = {}
+    navController: NavController,
+    onMarkAsRead: (Int) -> Unit = {},
+    onBackPressed: () -> Unit = {}
 ) {
-    var selectedFilter by remember { mutableStateOf(NotificationFilter.ALL) }
+    var selectedFilter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Top App Bar
         TopAppBar(
+            navigationIcon = {
+                IconButton(onClick = { onBackPressed() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                }
+            },
             title = {
                 Text(
                     text = "Notifications",
@@ -100,14 +146,14 @@ fun NotificationScreen(
                 )
             }
         }
-
-        // Notifications List
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            val filteredNotifications = notifications.notification?.Page?.notifications?.filter { notification ->
+            val allNotifications = notifications.notification?.Page?.notifications ?: emptyList()
+
+            val filteredNotifications = allNotifications.filter { notification ->
                 when (selectedFilter) {
                     NotificationFilter.ALL -> true
                     NotificationFilter.AIRING -> notification?.onAiringNotification != null
@@ -119,15 +165,24 @@ fun NotificationScreen(
                             notification?.onThreadCommentLikeNotification != null
                     NotificationFilter.MEDIA -> notification?.onMediaDataChangeNotification != null ||
                             notification?.onMediaMergeNotification != null ||
-                            notification?.onMediaDeletionNotification != null
+                            notification?.onMediaDeletionNotification != null ||
+                            notification?.onRelatedMediaAdditionNotification != null
                 }
             }
 
-            items(filteredNotifications?.size ?: 0) { notification ->
+            items(filteredNotifications.size) { index ->
+                val notification = filteredNotifications[index]
+
+                val originalIndex = allNotifications.indexOf(notification)
+
                 NotificationItem(
-                    notification = notifications.notification?.Page?.notifications?.get(notification) ?: null,
-                    onClick = {  },
-                    onMarkAsRead = {  }
+                    notification = notification,
+                    onClick = {
+                        getNotificationClick(navController = navController, notification = notification)
+                    },
+                    onMarkAsRead = { /* Handle mark as read */ },
+                    isUnread = (notifications.notification?.Viewer?.unreadNotificationCount ?: 0) > originalIndex,
+                    navController = navController
                 )
             }
         }
@@ -137,16 +192,19 @@ fun NotificationScreen(
 @Composable
 fun NotificationItem(
     notification: NotificationsQuery.Notification?,
+    navController: NavController,
     onClick: () -> Unit,
-    onMarkAsRead: () -> Unit
+    onMarkAsRead: () -> Unit,
+    isUnread: Boolean
 ) {
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp),
         onClick = onClick,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+            containerColor = if (isUnread) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
@@ -156,7 +214,6 @@ fun NotificationItem(
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Notification Icon
             Box(
                 modifier = Modifier
                     .size(48.dp)
@@ -170,15 +227,13 @@ fun NotificationItem(
                     imageVector = getNotificationIcon(notification),
                     contentDescription = null,
                     tint = getNotificationColor(notification),
-                    modifier = Modifier.size(24.dp)
+                    modifier = Modifier.size(32.dp)
                 )
             }
 
-            // Notification Content
             Column(
                 modifier = Modifier.weight(1f)
             ) {
-                // Title
                 Text(
                     text = getNotificationTitle(notification),
                     fontSize = 16.sp,
@@ -188,7 +243,6 @@ fun NotificationItem(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                // Content based on notification type
                 when {
                     notification?.onAiringNotification != null -> {
                         AiringNotificationContent(notification.onAiringNotification)
@@ -197,13 +251,25 @@ fun NotificationItem(
                         UserNotificationContent(notification.onFollowingNotification)
                     }
                     notification?.onActivityMessageNotification != null -> {
-                        ActivityMessageContent(notification.onActivityMessageNotification)
+                        ActivityMessageContent(notification.onActivityMessageNotification, navController)
                     }
                     notification?.onActivityLikeNotification != null -> {
-                        ActivityLikeContent(notification.onActivityLikeNotification)
+                        ActivityLikeContent(notification.onActivityLikeNotification, navController)
                     }
                     notification?.onThreadCommentReplyNotification != null -> {
-                        ThreadCommentContent(notification.onThreadCommentReplyNotification)
+                        ThreadCommentReplyNotification(notification.onThreadCommentReplyNotification, navController)
+                    }
+                    notification?.onThreadCommentMentionNotification != null -> {
+                        ThreadCommentMentionNotification(notification.onThreadCommentMentionNotification, navController)
+                    }
+                    notification?.onThreadCommentLikeNotification != null -> {
+                        ThreadCommentLikeNotification(notification.onThreadCommentLikeNotification, navController)
+                    }
+                    notification?.onThreadLikeNotification != null -> {
+                        ThreadLikeNotification(notification.onThreadLikeNotification, navController)
+                    }
+                    notification?.onThreadCommentSubscribedNotification != null -> {
+                        ThreadCommentSubscribedNotification(notification.onThreadCommentSubscribedNotification, navController)
                     }
                     notification?.onMediaDataChangeNotification != null -> {
                         MediaChangeContent(notification.onMediaDataChangeNotification)
@@ -211,11 +277,28 @@ fun NotificationItem(
                     notification?.onMediaDeletionNotification != null -> {
                         MediaDeletionContent(notification.onMediaDeletionNotification)
                     }
+                    notification?.onRelatedMediaAdditionNotification != null -> {
+                        MediaAdditionContent(notification.onRelatedMediaAdditionNotification)
+                    }
+                    notification?.onActivityMentionNotification != null -> {
+                        ActivityMentionNotification(notification.onActivityMentionNotification, navController)
+                    }
+                    notification?.onActivityReplyNotification != null -> {
+                        ActivityReplyNotification(notification.onActivityReplyNotification, navController)
+                    }
+                    notification?.onActivityReplyLikeNotification != null -> {
+                        ActivityReplyLikeNotification(notification.onActivityReplyNotification, navController)
+                    }
+                    notification?.onActivityReplySubscribedNotification != null -> {
+                        ActivityReplySubscribedNotification(notification.onActivityReplySubscribedNotification, navController)
+                    }
+                    notification?.onMediaMergeNotification != null -> {
+                        MediaMergeNotification(notification.onRelatedMediaAdditionNotification, navController)
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Timestamp
                 Text(
                     text = formatTimestamp(getNotificationTimestamp(notification)),
                     fontSize = 12.sp,
@@ -232,7 +315,6 @@ fun AiringNotificationContent(notification: NotificationsQuery.OnAiringNotificat
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // Media thumbnail placeholder
         Box(
             modifier = Modifier
                 .size(40.dp, 54.dp)
@@ -252,6 +334,8 @@ fun AiringNotificationContent(notification: NotificationsQuery.OnAiringNotificat
             Text(
                 text = notification?.media?.title?.userPreferred.toString(),
                 color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp
             )
@@ -270,27 +354,32 @@ fun UserNotificationContent(notification:  NotificationsQuery.OnFollowingNotific
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        // User avatar
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(36.dp)
                 .background(
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
                     shape = CircleShape
                 ),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
             )
         }
 
         Column {
             Text(
                 text = notification?.user?.name ?: "Unknown User",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium,
                 fontSize = 14.sp
             )
@@ -304,33 +393,84 @@ fun UserNotificationContent(notification:  NotificationsQuery.OnFollowingNotific
 }
 
 @Composable
-fun ActivityMessageContent(notification: NotificationsQuery.OnActivityMessageNotification?) {
+fun MediaAdditionContent(notification: NotificationsQuery.OnRelatedMediaAdditionNotification) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(32.dp)
+                .size(40.dp, 54.dp)
                 .background(
-                    color = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.1f),
-                    shape = CircleShape
-                ),
-            contentAlignment = Alignment.Center
+                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                    shape = RoundedCornerShape(4.dp)
+                )
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
+            AsyncImage(
+                model = notification.media?.coverImage?.medium,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.fillMaxSize()
             )
+        }
+
+        Column {
+            Text(
+                text = notification.media?.title?.userPreferred.toString(),
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp
+            )
+            Text(
+                text = notification.context ?: "Was Recently Added to the Site",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityMessageContent(notification: NotificationsQuery.OnActivityMessageNotification?, navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
         }
 
         Column {
             Text(
                 text = notification?.user?.name ?: "Unknown User",
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
             )
             Text(
                 text = notification?.context ?: "sent you a message",
@@ -342,16 +482,258 @@ fun ActivityMessageContent(notification: NotificationsQuery.OnActivityMessageNot
 }
 
 @Composable
-fun ActivityLikeContent(notification: NotificationsQuery.OnActivityLikeNotification?) {
-    Text(
-        text = notification?.context ?: "liked your activity",
-        fontSize = 14.sp,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
+fun ActivityMentionNotification(notification: NotificationsQuery.OnActivityMentionNotification?, navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
+        }
+
+        Column {
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+            Text(
+                text = notification?.context ?: "",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
 }
 
 @Composable
-fun ThreadCommentContent(notification: NotificationsQuery.OnThreadCommentReplyNotification?) {
+fun ActivityReplyNotification(notification: NotificationsQuery.OnActivityReplyNotification?, navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
+        }
+
+        Column {
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+            Text(
+                text = notification?.context ?: "",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityReplySubscribedNotification(notification: NotificationsQuery.OnActivityReplySubscribedNotification, navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
+        }
+
+        Column {
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+            Text(
+                text = notification?.context ?: "",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityReplyLikeNotification(notification: NotificationsQuery.OnActivityReplyNotification?, navController: NavController) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
+        }
+
+        Column {
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+            Text(
+                text = notification?.context ?: "",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun ActivityLikeContent(notification: NotificationsQuery.OnActivityLikeNotification?, navController: NavController) {
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .background(
+                    color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                    shape = CircleShape
+                )
+                .clickable {
+                    navController.navigate("profile2/${notification?.userId}")
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            AsyncImage(
+                model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                    .transformations(listOf(CircleCropTransformation()))
+                    .build(),
+                contentDescription = "Follow Card",
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RectangleShape),
+                contentScale = ContentScale.Crop,
+
+                )
+        }
+
+        Column {
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+            Text(
+                text = notification?.context ?: "",
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+fun ThreadCommentReplyNotification(notification: NotificationsQuery.OnThreadCommentReplyNotification?, navController: NavController) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
@@ -361,25 +743,37 @@ fun ThreadCommentContent(notification: NotificationsQuery.OnThreadCommentReplyNo
         ) {
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(36.dp)
                     .background(
                         color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
                         shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
+                    )
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.secondary,
-                    modifier = Modifier.size(18.dp)
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                        .transformations(listOf(CircleCropTransformation()))
+                        .build(),
+                    contentDescription = "Follow Card",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape),
+                    contentScale = ContentScale.Crop,
+
                 )
             }
 
             Text(
                 text = notification?.user?.name ?: "Unknown User",
                 fontWeight = FontWeight.Medium,
-                fontSize = 14.sp
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
             )
         }
 
@@ -399,12 +793,278 @@ fun ThreadCommentContent(notification: NotificationsQuery.OnThreadCommentReplyNo
 }
 
 @Composable
+fun ThreadCommentMentionNotification(notification: NotificationsQuery.OnThreadCommentMentionNotification?, navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                        .transformations(listOf(CircleCropTransformation()))
+                        .build(),
+                    contentDescription = "Follow Card",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape),
+                    contentScale = ContentScale.Crop,
+
+                    )
+            }
+
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+        }
+
+        Text(
+            text = notification?.context ?: "mentioned you in a thread",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = "in ${notification?.thread?.title}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun ThreadCommentLikeNotification(notification: NotificationsQuery.OnThreadCommentLikeNotification?, navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                        .transformations(listOf(CircleCropTransformation()))
+                        .build(),
+                    contentDescription = "Follow Card",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape),
+                    contentScale = ContentScale.Crop,
+
+                    )
+            }
+
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+        }
+
+        Text(
+            text = notification?.context ?: "liked your comment",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = "in ${notification?.thread?.title}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun ThreadLikeNotification(notification: NotificationsQuery.OnThreadLikeNotification?, navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                        .transformations(listOf(CircleCropTransformation()))
+                        .build(),
+                    contentDescription = "Follow Card",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape),
+                    contentScale = ContentScale.Crop,
+
+                    )
+            }
+
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+        }
+
+        Text(
+            text = notification?.context ?: "liked the thread",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = "in ${notification?.thread?.title}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+fun ThreadCommentSubscribedNotification(notification: NotificationsQuery.OnThreadCommentSubscribedNotification?, navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(
+                        color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f),
+                        shape = CircleShape
+                    )
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                AsyncImage(
+                    model = ImageRequest.Builder(LocalContext.current).data(notification?.user?.avatar?.medium)
+                        .transformations(listOf(CircleCropTransformation()))
+                        .build(),
+                    contentDescription = "Follow Card",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(RectangleShape),
+                    contentScale = ContentScale.Crop,
+
+                    )
+            }
+
+            Text(
+                text = notification?.user?.name ?: "Unknown User",
+                fontWeight = FontWeight.Medium,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .clickable {
+                        navController.navigate("profile2/${notification?.userId}")
+                    }
+            )
+        }
+
+        Text(
+            text = notification?.context ?: "replied to your comment",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Text(
+            text = "in ${notification?.thread?.title}",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+
+@Composable
+fun MediaMergeNotification(notification: NotificationsQuery.OnMediaMergeNotification?, navController: NavController) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = notification?.media?.title?.userPreferred.toString(),
+            fontWeight = FontWeight.Medium,
+            fontSize = 14.sp
+        )
+        Text(
+            text = notification?.context ?: "Media Merged",
+            fontSize = 12.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        notification?.reason?.let { reason ->
+            Text(
+                text = reason,
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
+            )
+        }
+    }
+}
+
+@Composable
 fun MediaChangeContent(notification: NotificationsQuery.OnMediaDataChangeNotification) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         Text(
-            text = notification.media?.title.toString(),
+            text = notification.media?.title?.userPreferred.toString(),
             fontWeight = FontWeight.Medium,
             fontSize = 14.sp
         )
@@ -448,7 +1108,6 @@ fun MediaDeletionContent(notification: NotificationsQuery.OnMediaDeletionNotific
     }
 }
 
-// Helper functions
 fun getNotificationIcon(notification: NotificationsQuery.Notification?): ImageVector {
     return when {
         notification?.onAiringNotification != null -> Icons.Default.PlayArrow
@@ -462,6 +1121,12 @@ fun getNotificationIcon(notification: NotificationsQuery.Notification?): ImageVe
         notification?.onMediaDataChangeNotification != null -> Icons.Default.Edit
         notification?.onMediaMergeNotification != null -> Icons.Default.Build
         notification?.onMediaDeletionNotification != null -> Icons.Default.Delete
+        notification?.onActivityMentionNotification != null -> Icons.Default.Person
+        notification?.onRelatedMediaAdditionNotification != null -> Icons.Default.Add
+        notification?.onThreadLikeNotification != null -> Icons.Default.ThumbUp
+        notification?.onThreadCommentSubscribedNotification != null -> Icons.Default.Notifications
+        notification?.onActivityReplySubscribedNotification != null -> Icons.Default.Notifications
+        notification?.onActivityReplyLikeNotification != null -> Icons.Default.ThumbUp
         else -> Icons.Default.Notifications
     }
 }
@@ -479,16 +1144,46 @@ fun getNotificationColor(notification: NotificationsQuery.Notification?): Color 
         notification?.onMediaDataChangeNotification != null -> Color(0xFFFFEB3B)
         notification?.onMediaMergeNotification != null -> Color(0xFFFF5722)
         notification?.onMediaDeletionNotification != null -> Color(0xFFF44336)
+        notification?.onRelatedMediaAdditionNotification != null -> Color(0xFF6A8CE7)
+        notification?.onActivityMentionNotification != null -> Color(0xFF3145B4)
+        notification?.onThreadLikeNotification != null -> Color(0xFF4CAF50)
+        notification?.onThreadCommentSubscribedNotification != null -> Color(0xFF4CAF50)
+        notification?.onActivityReplySubscribedNotification != null -> Color(0xFF4CAF50)
+        notification?.onActivityReplyLikeNotification != null -> Color(0xFFE91E63)
         else -> Color(0xFF757575)
     }
 }
+
+
+fun getNotificationClick(notification: NotificationsQuery.Notification?, navController: NavController) {
+    when {
+        notification?.onAiringNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onAiringNotification.animeId)
+        notification?.onFollowingNotification != null -> navController.navigate("profile2/${notification.onFollowingNotification.userId}")
+        notification?.onActivityMessageNotification != null -> notification.onActivityMessageNotification.createdAt
+        notification?.onActivityReplyNotification != null -> notification.onActivityReplyNotification.createdAt
+        notification?.onThreadCommentReplyNotification != null -> notification.onThreadCommentReplyNotification.createdAt
+        notification?.onThreadCommentMentionNotification != null -> notification.onThreadCommentMentionNotification.createdAt
+        notification?.onThreadCommentLikeNotification != null -> notification.onThreadCommentLikeNotification.createdAt
+        notification?.onMediaDataChangeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaDataChangeNotification.mediaId)
+        notification?.onMediaMergeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaMergeNotification.mediaId)
+        notification?.onRelatedMediaAdditionNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onRelatedMediaAdditionNotification.mediaId)
+        notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.createdAt
+        notification?.onActivityMentionNotification != null -> notification.onActivityMentionNotification.createdAt
+        notification?.onThreadLikeNotification != null -> Icons.Default.ThumbUp
+        notification?.onThreadCommentSubscribedNotification != null -> Icons.Default.Notifications
+        notification?.onActivityReplySubscribedNotification != null -> Icons.Default.Notifications
+        notification?.onActivityReplyLikeNotification != null -> Icons.Default.ThumbUp
+        else -> null
+    }
+}
+
 
 fun getNotificationTitle(notification: NotificationsQuery.Notification?): String {
     return when {
         notification?.onAiringNotification != null -> "New Episode Available"
         notification?.onFollowingNotification != null -> "New Follower"
         notification?.onActivityMessageNotification != null -> "Activity Message"
-        notification?.onActivityLikeNotification != null -> "Activity Liked"
+        notification?.onActivityLikeNotification != null -> "Liked Activity"
         notification?.onActivityReplyNotification != null -> "Activity Reply"
         notification?.onThreadCommentReplyNotification != null -> "Thread Reply"
         notification?.onThreadCommentMentionNotification != null -> "Thread Mention"
@@ -496,13 +1191,19 @@ fun getNotificationTitle(notification: NotificationsQuery.Notification?): String
         notification?.onMediaDataChangeNotification != null -> "Media Updated"
         notification?.onMediaMergeNotification != null -> "Media Merged"
         notification?.onMediaDeletionNotification != null -> "Media Deleted"
+        notification?.onRelatedMediaAdditionNotification != null -> "Media Added"
+        notification?.onActivityMentionNotification != null -> "Activity Mention"
+        notification?.onThreadLikeNotification != null -> "Thread Liked"
+        notification?.onThreadCommentSubscribedNotification != null -> "Subscribed Thread Comment"
+        notification?.onActivityReplySubscribedNotification != null -> "Subscribed Activity Reply"
+        notification?.onActivityReplyLikeNotification != null -> "Liked Activity Reply"
         else -> "Notification"
     }
 }
 
 fun getNotificationId(notification: NotificationsQuery.Notification?): Int {
     return when {
-        notification?.onAiringNotification != null -> notification.onAiringNotification.id ?: 0
+        notification?.onAiringNotification != null -> notification.onAiringNotification.id
         notification?.onFollowingNotification != null -> notification.onFollowingNotification.id
         notification?.onActivityMessageNotification != null -> notification.onActivityMessageNotification.id
         notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.id
@@ -513,6 +1214,11 @@ fun getNotificationId(notification: NotificationsQuery.Notification?): Int {
         notification?.onMediaDataChangeNotification != null -> notification.onMediaDataChangeNotification.id
         notification?.onMediaMergeNotification != null -> notification.onMediaMergeNotification.id
         notification?.onMediaDeletionNotification != null -> notification.onMediaDeletionNotification.id
+        notification?.onRelatedMediaAdditionNotification != null -> notification.onRelatedMediaAdditionNotification.id
+        notification?.onThreadLikeNotification != null -> notification.onThreadLikeNotification.id
+        notification?.onThreadCommentSubscribedNotification != null -> notification.onThreadCommentSubscribedNotification.id
+        notification?.onActivityReplySubscribedNotification != null -> notification.onActivityReplySubscribedNotification.id
+        notification?.onActivityReplyLikeNotification != null -> notification.onActivityReplyLikeNotification.id
         else -> 0
     }
 }
@@ -529,6 +1235,13 @@ fun getNotificationTimestamp(notification: NotificationsQuery.Notification?): In
         notification?.onMediaDataChangeNotification != null -> notification.onMediaDataChangeNotification.createdAt
         notification?.onMediaMergeNotification != null -> notification.onMediaMergeNotification.createdAt
         notification?.onMediaDeletionNotification != null -> notification.onMediaDeletionNotification.createdAt
+        notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.id
+        notification?.onRelatedMediaAdditionNotification != null -> notification.onRelatedMediaAdditionNotification.createdAt
+        notification?.onActivityMentionNotification != null -> notification.onActivityMentionNotification.createdAt
+        notification?.onThreadLikeNotification != null -> notification.onThreadLikeNotification.createdAt
+        notification?.onThreadCommentSubscribedNotification != null -> notification.onThreadCommentSubscribedNotification.createdAt
+        notification?.onActivityReplySubscribedNotification != null -> notification.onActivityReplySubscribedNotification.createdAt
+        notification?.onActivityReplyLikeNotification != null -> notification.onActivityReplyLikeNotification.createdAt
         else -> null
     }
 }
@@ -557,7 +1270,6 @@ enum class NotificationFilter(val displayName: String) {
     MEDIA("Media")
 }
 
-// You'll need to add these missing data classes to make it work with your existing code
 data class NotificationMedia(
     val title: String?,
     val coverImage: String? = null

@@ -51,12 +51,10 @@ import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.sortBy
-import com.example.myani.ui.animeitems.AnimeListTopBar
-import com.example.myani.ui.animeitems.ListSelectionDialog
-import com.example.myani.ui.animeitems.MangaListCard
+import com.example.myani.ui.items.AnimeListTopBar
+import com.example.myani.ui.items.ListSelectionDialog
+import com.example.myani.ui.items.MangaListCard
 import com.example.myani.ui.navbar.BottomNavBar
-import com.example.myani.utils.listSortOptions
-import com.example.type.MediaListSort
 
 @Composable
 fun MangaListScreen(

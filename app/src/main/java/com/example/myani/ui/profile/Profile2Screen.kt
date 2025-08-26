@@ -3,7 +3,6 @@ package com.example.myani.ui.profile
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -39,13 +38,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -89,7 +86,7 @@ import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.getColorHex
 import com.example.myani.helper.htmlToSpanned
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.animeitems.AnimeCardFavorite
+import com.example.myani.ui.items.AnimeCardFavorite
 import com.example.myani.ui.home.ShimmerAnimationBanner
 import com.example.myani.ui.staff.EmptyStateMessage
 
@@ -100,6 +97,7 @@ fun Profile2Screen(
     navController: NavController,
     userId: Int,
     isViewer: Boolean,
+    authUserId: Int
 ) {
 
 
@@ -132,7 +130,8 @@ fun Profile2Screen(
                 userId,
                 viewModel,
                 isViewer,
-                state.value.viewer?.options?.profileColor
+                state.value.viewer?.options?.profileColor,
+                authUserId
             )
         }
     }
@@ -147,7 +146,8 @@ fun Profile2ScreenContent(
     userId: Int,
     viewModel: Profile2ScreenViewModel,
     isViewer: Boolean,
-    profileColor: String? = null
+    profileColor: String? = null,
+    authUserId: Int
 ) {
 
     var onFollowersClick by remember { mutableStateOf(false) }
@@ -159,6 +159,9 @@ fun Profile2ScreenContent(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopBar(onBackPress = { navController.popBackStack() })
+        }
     ) {
         LazyColumn {
             item {
@@ -199,7 +202,8 @@ fun Profile2ScreenContent(
                 onDismiss = { onFollowersClick = false },
                 followers = followersUIState.value,
                 navController = navController,
-                viewModel = viewModel
+                viewModel = viewModel,
+                authUserId = authUserId
             )
         }
         if (onFollowingClick) {
@@ -209,7 +213,8 @@ fun Profile2ScreenContent(
                 onDismiss = { onFollowingClick = false },
                 followers = followingUIState.value,
                 navController = navController,
-                viewModel = viewModel
+                viewModel = viewModel,
+                authUserId = authUserId
             )
         }
     }
@@ -221,7 +226,8 @@ fun Followers2Screen(
     onDismiss: () -> Unit,
     followers: Followers2UIState,
     navController: NavController,
-    viewModel: Profile2ScreenViewModel
+    viewModel: Profile2ScreenViewModel,
+    authUserId: Int
 ) {
     ModalBottomSheet(
         onDismissRequest = { onDismiss() },
@@ -243,7 +249,7 @@ fun Followers2Screen(
                     Follow2Card(
                         followers = followers.followers?.followers!![index],
                         navController = navController,
-                        viewModel = viewModel
+                        authUserId = authUserId
                     )
                 }
             }
@@ -252,7 +258,7 @@ fun Followers2Screen(
 }
 
 @Composable
-fun Follow2Card(followers: FollowersSection, navController: NavController, viewModel: Profile2ScreenViewModel) {
+fun Follow2Card(followers: FollowersSection, navController: NavController, authUserId: Int) {
 
     val followersId = followers.id
 
@@ -260,8 +266,10 @@ fun Follow2Card(followers: FollowersSection, navController: NavController, viewM
         .wrapContentWidth()
         .height(180.dp)
         .clickable {
-            println("userId at click: $followersId")
-            navController.navigate("profile2/$followersId")
+            if (authUserId == followersId)
+                navController.navigate("profile")
+            else
+                navController.navigate("profile2/$followersId")
         }
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -386,6 +394,9 @@ fun Profile2Details(
     navController: NavController,
     isViewer: Boolean
 ) {
+
+    var showFullscreenAvatar by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -396,19 +407,38 @@ fun Profile2Details(
             .fillMaxWidth()
             .padding(16.dp)
         ) {
-            Column(modifier = Modifier.align(Alignment.TopStart)) {
-                Text(
-                    text = viewer.name.toString(),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+            Row(modifier = Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(viewer.avatar?.large ?: viewer.avatar?.medium)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "Avatar",
+                    modifier = Modifier
+                        .background(Color.White, CircleShape)
+                        .align(Alignment.CenterVertically)
+//                        .border(
+//                            2.dp, MaterialTheme.colorScheme.onBackground, CircleShape
+//                        )
+                        .clip(CircleShape)
+                        .size(48.dp)
+                        .clickable { showFullscreenAvatar = true }
                 )
-                if (viewer.createdAt != null)
+                Column {
                     Text(
-                        text = "Created at: ${airingAt(viewer.createdAt)}",
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        text = viewer.name.toString(),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
                     )
+                    if (viewer.createdAt != null)
+                        Text(
+                            text = "Created at: ${airingAt(viewer.createdAt)}",
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        )
+                }
             }
+
             Row(modifier = Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -486,6 +516,8 @@ fun Profile2Details(
             }
         }
     }
+    if (showFullscreenAvatar)
+        viewer.avatar?.large?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenAvatar = false}) }
 }
 
 @Composable

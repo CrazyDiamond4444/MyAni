@@ -219,6 +219,7 @@ fun ViewerInformationQuery.Data.converter(): ViewerDetails {
         },
         siteUrl = this.Viewer?.siteUrl,
         unreadNotificationCount = this.Viewer?.unreadNotificationCount,
-        updatedAt = this.Viewer?.updatedAt
+        updatedAt = this.Viewer?.updatedAt,
+        isFollowing = this.Viewer?.isFollowing
     )
 }

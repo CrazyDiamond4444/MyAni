@@ -262,7 +262,8 @@ class ProfileScreenViewModel(
                                     },
                                     siteUrl = response.data?.Viewer?.siteUrl,
                                     unreadNotificationCount = response.data?.Viewer?.unreadNotificationCount ?: 0,
-                                    updatedAt = response.data?.Viewer?.updatedAt
+                                    updatedAt = response.data?.Viewer?.updatedAt,
+                                    isFollowing = response.data?.Viewer?.isFollowing
                                 ),
                                 isLoading = false
                             )

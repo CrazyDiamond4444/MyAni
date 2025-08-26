@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
