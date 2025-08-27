@@ -4,6 +4,7 @@ package com.example.myani.ui.search
 //noinspection UsingMaterialAndMaterial3Libraries
 //noinspection UsingMaterialAndMaterial3Libraries
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -81,8 +82,14 @@ import com.example.myani.R
 import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
-import com.example.myani.ui.animeitems.CharacterCard
-import com.example.myani.ui.animeitems.StaffCard
+import com.example.myani.data.response.UserSearchCard
+import com.example.myani.helper.toggleFollow
+import com.example.myani.ui.items.CharacterCard
+import com.example.myani.ui.items.StaffCard
+import com.example.myani.ui.items.UserCard
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun SearchScreen(
@@ -258,6 +265,54 @@ fun SearchScreen(
                             isLoadingMore,
                             hasNextPage,
                             viewModel
+                        )
+                    }
+                }
+            }
+            else if (selectedType == "USER") {
+                val searchResults = viewModel.userSearchResults.collectAsStateWithLifecycle()
+                val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
+
+                selectedType?.let { it ->
+                    TypeChips(
+                        selectedType = it,
+                        onTypeSelected = { viewModel.setType(it) },
+                        viewModel = viewModel
+                    )
+                }
+
+                SearchBarNoFilter(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = {
+                        viewModel.performSearchResetPage(searchQuery)
+                    },
+                )
+
+                if (isLoading.value && searchResults.value.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    if (isLandscape) {
+                        SearchResultsUsers(
+                            results = searchResults.value,
+                            navController,
+                            imageLoader,
+                            apolloClient,
+                            isLoadingMore,
+                            hasNextPage,
+                            viewModel,
+                        )
+                    } else {
+                        SearchResultsUsers(
+                            results = searchResults.value,
+                            navController,
+                            imageLoader,
+                            apolloClient,
+                            isLoadingMore,
+                            hasNextPage,
+                            viewModel,
                         )
                     }
                 }
@@ -463,6 +518,34 @@ fun SearchResultsStaff(
     ) {
         items(results.size) { index ->
             StaffCard(staff = results[index], navController, imageLoader, context,apolloClient)
+
+            if (index == results.size - 4 && !isLoadingMore && hasNextPage) {
+                LaunchedEffect(Unit) {
+                    viewModel.loadNextPage()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchResultsUsers(
+    results: List<UserSearchCard>,
+    navController: NavController,
+    imageLoader: ImageLoader,
+    apolloClient: ApolloClient,
+    isLoadingMore: Boolean,
+    hasNextPage: Boolean,
+    viewModel: SearchViewModel
+) {
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(results.size) { index ->
+            UserCard(user = results[index], navController, apolloClient)
 
             if (index == results.size - 4 && !isLoadingMore && hasNextPage) {
                 LaunchedEffect(Unit) {

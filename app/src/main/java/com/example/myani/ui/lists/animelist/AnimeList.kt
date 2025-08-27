@@ -19,8 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.ExperimentalMaterialApi
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Done
@@ -53,9 +51,9 @@ import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.sortBy
-import com.example.myani.ui.animeitems.AnimeListCard
-import com.example.myani.ui.animeitems.AnimeListTopBar
-import com.example.myani.ui.animeitems.ListSelectionDialog
+import com.example.myani.ui.items.AnimeListCard
+import com.example.myani.ui.items.AnimeListTopBar
+import com.example.myani.ui.items.ListSelectionDialog
 import com.example.myani.ui.navbar.BottomNavBar
 
 @Composable

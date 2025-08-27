@@ -49,10 +49,8 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -96,7 +94,7 @@ import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.getColorHex
 import com.example.myani.helper.htmlToSpanned
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.animeitems.AnimeCardFavorite
+import com.example.myani.ui.items.AnimeCardFavorite
 import com.example.myani.ui.home.ShimmerAnimationBanner
 import com.example.myani.ui.staff.EmptyStateMessage
 
@@ -105,7 +103,7 @@ import com.example.myani.ui.staff.EmptyStateMessage
 fun ProfileScreen(
     viewModel: ProfileScreenViewModel,
     navController: NavController,
-    userId: Int = 0,
+    authUserId: Int,
     isViewer: Boolean,
 ) {
 
@@ -135,10 +133,10 @@ fun ProfileScreen(
                 viewer = state.value.viewer!!,
                 context,
                 navController,
-                userId,
                 viewModel,
                 isViewer,
-                state.value.viewer?.options?.profileColor
+                state.value.viewer?.options?.profileColor,
+                authUserId
             )
         }
     }
@@ -150,10 +148,10 @@ fun ProfileScreenContent(
     viewer: ViewerDetails,
     context: Context,
     navController: NavController,
-    userId: Int,
     viewModel: ProfileScreenViewModel,
     isViewer: Boolean,
-    profileColor: String? = null
+    profileColor: String? = null,
+    authUserId: Int
 ) {
 
     var onFollowersClick by remember { mutableStateOf(false) }
@@ -165,6 +163,9 @@ fun ProfileScreenContent(
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopBar(onBackPress = { navController.popBackStack() })
+        }
     ) {
         LazyColumn {
             item {
@@ -175,8 +176,8 @@ fun ProfileScreenContent(
             }
             item {
                 ListsSection(
-                    onAnimeListClicked = { navController.navigate("anime_list/$userId/$profileColor") },
-                    onMangaListClicked = { navController.navigate("manga_list/$userId/$profileColor") }
+                    onAnimeListClicked = { navController.navigate("anime_list/$authUserId/$profileColor") },
+                    onMangaListClicked = { navController.navigate("manga_list/$authUserId/$profileColor") }
                 )
             }
             item {
@@ -200,7 +201,7 @@ fun ProfileScreenContent(
         }
         if (onFollowersClick) {
             if (followersUIState.value.followers == null)
-                viewModel.fetchFollowers(userId = userId)
+                viewModel.fetchFollowers(userId = authUserId)
 
             else {
                 FollowersScreen(
@@ -213,7 +214,7 @@ fun ProfileScreenContent(
         }
         if (onFollowingClick) {
             if (followingUIState.value.followers == null)
-                viewModel.fetchFollowing(userId = userId)
+                viewModel.fetchFollowing(userId = authUserId)
 
             else {
                 FollowersScreen(
@@ -330,7 +331,6 @@ fun FollowersSection(
 fun ProfileTop(viewer: ViewerDetails, context: Context) {
 
     var showFullscreenBanner by remember { mutableStateOf(false) }
-    var showFullscreenAvatar by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier
         .height(150.dp)
@@ -355,22 +355,6 @@ fun ProfileTop(viewer: ViewerDetails, context: Context) {
                 }
             )
         }
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(viewer.avatar?.large ?: viewer.avatar?.medium)
-                .crossfade(true)
-                .build(),
-            contentDescription = "Avatar",
-            modifier = Modifier
-                .align(Alignment.Center)
-                .background(Color.White, CircleShape)
-                .border(
-                    2.dp, MaterialTheme.colorScheme.onBackground, CircleShape
-                )
-                .clip(CircleShape)
-                .size(72.dp)
-                .clickable { showFullscreenAvatar = true }
-        )
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -388,8 +372,7 @@ fun ProfileTop(viewer: ViewerDetails, context: Context) {
 
     if (showFullscreenBanner)
         viewer.bannerImage?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenBanner = false}) }
-    if (showFullscreenAvatar)
-        viewer.avatar?.large?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenAvatar = false}) }
+
 }
 
 @Composable
@@ -399,6 +382,9 @@ fun ProfileDetails(
     navController: NavController,
     isViewer: Boolean
 ) {
+
+    var showFullscreenAvatar by remember { mutableStateOf(false) }
+
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -409,19 +395,38 @@ fun ProfileDetails(
             .fillMaxWidth()
             .padding(16.dp)
         ) {
-            Column(modifier = Modifier.align(Alignment.TopStart)) {
-                Text(
-                    text = viewer.name.toString(),
-                    color = MaterialTheme.colorScheme.onBackground,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 20.sp
+            Row(modifier = Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AsyncImage(
+                    model = ImageRequest.Builder(context)
+                        .data(viewer.avatar?.large ?: viewer.avatar?.medium)
+                        .crossfade(true)
+                        .build(),
+                    contentDescription = "Avatar",
+                    modifier = Modifier
+                        .background(Color.White, CircleShape)
+                        .align(Alignment.CenterVertically)
+//                        .border(
+//                            2.dp, MaterialTheme.colorScheme.onBackground, CircleShape
+//                        )
+                        .clip(CircleShape)
+                        .size(48.dp)
+                        .clickable { showFullscreenAvatar = true }
                 )
-                if (viewer.createdAt != null)
+                Column {
                     Text(
-                        text = "Created at: ${airingAt(viewer.createdAt)}",
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        text = viewer.name.toString(),
+                        color = MaterialTheme.colorScheme.onBackground,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp
                     )
+                    if (viewer.createdAt != null)
+                        Text(
+                            text = "Created at: ${airingAt(viewer.createdAt)}",
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                        )
+                }
             }
+
             Row(modifier = Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -499,6 +504,8 @@ fun ProfileDetails(
             }
         }
     }
+    if (showFullscreenAvatar)
+        viewer.avatar?.large?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenAvatar = false}) }
 }
 
 @Composable

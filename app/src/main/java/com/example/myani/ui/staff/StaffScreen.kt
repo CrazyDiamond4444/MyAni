@@ -71,8 +71,8 @@ import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.formatNumber
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
-import com.example.myani.ui.animeitems.StaffCharacterCard
-import com.example.myani.ui.animeitems.StaffMediaCard
+import com.example.myani.ui.items.StaffCharacterCard
+import com.example.myani.ui.items.StaffMediaCard
 import com.example.myani.ui.character.ErrorScreen
 import com.example.myani.ui.media.ButtonInfo
 import com.example.myani.ui.media.OverviewItem

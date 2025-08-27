@@ -213,6 +213,7 @@ query UserInformationQuery($page: Int, $animePage2: Int, $perPage: Int, $charact
       }
       scoreFormat
     }
-
+    isFollower
+    isFollowing
   }
 }

@@ -39,14 +39,12 @@ class SeasonalViewModel(private val apolloClient: ApolloClient, private val isAd
                 if (isAdultBool) {
                     val season = getSeason()
                     val seasonYear = getSeasonYear(season)
-                    println("here: $season $seasonYear")
                     val query = apolloClient.query(SearchSeasonalQuery(
                         page = Optional.presentIfNotNull(currentPage),
                         perPage = Optional.presentIfNotNull(25),
                         season = season,
                         seasonYear = seasonYear))
                         .execute()
-                    println("query: $query")
                     _seasonAnime.value += query.data?.convert() ?: emptyList()
                     hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
                     currentPage++
@@ -54,7 +52,6 @@ class SeasonalViewModel(private val apolloClient: ApolloClient, private val isAd
                 else {
                     val season = getSeason()
                     val seasonYear = getSeasonYear(season)
-                    println("here: $season $seasonYear")
                     val query = apolloClient.query(SearchSeasonalQuery(
                         page = Optional.presentIfNotNull(currentPage),
                         perPage = Optional.presentIfNotNull(25),
@@ -62,7 +59,6 @@ class SeasonalViewModel(private val apolloClient: ApolloClient, private val isAd
                         seasonYear = seasonYear,
                         isAdult = Optional.presentIfNotNull(isAdultBool)))
                         .execute()
-                    println("query: $query")
                     _seasonAnime.value += query.data?.convert() ?: emptyList()
                     hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
                     currentPage++

@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.myani.data.notification.NotificationPermissionScreen
 import com.example.myani.ui.theme.isDark
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.MYANI_AUTH_URL

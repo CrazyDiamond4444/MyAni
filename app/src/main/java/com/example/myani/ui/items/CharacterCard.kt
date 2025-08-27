@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
@@ -7,20 +7,29 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -31,26 +40,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import coil.ImageLoader
 import coil.compose.AsyncImage
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Icon
 import coil.request.ImageRequest
+import com.apollographql.apollo.ApolloClient
+import com.example.myani.data.response.CharacterNode
 import com.example.myani.helper.detectPressAndNavigate
-import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.utils.mediaCoverImageHeight
-import com.example.myani.utils.mediaCoverImageWidth
+import com.example.myani.helper.formatNumberToK
+import com.example.myani.helper.toggleAnimeFavorite
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
-fun AnimeCard(
-    coverImage: String?,
-    title: String?,
-    id: Int,
+fun CharacterCard(
+    character: CharacterNode,
     navController: NavController,
+    imageLoader: ImageLoader,
     context: Context,
-    score: Int?
+    apolloClient: ApolloClient
 ) {
     val isPressed = remember { mutableStateOf(false) }
 
@@ -66,7 +74,8 @@ fun AnimeCard(
     )
 
     val cardModifier = Modifier
-        .size(width = mediaCoverImageWidth, height = mediaCoverImageHeight)
+        .fillMaxWidth()
+        .aspectRatio(145f / 210f) // Maintain the original aspect ratio
         .graphicsLayer {
             scaleX = scale
             scaleY = scale
@@ -74,7 +83,7 @@ fun AnimeCard(
         }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(coverImage)
+        .data(character.image.large)
         .crossfade(true)
         .build()
 
@@ -83,23 +92,24 @@ fun AnimeCard(
             onPress = { isPressed.value = true },
             onRelease = { isPressed.value = false }
         ) {
-            navigateToAnimeDetails(id, navController)
+            navController.navigate("character/${character.id}")
         },
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            AnimeImage(imageRequest)
+            CharacterImage(imageRequest, imageLoader)
             GradientOverlay()
-            AnimeInfo(title, score)
+            CharacterInfo(character,apolloClient)
         }
     }
 }
 
 @Composable
-private fun AnimeImage(imageRequest: ImageRequest) {
+private fun CharacterImage(imageRequest: ImageRequest, imageLoader: ImageLoader) {
     AsyncImage(
         model = imageRequest,
+        imageLoader = imageLoader,
         contentDescription = "Anime Cover Image",
         modifier = Modifier.fillMaxSize(),
         contentScale = ContentScale.Crop
@@ -120,7 +130,10 @@ private fun GradientOverlay() {
 }
 
 @Composable
-private fun AnimeInfo(title: String?, score: Int?) {
+private fun CharacterInfo(character: CharacterNode, apolloClient: ApolloClient) {
+
+    var isFavorite by rememberSaveable { mutableStateOf(character.isFavourite) }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -130,29 +143,31 @@ private fun AnimeInfo(title: String?, score: Int?) {
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Text(
-                text = title ?: "",
-                style = MaterialTheme.typography.bodyLarge.copy(
+                text = character.name.userPreferred ?: "",
+                style = MaterialTheme.typography.bodySmall.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold
                 ),
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            if (score != 0) {
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = Icons.Filled.Star,
-                        contentDescription = null,
-                        tint = Color.Yellow,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = "${score}%",
-                        style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
-                    )
+        }
+        Row(
+            modifier = Modifier.align(Alignment.TopEnd),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            DarkLabelOverlay(text = formatNumberToK(character.favourites))
+            Spacer(modifier = Modifier.width(4.dp))
+            IconButton(onClick = {
+                CoroutineScope(Dispatchers.IO).launch {
+                    if (toggleAnimeFavorite(apolloClient, character.id, "CHARACTER")) isFavorite = !isFavorite
                 }
+            }, Modifier.size(12.dp)) {
+                Icon(
+                    imageVector = Icons.Filled.Favorite,
+                    contentDescription = "Favorite",
+                    tint = if (isFavorite) Color.Red else Color.White
+                )
             }
         }
     }

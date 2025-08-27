@@ -1,5 +1,7 @@
 package com.example.myani.ui.search
 
+import android.content.Context
+import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -8,12 +10,15 @@ import com.apollographql.apollo.api.Optional
 import com.example.SearchAnimeQuery
 import com.example.SearchCharacterQuery
 import com.example.SearchStuffQuery
+import com.example.SearchUserQuery
+import com.example.ToggleFollowMutation
 import com.example.myani.data.response.CharacterImage
 import com.example.myani.data.response.CharacterName
 import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
 import com.example.myani.data.response.StaffName
+import com.example.myani.data.response.UserSearchCard
 import com.example.myani.helper.parseMultiplePairs
 import com.example.type.MediaFormat
 import com.example.type.MediaSeason
@@ -32,9 +37,14 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
     private val _mediaSearchResults = MutableStateFlow<List<Media>>(emptyList())
     val mediaSearchResults: StateFlow<List<Media>> = _mediaSearchResults.asStateFlow()
     private val _characterSearchResults = MutableStateFlow<List<CharacterNode>>(emptyList())
-    val characterSearchResults: StateFlow<List<CharacterNode>> = _characterSearchResults.asStateFlow()
+    val characterSearchResults: StateFlow<List<CharacterNode>> =
+        _characterSearchResults.asStateFlow()
     private val _staffSearchResults = MutableStateFlow<List<Staff>>(emptyList())
     val staffSearchResults: StateFlow<List<Staff>> = _staffSearchResults.asStateFlow()
+
+    private val _userSearchResults = MutableStateFlow<List<UserSearchCard>>(emptyList())
+
+    val userSearchResults: StateFlow<List<UserSearchCard>> = _userSearchResults.asStateFlow()
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
@@ -42,9 +52,8 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
     val year = Instant.now().atZone(ZoneId.systemDefault()).year
 
 
-
     // Filter options
-    val seasonYears = (year+2 downTo 1917).map { it.toString() }
+    val seasonYears = (year + 2 downTo 1917).map { it.toString() }
     val seasons = listOf("WINTER", "SPRING", "SUMMER", "FALL")
     val types = listOf("ANIME", "MANGA", "CHARACTER", "STAFF", "STUDIO", "USER")
     val formats = listOf("TV", "TV_SHORT", "MOVIE", "OVA", "SPECIAL", "ONA", "MUSIC")
@@ -97,7 +106,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
     val selectedStatus: StateFlow<String?> = _selectedStatus.asStateFlow()
 
     val isAdult: StateFlow<Boolean> = _isAdult.asStateFlow()
-    val isOnMyList: StateFlow<Boolean> =_isOnMyList.asStateFlow()
+    val isOnMyList: StateFlow<Boolean> = _isOnMyList.asStateFlow()
 
     private var searchQuery: String = ""
 
@@ -116,6 +125,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
         _mediaSearchResults.value = emptyList()
         _characterSearchResults.value = emptyList()
         _staffSearchResults.value = emptyList()
+        _userSearchResults.value = emptyList()
         performSearch(search)
     }
 
@@ -130,22 +140,46 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                         lateinit var response: com.apollographql.apollo.api.ApolloResponse<SearchAnimeQuery.Data>
 
                         //I know this looks dumb. Planning to change in the future
-                        when(query) {
+                        when (query) {
                             "" -> {
-                                when(_isOnMyList.value){
+                                when (_isOnMyList.value) {
                                     true -> {
                                         response = apolloClient.query(
                                             SearchAnimeQuery(
                                                 search = Optional.absent(),
-                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
-                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
-                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
-                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let {
+                                                    MediaType.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let {
+                                                    MediaSeason.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                seasonYear = Optional.presentIfNotNull(
+                                                    _selectedSeasonYear.value?.toIntOrNull()
+                                                ),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let {
+                                                    MediaFormat.safeValue(
+                                                        it
+                                                    )
+                                                }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
-                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
-                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
-                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let {
+                                                    MediaStatus.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                countryOfOrigin = Optional.presentIfNotNull(
+                                                    _selectedCountry.value
+                                                ),
+                                                sort = Optional.presentIfNotNull(
+                                                    listOf(
+                                                        mapSortOption(_currentSortOption.value)
+                                                    )
+                                                ),
                                                 perPage = Optional.present(50),
                                                 page = Optional.present(_currentPage.value),
                                                 onList = Optional.presentIfNotNull(_isOnMyList.value)
@@ -157,15 +191,39 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                         response = apolloClient.query(
                                             SearchAnimeQuery(
                                                 search = Optional.absent(),
-                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
-                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
-                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
-                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let {
+                                                    MediaType.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let {
+                                                    MediaSeason.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                seasonYear = Optional.presentIfNotNull(
+                                                    _selectedSeasonYear.value?.toIntOrNull()
+                                                ),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let {
+                                                    MediaFormat.safeValue(
+                                                        it
+                                                    )
+                                                }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
-                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
-                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
-                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let {
+                                                    MediaStatus.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                countryOfOrigin = Optional.presentIfNotNull(
+                                                    _selectedCountry.value
+                                                ),
+                                                sort = Optional.presentIfNotNull(
+                                                    listOf(
+                                                        mapSortOption(_currentSortOption.value)
+                                                    )
+                                                ),
                                                 perPage = Optional.present(50),
                                                 page = Optional.present(_currentPage.value),
                                             )
@@ -176,20 +234,44 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                             }
 
                             else -> {
-                                when(_isOnMyList.value){
+                                when (_isOnMyList.value) {
                                     true -> {
                                         response = apolloClient.query(
                                             SearchAnimeQuery(
                                                 search = Optional.presentIfNotNull(query),
-                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
-                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
-                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
-                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let {
+                                                    MediaType.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let {
+                                                    MediaSeason.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                seasonYear = Optional.presentIfNotNull(
+                                                    _selectedSeasonYear.value?.toIntOrNull()
+                                                ),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let {
+                                                    MediaFormat.safeValue(
+                                                        it
+                                                    )
+                                                }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
-                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
-                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
-                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let {
+                                                    MediaStatus.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                countryOfOrigin = Optional.presentIfNotNull(
+                                                    _selectedCountry.value
+                                                ),
+                                                sort = Optional.presentIfNotNull(
+                                                    listOf(
+                                                        mapSortOption(_currentSortOption.value)
+                                                    )
+                                                ),
                                                 perPage = Optional.present(50),
                                                 page = Optional.present(_currentPage.value),
                                                 onList = Optional.presentIfNotNull(_isOnMyList.value)
@@ -201,15 +283,39 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                         response = apolloClient.query(
                                             SearchAnimeQuery(
                                                 search = Optional.presentIfNotNull(query),
-                                                type = Optional.presentIfNotNull(_selectedType.value?.let { MediaType.safeValue(it) }),
-                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let { MediaSeason.safeValue(it) }),
-                                                seasonYear = Optional.presentIfNotNull(_selectedSeasonYear.value?.toIntOrNull()),
-                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let { MediaFormat.safeValue(it) }),
+                                                type = Optional.presentIfNotNull(_selectedType.value?.let {
+                                                    MediaType.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                season = Optional.presentIfNotNull(_selectedSeason.value?.let {
+                                                    MediaSeason.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                seasonYear = Optional.presentIfNotNull(
+                                                    _selectedSeasonYear.value?.toIntOrNull()
+                                                ),
+                                                format = Optional.presentIfNotNull(_selectedFormat.value?.let {
+                                                    MediaFormat.safeValue(
+                                                        it
+                                                    )
+                                                }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
-                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let { MediaStatus.safeValue(it) }),
-                                                countryOfOrigin = Optional.presentIfNotNull(_selectedCountry.value),
-                                                sort = Optional.presentIfNotNull(listOf(mapSortOption(_currentSortOption.value))),
+                                                status = Optional.presentIfNotNull(_selectedStatus.value?.let {
+                                                    MediaStatus.safeValue(
+                                                        it
+                                                    )
+                                                }),
+                                                countryOfOrigin = Optional.presentIfNotNull(
+                                                    _selectedCountry.value
+                                                ),
+                                                sort = Optional.presentIfNotNull(
+                                                    listOf(
+                                                        mapSortOption(_currentSortOption.value)
+                                                    )
+                                                ),
                                                 perPage = Optional.present(50),
                                                 page = Optional.present(_currentPage.value),
                                             )
@@ -260,7 +366,8 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                                     progressVolumes = media.mediaListEntry?.progressVolumes ?: 0,
                                     repeat = media.mediaListEntry?.repeat ?: 0,
                                     private = media.mediaListEntry?.private ?: false,
-                                    hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists ?: false,
+                                    hiddenFromStatusLists = media.mediaListEntry?.hiddenFromStatusLists
+                                        ?: false,
                                     customLists = parseMultiplePairs(media.mediaListEntry?.customLists),
                                     startedAt = com.example.myani.data.response.DateNullable(
                                         day = media.mediaListEntry?.startedAt?.day,
@@ -288,6 +395,7 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                         _isLoading.value = false
                     }
                 }
+
                 "CHARACTER" -> {
                     _isLoading.value = true
                     try {
@@ -325,12 +433,13 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                         } ?: emptyList()
 
                         _characterSearchResults.value += list
-                    }catch (_: Exception) {
+                    } catch (_: Exception) {
                         _mediaSearchResults.value = emptyList()
                     } finally {
                         _isLoading.value = false
                     }
                 }
+
                 "STAFF" -> {
                     _isLoading.value = true
                     try {
@@ -370,7 +479,45 @@ class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
 
                         _staffSearchResults.value += list ?: emptyList()
 
-                    }catch (_: Exception) {
+                    } catch (_: Exception) {
+                        _mediaSearchResults.value = emptyList()
+                    } finally {
+                        _isLoading.value = false
+                    }
+                }
+
+                "USER" -> {
+                    _isLoading.value = true
+                    try {
+                        val response: com.apollographql.apollo.api.ApolloResponse<SearchUserQuery.Data> =
+                            apolloClient.query(
+                                SearchUserQuery(
+                                    search = Optional.presentIfNotNull(query),
+                                    page = Optional.present(_currentPage.value),
+                                    perPage = Optional.present(50)
+                                )
+                            ).execute()
+
+
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+
+                        searchQuery = query
+
+                        val list = response.data?.Page?.users?.filterNotNull()?.map {
+                            UserSearchCard(
+                                id = it.id,
+                                avatar = CharacterImage(
+                                    large = it.avatar?.large ?: "",
+                                    medium = it.avatar?.medium ?: ""
+                                ),
+                                name = it.name,
+                                isFollowing = it.isFollowing
+                            )
+                        }
+
+                        _userSearchResults.value += list ?: emptyList()
+
+                    } catch (_: Exception) {
                         _mediaSearchResults.value = emptyList()
                     } finally {
                         _isLoading.value = false

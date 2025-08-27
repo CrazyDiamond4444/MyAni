@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 import android.annotation.SuppressLint
 import android.widget.Toast

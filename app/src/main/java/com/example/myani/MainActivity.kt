@@ -1,5 +1,8 @@
 package com.example.myani
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -30,6 +33,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        createNotificationChannel()
+
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
 
@@ -55,6 +61,19 @@ class MainActivity : ComponentActivity() {
 
     }
 
+    private fun createNotificationChannel() {
+        val name = "Default Channel"
+        val descriptionText = "Channel for app notifications"
+        val importance = NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel("default_channel", name, importance).apply {
+            description = descriptionText
+        }
+
+        val notificationManager: NotificationManager =
+            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.createNotificationChannel(channel)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
 
@@ -75,6 +94,9 @@ class MainViewModel @Inject constructor(
                 if (fragment != null && fragment.contains("access_token")) {
                     // Extract access token from fragment
                     val accessToken = fragment.substringAfter("access_token=").substringBefore("&")
+
+
+
                     // Store access token in SharedPreferences or use it
                     updateViewer(accessToken, userViewModel, apolloClient)
                 }

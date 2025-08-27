@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
@@ -32,19 +32,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material3.Icon
 import coil.request.ImageRequest
-import com.example.myani.data.response.StaffMediaNode
 import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
 
 @Composable
-fun StaffMediaCard(
-    anime: StaffMediaNode,
+fun AnimeCard(
+    coverImage: String?,
+    title: String?,
+    id: Int,
     navController: NavController,
     context: Context,
-    staffRole: String
+    score: Int?
 ) {
     val isPressed = remember { mutableStateOf(false) }
 
@@ -68,7 +74,7 @@ fun StaffMediaCard(
         }
 
     val imageRequest = ImageRequest.Builder(context)
-        .data(anime.coverImage.large)
+        .data(coverImage)
         .crossfade(true)
         .build()
 
@@ -77,7 +83,7 @@ fun StaffMediaCard(
             onPress = { isPressed.value = true },
             onRelease = { isPressed.value = false }
         ) {
-            navigateToAnimeDetails(anime.id, navController)
+            navigateToAnimeDetails(id, navController)
         },
         shape = RoundedCornerShape(12.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = elevation)
@@ -85,7 +91,7 @@ fun StaffMediaCard(
         Box(modifier = Modifier.fillMaxSize()) {
             AnimeImage(imageRequest)
             GradientOverlay()
-            AnimeInfo(anime, staffRole)
+            AnimeInfo(title, score)
         }
     }
 }
@@ -114,7 +120,7 @@ private fun GradientOverlay() {
 }
 
 @Composable
-private fun AnimeInfo(anime: StaffMediaNode, staffRole: String) {
+private fun AnimeInfo(title: String?, score: Int?) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -124,7 +130,7 @@ private fun AnimeInfo(anime: StaffMediaNode, staffRole: String) {
             modifier = Modifier.align(Alignment.BottomStart)
         ) {
             Text(
-                text = anime.title.userPreferred ?: "",
+                text = title ?: "",
                 style = MaterialTheme.typography.bodyLarge.copy(
                     color = Color.White,
                     fontWeight = FontWeight.Bold
@@ -132,11 +138,22 @@ private fun AnimeInfo(anime: StaffMediaNode, staffRole: String) {
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = staffRole,
-                style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
-            )
+            if (score != 0) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = Color.Yellow,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = "${score}%",
+                        style = MaterialTheme.typography.bodyMedium.copy(color = Color.White)
+                    )
+                }
+            }
         }
     }
 }

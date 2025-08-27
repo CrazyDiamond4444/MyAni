@@ -13,7 +13,8 @@ data class ViewerDetails(
     val previousNames: List<PreviousName?>?,
     val siteUrl: String?,
     val unreadNotificationCount: Int?,
-    val updatedAt: Int?
+    val updatedAt: Int?,
+    val isFollowing: Boolean?
 )
 
 data class PreviousName(

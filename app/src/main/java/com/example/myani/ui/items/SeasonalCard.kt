@@ -1,4 +1,4 @@
-package com.example.myani.ui.animeitems
+package com.example.myani.ui.items
 
 
 //noinspection UsingMaterialAndMaterial3Libraries
