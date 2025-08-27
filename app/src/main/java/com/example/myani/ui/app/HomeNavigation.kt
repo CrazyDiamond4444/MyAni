@@ -70,6 +70,8 @@ import com.example.myani.ui.search.SearchViewModelFactory
 import com.example.myani.ui.seasonal.SeasonalView
 import com.example.myani.ui.seasonal.SeasonalViewModel
 import com.example.myani.ui.seasonal.SeasonalViewModelFactory
+import com.example.myani.ui.settings.SettingsView
+import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreen
@@ -82,7 +84,7 @@ import com.example.myani.ui.userlist.UserMangaListViewModelFactory
 
 
 @Composable
-fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
+fun AppContent(windowInsetsController: WindowInsetsControllerCompat, settingsViewModel: SettingsViewModel) {
     val context = LocalContext.current
     val imageLoader = ImageLoader.Builder(context)
         .crossfade(true)
@@ -100,7 +102,7 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat) {
     windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
 
     if (user != null)
-        ProvideApolloClient(user, imageLoader, userPreferencesRepository)
+        ProvideApolloClient(user, imageLoader, userPreferencesRepository, settingsViewModel)
 }
 
 
@@ -109,6 +111,7 @@ fun ProvideApolloClient(
     user: User,
     imageLoader: ImageLoader,
     userPreferencesRepository: UserPreferencesRepository,
+    settingsViewModel: SettingsViewModel
 ) {
 
     val userViewModel = viewModel<UserViewModel>()
@@ -153,7 +156,8 @@ fun ProvideApolloClient(
         apolloClient = apolloClient,
         imageLoader = imageLoader,
         user = user,
-        userPreferencesRepository = userPreferencesRepository
+        userPreferencesRepository = userPreferencesRepository,
+        settingsViewModel = settingsViewModel
     )
 }
 
@@ -164,6 +168,7 @@ fun MyApp(
     imageLoader: ImageLoader,
     user: User,
     userPreferencesRepository: UserPreferencesRepository,
+    settingsViewModel: SettingsViewModel
 ) {
     val navController = rememberNavController()
 
@@ -438,6 +443,10 @@ fun MyApp(
                 val userId = remember { backStackEntry.arguments?.getInt("userId") ?: 0}
 
                 Profile2Screen(viewModel, navController, userId, false, authUserId)
+            }
+
+            composable(route = "settings") {
+                SettingsView(navController, settingsViewModel)
             }
 
             composable(route = "genre") {

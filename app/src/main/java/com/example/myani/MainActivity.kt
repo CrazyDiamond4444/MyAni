@@ -17,18 +17,24 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
+import com.example.myani.data.user.datastore.UserSettingsRepository
+import com.example.myani.data.user.datastore.UserSettingsRepositoryImpl
 import com.example.myani.data.user.datastore.UserViewModel
+import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
 import com.example.myani.ui.app.AppContent
+import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.theme.MyAniTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.getValue
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    private lateinit var settingsViewModel: SettingsViewModel
     private val viewModel: MainViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,11 +57,17 @@ class MainActivity : ComponentActivity() {
             )
         }
 
+        val userSettingsRepository = UserSettingsRepositoryImpl(dataStore)
+        settingsViewModel = SettingsViewModel(userSettingsRepository)
+
+        // Initialize theme from saved settings
+        settingsViewModel.initializeTheme()
+
         setContent {
             Modifier.fillMaxSize()
 
-            MyAniTheme {
-                AppContent(windowInsetsController)
+            MyAniTheme(settingsViewModel) {
+                AppContent(windowInsetsController, settingsViewModel)
             }
         }
 

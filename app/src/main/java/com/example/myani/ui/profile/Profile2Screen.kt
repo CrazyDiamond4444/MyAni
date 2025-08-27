@@ -160,7 +160,7 @@ fun Profile2ScreenContent(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(onBackPress = { navController.popBackStack() })
+            TopBar(onBackPress = { navController.popBackStack() }, title = null)
         }
     ) {
         LazyColumn {

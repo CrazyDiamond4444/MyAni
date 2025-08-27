@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Settings // Added import for Settings icon
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -164,7 +165,7 @@ fun ProfileScreenContent(
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
-            TopBar(onBackPress = { navController.popBackStack() })
+            TopBar(onBackPress = { navController.popBackStack() }, title = null)
         }
     ) {
         LazyColumn {
@@ -443,6 +444,20 @@ fun ProfileDetails(
                     )
                 }
                 if(isViewer) {
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    IconButton(
+                        onClick = { navController.navigate("settings") },
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Box(modifier = Modifier.padding(end = 8.dp)) {
