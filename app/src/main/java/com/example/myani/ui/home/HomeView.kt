@@ -1,12 +1,9 @@
 package com.example.myani.ui.home
 
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.pm.PackageManager
 import android.content.res.Configuration
-import android.os.Build
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.LinearEasing
@@ -74,7 +71,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
@@ -86,7 +82,6 @@ import coil.request.ImageRequest
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.converter.AiringSchedule
-import com.example.myani.data.notification.NotificationPermissionScreen
 import com.example.myani.data.response.Media
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.FullscreenImageViewer
@@ -94,10 +89,10 @@ import com.example.myani.helper.airingAt
 import com.example.myani.helper.colorFromString
 import com.example.myani.helper.getColorHex
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.exploretab.IconGrid
 import com.example.myani.ui.items.AiringAnimeCard
 import com.example.myani.ui.items.AnimeCard
 import com.example.myani.ui.items.PageIndicator
-import com.example.myani.ui.exploretab.IconGrid
 import com.example.myani.ui.navbar.BottomNavBar
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")

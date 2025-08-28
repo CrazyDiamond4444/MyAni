@@ -7,7 +7,6 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -20,7 +19,6 @@ import com.example.myani.R
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
@@ -45,7 +43,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
             val response = apolloClient.query(query).execute()
 
-            println(response.data)
+//            println(response.data)
 
 
             if (response.hasErrors()) {
@@ -66,37 +64,50 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 return Result.success()
             }
 
-            println("Notifications: $notifications")
+//            println("Notifications: $notifications")
 
-            val storedCount = sharedPreferences.lastTimeNotificationCheck.first()
+            val storedCount = sharedPreferences.getLatestNotificationCheckTime()
 
             var unreadNotificationCount = viewer.unreadNotificationCount ?: 0
 
             val currentTimeMillis = System.currentTimeMillis()
-            println("Current time in milliseconds: $currentTimeMillis")
+//            println("Current time in milliseconds: $currentTimeMillis")
 
             if (unreadNotificationCount != 0) {
-                if (storedCount?.toInt() == null) {
+//                println("here2")
+                if (storedCount == null) {
+//                    println("here")
                     notifications.forEach { it->
                         if (it?.onAiringNotification != null)
                             onAiringNotification(it.onAiringNotification)
                         unreadNotificationCount--
-                        if (unreadNotificationCount == 0)
-                            return@forEach
+                        if (unreadNotificationCount == 0){
+                            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+                            return Result.success()
+                        }
+
                     }
                 } else {
+//                    println("here1")
                     notifications.forEach { it->
                         it?.onAiringNotification?.createdAt.let { it1->
-                            if (it?.onAiringNotification != null)
-                                onAiringNotification(it.onAiringNotification)
+//                            println("it1: $it1")
                             if (it1 != null) {
-                                if (it1 > storedCount.toInt())
-                                    return@forEach
+                                if (it1 < storedCount.toLong()) {
+                                    println("here3")
+                                    sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+                                    return Result.success()
+                                }
+                                else if (it?.onAiringNotification != null) {
+                                    onAiringNotification(it.onAiringNotification)
+                                }
                             }
                         }
                     }
                 }
             }
+
+            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
 
             Result.success()
 
@@ -107,7 +118,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
     }
 
 
-    private fun onAiringNotification(notification: NotificationsQuery.OnAiringNotification?) {
+    private suspend fun onAiringNotification(notification: NotificationsQuery.OnAiringNotification?) {
 
         //println("notification: ${notification.onAiringNotification}")
         val title: String = "New Episode Alert"
@@ -117,7 +128,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
         val imageUrl = notification?.media?.coverImage?.medium ?: ""
 
 
-        // Check for notification permission before showing notification
         if (ActivityCompat.checkSelfPermission(
                 context,
                 android.Manifest.permission.POST_NOTIFICATIONS
@@ -127,6 +137,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
             return
         }
 
+        /*
         // Build and display the notification
         val builder = NotificationCompat.Builder(context, "default_channel")
             .setSmallIcon(R.drawable.ic_notification)
@@ -145,6 +156,9 @@ class AnilistNotificationWorker @AssistedInject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to show notification", e)
         }
+        */
+
+        showNotificationWithImage(context, title, content, imageUrl)
     }
 
     /**
@@ -153,11 +167,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
      * This function constructs and displays a notification. If an `imageUrl` is provided and valid,
      * it attempts to load the image and display it as a large icon and in a BigPictureStyle.
      * If image loading fails or no `imageUrl` is provided, a default small icon is used.
-     *
-     * @param context The application context.
-     * @param title The title of the notification.
-     * @param content The main text content of the notification.
-     * @param imageUrl The URL of the image to display in the notification. Can be empty.
      */
     private suspend fun showNotificationWithImage(context: Context, title: String, content: String, imageUrl: String) {
         val builder = NotificationCompat.Builder(context, "default_channel")
@@ -166,20 +175,17 @@ class AnilistNotificationWorker @AssistedInject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
 
-        // If we have an image URL, try to load it
         if (imageUrl.isNotEmpty()) {
             try {
                 val bitmap = loadImageAsBitmap(imageUrl)
                 if (bitmap != null) {
                     builder.setLargeIcon(bitmap)
-                    // For anime covers, you might want to use a big picture style
                     builder.setStyle(
                         NotificationCompat.BigPictureStyle()
                             .bigPicture(bitmap)
-                            .bigLargeIcon(null as Bitmap?) // Hide large icon when expanded
+                            .bigLargeIcon(null as Bitmap?)
                     )
                 } else {
-                    // Fallback to default icon if image loading fails
                     builder.setSmallIcon(R.drawable.ic_notification)
                 }
             } catch (e: Exception) {
@@ -187,7 +193,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 builder.setSmallIcon(R.drawable.ic_notification)
             }
         } else {
-            // No image URL, use default icon
             builder.setSmallIcon(R.drawable.ic_notification)
         }
 
@@ -198,7 +203,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 Glide.with(context)
                     .asBitmap()
                     .load(imageUrl)
-                    .override(256, 256) // Resize to reasonable size for notifications
+                    .override(256, 256)
                     .centerCrop()
                     .into(object : CustomTarget<Bitmap>() {
                         override fun onLoadCleared(placeholder: Drawable?) {
@@ -228,7 +233,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
             }
 
             continuation.invokeOnCancellation {
-                // Clean up Glide request if coroutine is cancelled
                 Glide.with(context).clear(object : CustomTarget<Bitmap>() {
                     override fun onResourceReady(
                         resource: Bitmap,
@@ -241,4 +245,3 @@ class AnilistNotificationWorker @AssistedInject constructor(
         }
     }
 }
-

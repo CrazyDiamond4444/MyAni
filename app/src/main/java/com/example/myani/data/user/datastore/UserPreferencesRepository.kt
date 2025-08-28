@@ -22,11 +22,7 @@ fun <T> DataStore<Preferences>.getValue(key: Preferences.Key<T>) = data.map { it
 @Singleton
 class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) {
 
-    val accessToken = dataStore.getValue(stringPreferencesKey("access_token"))
-
     private val last_time_notification_check = stringPreferencesKey("last_time_notification_check")
-
-    val lastTimeNotificationCheck = dataStore.getValue(longPreferencesKey("last_time_notification_check"))
 
     private val USER_ID = stringPreferencesKey("user_id")
     private val USER_NAME = stringPreferencesKey("user_name")
@@ -81,6 +77,10 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
         dataStore.edit { preferences ->
             preferences[last_time_notification_check] = time.toString()
         }
+    }
+
+    suspend fun getLatestNotificationCheckTime(): String? {
+        return dataStore.data.first()[last_time_notification_check]
     }
 
     suspend fun saveToken(tokenValue: String) {
