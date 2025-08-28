@@ -63,7 +63,7 @@ class MyApplication : Application(), Configuration.Provider {
         println("Scheduling notification worker")
 
         // Use PeriodicWorkRequest for recurring work
-        val notificationWorkRequest = PeriodicWorkRequestBuilder<AnilistNotificationWorker>(15, TimeUnit.MINUTES)
+        val notificationWorkRequest = OneTimeWorkRequestBuilder<AnilistNotificationWorker>()
             .setConstraints(constraints)
             .build()
 
@@ -72,11 +72,7 @@ class MyApplication : Application(), Configuration.Provider {
             .build()
 
         // Enqueue both as unique periodic work
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork(
-            "anilist_notification_worker", // Unique name for notification worker
-            ExistingPeriodicWorkPolicy.KEEP,
-            notificationWorkRequest
-        )
+        WorkManager.getInstance(this).enqueue(notificationWorkRequest)
 
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "genre_worker",

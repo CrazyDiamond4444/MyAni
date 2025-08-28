@@ -14,6 +14,7 @@ import com.apollographql.apollo.api.Optional
 import com.example.NotificationsQuery
 import com.example.myani.R
 import com.example.myani.data.user.datastore.UserPreferencesRepository
+import com.example.myani.helper.copyToClipboard
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.flow.first
@@ -24,6 +25,7 @@ private const val TAG = "AnilistNotificationWorker"
 class AnilistNotificationWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParams: WorkerParameters,
+    private val apolloClient: ApolloClient,
     private val sharedPreferences: UserPreferencesRepository
 ) : CoroutineWorker(appContext = context, params = workerParams) {
 
@@ -31,17 +33,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
         Log.d(TAG, "Starting notification worker...")
 
         return try {
-            val accessToken = sharedPreferences.accessToken.first()
-
-            if (accessToken?.isEmpty() == true)
-                return Result.success()
-
-            val apolloClient: ApolloClient = ApolloClient.Builder()
-                .serverUrl("https://graphql.anilist.co")
-                .addHttpHeader("Authorization", "Bearer $accessToken")
-                .build()
-
-
             // 1. Build the GraphQL query
             val query = NotificationsQuery(
                 page = Optional.presentIfNotNull(1),
@@ -53,7 +44,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
 
             if (response.hasErrors()) {
-                Log.e(TAG, "GraphQL errors: ${response.errors}")
+                println("GraphQL errors: ${response.errors}")
                 return Result.retry()
             }
 
@@ -61,14 +52,16 @@ class AnilistNotificationWorker @AssistedInject constructor(
             val notifications = response.data?.Page?.notifications
 
             if (viewer == null) {
-                Log.w(TAG, "No viewer data - user might not be authenticated")
+                println("No viewer data - user might not be authenticated")
                 return Result.success()
             }
 
             if (notifications == null) {
-                Log.w(TAG, "No notifications data")
+                println("No notifications data")
                 return Result.success()
             }
+
+            println("Notifications: $notifications")
 
             val storedCount = sharedPreferences.lastTimeNotificationCheck.first()
 
@@ -78,6 +71,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
             println("Current time in milliseconds: $currentTimeMillis")
 
             notifications.forEach { it->
+                println("it: ${it?.onAiringNotification?.media?.title?.userPreferred}")
                 it?.onAiringNotification?.createdAt?.let { it1 ->
 
                     if (unreadNotificationCount != 0) {
@@ -98,14 +92,15 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
         } catch (e: Exception) {
             Log.e(TAG, "Error in notification worker", e)
-            // Network error or other exception, retry later
             Result.retry()
         }
     }
 
 
     private fun createNotificationFromApi(notification: NotificationsQuery.Notification) {
-        Log.d(TAG, "Creating notification from API data")
+
+        //println("notification: ${notification.onAiringNotification}")
+
 
         val title: String
         val content: String
