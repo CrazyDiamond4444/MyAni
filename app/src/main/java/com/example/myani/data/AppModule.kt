@@ -11,6 +11,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import jakarta.inject.Named
 import jakarta.inject.Singleton
 
 const val bearerToken = "BEARER_TOKEN"
@@ -19,22 +20,26 @@ const val bearerToken = "BEARER_TOKEN"
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    // The UserPreferencesRepository is already annotated with @Singleton and @Inject,
-    // so Hilt knows how to provide it automatically. No @Provides function is needed for it.
-
     @Provides
     @Singleton
     fun provideApolloClient(authInterceptor: AuthInterceptor): ApolloClient {
-        // Hilt will automatically create and pass the AuthInterceptor instance here.
         return ApolloClient.Builder()
             .serverUrl("https://graphql.anilist.co")
-            .addHttpInterceptor(authInterceptor) // Add the interceptor to the client
+            .addHttpInterceptor(authInterceptor)
             .build()
     }
 
     @Provides
     @Singleton
-    fun provideSharedPreferences(@ApplicationContext context: Context): SharedPreferences {
+    @Named("notification_prefs")
+    fun provideNotificationSharedPreferences(@ApplicationContext context: Context): SharedPreferences {
         return context.getSharedPreferences("notification_prefs", Context.MODE_PRIVATE)
+    }
+
+    @Provides
+    @Singleton
+    @Named("user_prefs")
+    fun provideUserSharedPreferences(@ApplicationContext context: Context): SharedPreferences {
+        return context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
     }
 }

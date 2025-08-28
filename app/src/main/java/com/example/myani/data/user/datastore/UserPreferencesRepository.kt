@@ -16,8 +16,13 @@ import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 import javax.inject.Singleton
 
+
+fun <T> DataStore<Preferences>.getValue(key: Preferences.Key<T>) = data.map { it[key] }
+
 @Singleton
 class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) {
+
+    val accessToken = dataStore.getValue(stringPreferencesKey("access_token"))
 
     private val USER_ID = stringPreferencesKey("user_id")
     private val USER_NAME = stringPreferencesKey("user_name")

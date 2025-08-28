@@ -24,6 +24,7 @@ import com.example.myani.ui.theme.backgroundColor
 @Composable
 fun TopBar(
     onBackPress: () -> Unit,
+    title: String?
 ) {
     val context = LocalContext.current
 
@@ -41,7 +42,7 @@ fun TopBar(
         title = {
             Box(modifier = Modifier.height(24.dp)) {
                 Text(
-                    text = "",
+                    text = title.toString(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,
