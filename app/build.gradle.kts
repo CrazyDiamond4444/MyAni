@@ -3,11 +3,9 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.org.jetbrains.kotlin.android)
     id("com.apollographql.apollo") version "4.3.3"
-    id("kotlin-kapt")
+    id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id ("kotlinx-serialization")
-
-
 }
 
 android {
@@ -91,8 +89,6 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose.android)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(libs.androidx.browser)
-    implementation(libs.androidx.hilt.common)
-    implementation(libs.androidx.hilt.work)
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.runtime.livedata)
     implementation(libs.accompanist.permissions)
@@ -105,7 +101,6 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.apollo.runtime)
-
 
     implementation (libs.rxjava)
     implementation (libs.glide)
@@ -120,7 +115,9 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.hilt.android)
-    kapt(libs.hilt.android.compiler)
+    implementation(libs.androidx.hilt.work)
+    ksp(libs.hilt.android.compiler)//Important dependencies
+    ksp(libs.androidx.hilt.compiler)//Important dependencies
 
     implementation(libs.androidx.navigation.compose)
 
@@ -136,9 +133,6 @@ java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(17)
     }
-}
-kapt {
-    correctErrorTypes = true
 }
 apollo {
     service("service") {

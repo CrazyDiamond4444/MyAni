@@ -20,23 +20,30 @@ import dagger.hilt.android.HiltAndroidApp
 import dagger.hilt.components.SingletonComponent
 import jakarta.inject.Inject
 import java.util.concurrent.TimeUnit
+import kotlin.jvm.java
 
 @HiltAndroidApp
 class MyApplication : Application(), Configuration.Provider {
 
-    // Define an EntryPoint to get the HiltWorkerFactory from the SingletonComponent.
-    @EntryPoint
-    @InstallIn(SingletonComponent::class)
-    interface HiltWorkerFactoryEntryPoint {
-        fun hiltWorkerFactory(): HiltWorkerFactory
-    }
+//    @EntryPoint
+//    @InstallIn(SingletonComponent::class)
+//    interface HiltWorkerFactoryEntryPoint {
+//        fun hiltWorkerFactory(): HiltWorkerFactory
+//    }
+//
+//    override val workManagerConfiguration: Configuration
+//        get() = Configuration.Builder()
+//            .setWorkerFactory(
+//                EntryPointAccessors.fromApplication(this, HiltWorkerFactoryEntryPoint::class.java).hiltWorkerFactory()
+//            )
+//            .build()
 
-    // This is the correct and robust way to provide the configuration.
+    @Inject lateinit var workerFactory: HiltWorkerFactory
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(
-                // Use the EntryPoint to get the factory instance.
-                EntryPointAccessors.fromApplication(this, HiltWorkerFactoryEntryPoint::class.java).hiltWorkerFactory()
+                workerFactory
             )
             .build()
 
@@ -44,6 +51,9 @@ class MyApplication : Application(), Configuration.Provider {
         super.onCreate()
         scheduleApiWorker()
     }
+
+
+
 
     private fun scheduleApiWorker() {
         val constraints = Constraints.Builder()
