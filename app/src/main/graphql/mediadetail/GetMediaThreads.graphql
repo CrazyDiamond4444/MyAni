@@ -1,0 +1,31 @@
+query MediaThreads($page: Int, $perPage: Int, $mediaCategoryId: Int, $sort: [ThreadSort]) {
+  Page(page: $page, perPage: $perPage) {
+    threads(mediaCategoryId: $mediaCategoryId, sort: $sort) {
+      id
+      title
+      body
+      viewCount
+      likeCount
+      isLiked
+      isSubscribed
+      totalReplies: replyCount
+      isLocked
+      user {
+        id
+        name
+        avatar {
+          large
+          medium
+        }
+      }
+      createdAt
+    }
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+  }
+}

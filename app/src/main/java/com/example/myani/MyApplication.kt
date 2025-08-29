@@ -52,7 +52,7 @@ class MyApplication : Application(), Configuration.Provider {
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        println("Scheduling notification worker")
+//        println("Scheduling notification worker")
 
 
 

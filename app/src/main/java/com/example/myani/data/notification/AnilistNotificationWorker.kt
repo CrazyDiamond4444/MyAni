@@ -94,7 +94,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
 //                            println("it1: $it1")
                             if (it1 != null) {
                                 if (it1 < storedCount.toLong()) {
-                                    println("here3")
+//                                    println("here3")
                                     sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
                                     return Result.success()
                                 }
