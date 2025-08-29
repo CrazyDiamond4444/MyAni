@@ -17,7 +17,7 @@ class AuthInterceptor @Inject constructor(
         chain: HttpInterceptorChain
     ): HttpResponse {
         // Fetch the latest token from the repository. .first() gets the current value.
-        val token = prefsRepository.accessToken
+        val token = prefsRepository.getToken()
 
         if (token.toString().isEmpty())
             println("empty token !!!")

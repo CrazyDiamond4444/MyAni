@@ -2,22 +2,25 @@ package com.example.myani.data.notification
 
 import android.content.Context
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.bumptech.glide.Glide
+import com.bumptech.glide.request.target.CustomTarget
 import com.example.NotificationsQuery
 import com.example.myani.R
 import com.example.myani.data.user.datastore.UserPreferencesRepository
-import com.example.myani.helper.copyToClipboard
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlin.coroutines.resume
 
 private const val TAG = "AnilistNotificationWorker"
 
@@ -30,8 +33,6 @@ class AnilistNotificationWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext = context, params = workerParams) {
 
     override suspend fun doWork(): Result {
-        Log.d(TAG, "Starting notification worker...")
-
         return try {
             // 1. Build the GraphQL query
             val query = NotificationsQuery(
@@ -41,6 +42,8 @@ class AnilistNotificationWorker @AssistedInject constructor(
             )
 
             val response = apolloClient.query(query).execute()
+
+//            println(response.data)
 
 
             if (response.hasErrors()) {
@@ -61,32 +64,50 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 return Result.success()
             }
 
-            println("Notifications: $notifications")
+//            println("Notifications: $notifications")
 
-            val storedCount = sharedPreferences.lastTimeNotificationCheck.first()
+            val storedCount = sharedPreferences.getLatestNotificationCheckTime()
 
             var unreadNotificationCount = viewer.unreadNotificationCount ?: 0
 
             val currentTimeMillis = System.currentTimeMillis()
-            println("Current time in milliseconds: $currentTimeMillis")
+//            println("Current time in milliseconds: $currentTimeMillis")
 
-            notifications.forEach { it->
-                println("it: ${it?.onAiringNotification?.media?.title?.userPreferred}")
-                it?.onAiringNotification?.createdAt?.let { it1 ->
-
-                    if (unreadNotificationCount != 0) {
-                        if (storedCount?.toInt() == null) {
-                            while (unreadNotificationCount > 0) {
-                                createNotificationFromApi(it)
-                                unreadNotificationCount--
-                            }
-                        } else if (it1 > storedCount.toInt()) {
-                            createNotificationFromApi(it)
+            if (unreadNotificationCount != 0) {
+//                println("here2")
+                if (storedCount == null) {
+//                    println("here")
+                    notifications.forEach { it->
+                        if (it?.onAiringNotification != null)
+                            onAiringNotification(it.onAiringNotification)
+                        unreadNotificationCount--
+                        if (unreadNotificationCount == 0){
                             sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+                            return Result.success()
+                        }
+
+                    }
+                } else {
+//                    println("here1")
+                    notifications.forEach { it->
+                        it?.onAiringNotification?.createdAt.let { it1->
+//                            println("it1: $it1")
+                            if (it1 != null) {
+                                if (it1 < storedCount.toLong()) {
+//                                    println("here3")
+                                    sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+                                    return Result.success()
+                                }
+                                else if (it?.onAiringNotification != null) {
+                                    onAiringNotification(it.onAiringNotification)
+                                }
+                            }
                         }
                     }
                 }
             }
+
+            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
 
             Result.success()
 
@@ -97,49 +118,16 @@ class AnilistNotificationWorker @AssistedInject constructor(
     }
 
 
-    private fun createNotificationFromApi(notification: NotificationsQuery.Notification) {
+    private suspend fun onAiringNotification(notification: NotificationsQuery.OnAiringNotification?) {
 
         //println("notification: ${notification.onAiringNotification}")
+        val title: String = "New Episode Alert"
+        val animeName = notification?.media?.title?.userPreferred ?: "Unknown Anime"
+        val episode = notification?.episode
+        val content = "$animeName episode $episode just aired!"
+        val imageUrl = notification?.media?.coverImage?.medium ?: ""
 
 
-        val title: String
-        val content: String
-
-        // Create user-friendly text based on notification type
-        when {
-            notification.onAiringNotification != null -> {
-                title = "New Episode Alert"
-                val animeName = notification.onAiringNotification.media?.title?.userPreferred ?: "Unknown Anime"
-                val episode = notification.onAiringNotification.episode
-                content = "$animeName episode $episode just aired!"
-            }
-            notification.onFollowingNotification != null -> {
-                title = "New Follower"
-                val userName = notification.onFollowingNotification.user?.name ?: "Someone"
-                content = "$userName started following you."
-            }
-            notification.onActivityReplyNotification != null -> {
-                title = "New Reply"
-                val userName = notification.onActivityReplyNotification.user?.name ?: "Someone"
-                content = "$userName replied to your activity."
-            }
-            notification.onActivityLikeNotification != null -> {
-                title = "Activity Liked"
-                val userName = notification.onActivityLikeNotification.user?.name ?: "Someone"
-                content = "$userName liked your activity."
-            }
-            notification.onActivityReplyLikeNotification != null -> {
-                title = "Reply Liked"
-                val userName = notification.onActivityReplyLikeNotification.user?.name ?: "Someone"
-                content = "$userName liked your reply."
-            }
-            else -> {
-                title = "New Notification"
-                content = "You have new activity on Anilist."
-            }
-        }
-
-        // Check for notification permission before showing notification
         if (ActivityCompat.checkSelfPermission(
                 context,
                 android.Manifest.permission.POST_NOTIFICATIONS
@@ -149,9 +137,10 @@ class AnilistNotificationWorker @AssistedInject constructor(
             return
         }
 
+        /*
         // Build and display the notification
         val builder = NotificationCompat.Builder(context, "default_channel")
-            .setSmallIcon(R.drawable.ic_notification) // Make sure this icon exists
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -166,6 +155,93 @@ class AnilistNotificationWorker @AssistedInject constructor(
             }
         } catch (e: Exception) {
             Log.e(TAG, "Failed to show notification", e)
+        }
+        */
+
+        showNotificationWithImage(context, title, content, imageUrl)
+    }
+
+    /**
+     * Shows a notification with an image.
+     *
+     * This function constructs and displays a notification. If an `imageUrl` is provided and valid,
+     * it attempts to load the image and display it as a large icon and in a BigPictureStyle.
+     * If image loading fails or no `imageUrl` is provided, a default small icon is used.
+     */
+    private suspend fun showNotificationWithImage(context: Context, title: String, content: String, imageUrl: String) {
+        val builder = NotificationCompat.Builder(context, "default_channel")
+            .setContentTitle(title)
+            .setContentText(content)
+            .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setAutoCancel(true)
+
+        if (imageUrl.isNotEmpty()) {
+            try {
+                val bitmap = loadImageAsBitmap(imageUrl)
+                if (bitmap != null) {
+                    builder.setLargeIcon(bitmap)
+                    builder.setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(bitmap)
+                            .bigLargeIcon(null as Bitmap?)
+                    )
+                } else {
+                    builder.setSmallIcon(R.drawable.ic_notification)
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to load image: $imageUrl", e)
+                builder.setSmallIcon(R.drawable.ic_notification)
+            }
+        } else {
+            builder.setSmallIcon(R.drawable.ic_notification)
+        }
+
+    }
+    private suspend fun loadImageAsBitmap(imageUrl: String): Bitmap? {
+        return suspendCancellableCoroutine { continuation ->
+            try {
+                Glide.with(context)
+                    .asBitmap()
+                    .load(imageUrl)
+                    .override(256, 256)
+                    .centerCrop()
+                    .into(object : CustomTarget<Bitmap>() {
+                        override fun onLoadCleared(placeholder: Drawable?) {
+                            if (continuation.isActive) {
+                                continuation.resume(null)
+                            }
+                        }
+
+                        override fun onLoadFailed(errorDrawable: Drawable?) {
+                            if (continuation.isActive) {
+                                continuation.resume(null)
+                            }
+                        }
+
+                        override fun onResourceReady(
+                            resource: Bitmap,
+                            transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?
+                        ) {
+                            continuation.resume(resource)
+                        }
+                    })
+            } catch (e: Exception) {
+                Log.e(TAG, "Error loading image with Glide", e)
+                if (continuation.isActive) {
+                    continuation.resume(null)
+                }
+            }
+
+            continuation.invokeOnCancellation {
+                Glide.with(context).clear(object : CustomTarget<Bitmap>() {
+                    override fun onResourceReady(
+                        resource: Bitmap,
+                        transition: com.bumptech.glide.request.transition.Transition<in Bitmap>?
+                    ) {}
+
+                    override fun onLoadCleared(placeholder: Drawable?) {}
+                })
+            }
         }
     }
 }

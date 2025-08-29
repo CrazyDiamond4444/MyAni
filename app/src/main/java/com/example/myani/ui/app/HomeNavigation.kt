@@ -468,6 +468,10 @@ fun MyApp(
                     navController = navController
                 )
             }
+
+            composable(route = "thread/{threadId}") {
+
+            }
         }
     }
 
