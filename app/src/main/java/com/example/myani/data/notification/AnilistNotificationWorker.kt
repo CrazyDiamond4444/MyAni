@@ -1,7 +1,6 @@
 package com.example.myani.data.notification
 
 import android.content.Context
-import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.util.Log
 import androidx.core.app.ActivityCompat
@@ -11,15 +10,15 @@ import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.apollographql.apollo.ApolloClient
+import com.apollographql.apollo.api.Optional
 import com.example.NotificationsQuery
+import com.example.myani.R
+import com.example.myani.data.user.datastore.UserPreferencesRepository
+import com.example.myani.helper.copyToClipboard
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
-import androidx.core.content.edit
-import com.apollographql.apollo.api.Optional
-import com.example.myani.R
-import jakarta.inject.Named
+import kotlinx.coroutines.flow.first
 
-const val KEY_LAST_NOTIFICATION_COUNT = "last_notification_count"
 private const val TAG = "AnilistNotificationWorker"
 
 @HiltWorker
@@ -27,20 +26,13 @@ class AnilistNotificationWorker @AssistedInject constructor(
     @Assisted private val context: Context,
     @Assisted workerParams: WorkerParameters,
     private val apolloClient: ApolloClient,
-    @Named("notification_prefs") private val sharedPreferences: SharedPreferences
-) : CoroutineWorker(context, workerParams) {
+    private val sharedPreferences: UserPreferencesRepository
+) : CoroutineWorker(appContext = context, params = workerParams) {
 
     override suspend fun doWork(): Result {
         Log.d(TAG, "Starting notification worker...")
 
         return try {
-            // Check if user is authenticated first
-            val hasAuthToken = checkAuthToken()
-            if (!hasAuthToken) {
-                Log.w(TAG, "No auth token found, skipping notification check")
-                return Result.success() // Don't retry if not authenticated
-            }
-
             // 1. Build the GraphQL query
             val query = NotificationsQuery(
                 page = Optional.presentIfNotNull(1),
@@ -48,14 +40,11 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 resetCount = Optional.presentIfNotNull(false)
             )
 
-            Log.d(TAG, "Executing GraphQL query...")
             val response = apolloClient.query(query).execute()
 
-            Log.d(TAG, "Query executed, checking response...")
 
-            // 2. Check for successful response and data
             if (response.hasErrors()) {
-                Log.e(TAG, "GraphQL errors: ${response.errors}")
+                println("GraphQL errors: ${response.errors}")
                 return Result.retry()
             }
 
@@ -63,56 +52,55 @@ class AnilistNotificationWorker @AssistedInject constructor(
             val notifications = response.data?.Page?.notifications
 
             if (viewer == null) {
-                Log.w(TAG, "No viewer data - user might not be authenticated")
+                println("No viewer data - user might not be authenticated")
                 return Result.success()
             }
 
             if (notifications == null) {
-                Log.w(TAG, "No notifications data")
+                println("No notifications data")
                 return Result.success()
             }
 
-            // 3. Compare notification counts
-            val remoteCount = viewer.unreadNotificationCount ?: 0
-            val storedCount = sharedPreferences.getInt(KEY_LAST_NOTIFICATION_COUNT, 0)
+            println("Notifications: $notifications")
 
-            Log.d(TAG, "Remote count: $remoteCount, Stored count: $storedCount")
+            val storedCount = sharedPreferences.lastTimeNotificationCheck.first()
 
-            if (remoteCount > storedCount) {
-                Log.d(TAG, "New notifications found!")
-                // We have new notifications!
-                val latestNotification = notifications.firstOrNull()
-                latestNotification?.let {
-                    // 4. Create and show a notification for the newest item
-                    createNotificationFromApi(it)
+            var unreadNotificationCount = viewer.unreadNotificationCount ?: 0
+
+            val currentTimeMillis = System.currentTimeMillis()
+            println("Current time in milliseconds: $currentTimeMillis")
+
+            notifications.forEach { it->
+                println("it: ${it?.onAiringNotification?.media?.title?.userPreferred}")
+                it?.onAiringNotification?.createdAt?.let { it1 ->
+
+                    if (unreadNotificationCount != 0) {
+                        if (storedCount?.toInt() == null) {
+                            while (unreadNotificationCount > 0) {
+                                createNotificationFromApi(it)
+                                unreadNotificationCount--
+                            }
+                        } else if (it1 > storedCount.toInt()) {
+                            createNotificationFromApi(it)
+                            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+                        }
+                    }
                 }
-            } else {
-                Log.d(TAG, "No new notifications")
             }
 
-            // 5. Update the stored count
-            sharedPreferences.edit { putInt(KEY_LAST_NOTIFICATION_COUNT, remoteCount) }
-
-            Log.d(TAG, "Notification worker completed successfully")
             Result.success()
 
         } catch (e: Exception) {
             Log.e(TAG, "Error in notification worker", e)
-            // Network error or other exception, retry later
             Result.retry()
         }
     }
 
-    private fun checkAuthToken(): Boolean {
-        // Check if there's an auth token available
-        // You might need to adjust this based on how you store your auth token
-        val userPrefs = context.getSharedPreferences("user_prefs", Context.MODE_PRIVATE)
-        val token = userPrefs.getString("auth_token", null)
-        return !token.isNullOrBlank()
-    }
 
     private fun createNotificationFromApi(notification: NotificationsQuery.Notification) {
-        Log.d(TAG, "Creating notification from API data")
+
+        //println("notification: ${notification.onAiringNotification}")
+
 
         val title: String
         val content: String

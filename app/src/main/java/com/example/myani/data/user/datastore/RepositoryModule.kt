@@ -2,6 +2,7 @@ package com.example.myani.data.user.datastore
 
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
+import com.apollographql.apollo.ApolloClient
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -12,6 +13,14 @@ import javax.inject.Singleton
 @InstallIn(SingletonComponent::class)
 object RepositoryModule {
 
+    @Provides
+    @Singleton
+    fun provideApolloClient(authInterceptor: AuthInterceptor): ApolloClient {
+        return ApolloClient.Builder()
+            .serverUrl("https://graphql.anilist.co")
+            .addHttpInterceptor(authInterceptor)
+            .build()
+    }
     @Provides
     @Singleton
     fun providesUserPreferencesRepository(dataStore: DataStore<Preferences>): UserPreferencesRepository {

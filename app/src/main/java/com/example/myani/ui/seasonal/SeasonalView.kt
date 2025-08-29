@@ -54,6 +54,7 @@ import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.items.SeasonalCard
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -81,8 +82,12 @@ fun SeasonalView(
         if (seasonalAnime.isEmpty() && isLoading) {
             LoadingScreen()
         } else {
-            SeasonalHeader(navController, seasonalAnime)
-            SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s)
+            if(seasonalAnime.isEmpty())
+                ErrorScreen("Error loading seasonal section. Try again later.")
+            else {
+                SeasonalHeader(navController, seasonalAnime)
+                SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s)
+            }
         }
     }
 }

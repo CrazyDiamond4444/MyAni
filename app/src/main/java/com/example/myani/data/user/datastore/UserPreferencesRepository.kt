@@ -24,6 +24,10 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
 
     val accessToken = dataStore.getValue(stringPreferencesKey("access_token"))
 
+    private val last_time_notification_check = stringPreferencesKey("last_time_notification_check")
+
+    val lastTimeNotificationCheck = dataStore.getValue(longPreferencesKey("last_time_notification_check"))
+
     private val USER_ID = stringPreferencesKey("user_id")
     private val USER_NAME = stringPreferencesKey("user_name")
     private val USER_AVATAR = stringPreferencesKey("user_avatar")
@@ -71,6 +75,12 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
 
     val tokenFlow: Flow<String?> = dataStore.data.map { preferences ->
         preferences[token]
+    }
+
+    suspend fun updateNotificationCheckTime(time: Long) {
+        dataStore.edit { preferences ->
+            preferences[last_time_notification_check] = time.toString()
+        }
     }
 
     suspend fun saveToken(tokenValue: String) {
