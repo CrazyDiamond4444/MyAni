@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable
 import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
@@ -137,7 +138,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
             return
         }
 
-        /*
+
         // Build and display the notification
         val builder = NotificationCompat.Builder(context, "default_channel")
             .setSmallIcon(R.drawable.ic_notification)
@@ -156,9 +157,9 @@ class AnilistNotificationWorker @AssistedInject constructor(
         } catch (e: Exception) {
             Log.e(TAG, "Failed to show notification", e)
         }
-        */
 
-        showNotificationWithImage(context, title, content, imageUrl)
+
+//        showNotificationWithImage(context, title, content, imageUrl)
     }
 
     /**

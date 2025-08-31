@@ -48,6 +48,7 @@ import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.helper.airingAt
 import com.example.myani.helper.colorFromString
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.theme.LightBlue
 
 @SuppressLint("DefaultLocale")
 @Composable
@@ -160,14 +161,15 @@ fun AiringAnimeCard(
                             Icon(
                                 imageVector = Icons.Filled.Star,
                                 contentDescription = "Rating",
-                                tint = MaterialTheme.colorScheme.primary,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.size(24.dp)
                             )
                             Spacer(modifier = Modifier.width(4.dp))
                             Text(
                                 text = "${media.meanScore}%",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -181,7 +183,7 @@ fun AiringAnimeCard(
 fun PageIndicator(
     pagerState: PagerState,
     modifier: Modifier = Modifier,
-    activeColor: Color = MaterialTheme.colorScheme.primary,
+    activeColor: Color = MaterialTheme.colorScheme.onSurface,
     inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
     indicatorWidth: Dp = 8.dp,
     indicatorHeight: Dp = 8.dp,

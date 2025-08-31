@@ -268,6 +268,12 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
         )
     }
 
+    suspend fun checkIfGenreNull(): Boolean {
+        return dataStore.data.map { preferences ->
+            preferences[GENRE_ACTION].isNullOrBlank()
+        }.first()
+    }
+
     suspend fun clearViewer() {
         dataStore.edit { preferences ->
             preferences.clear()

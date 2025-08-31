@@ -1,0 +1,22 @@
+query Review($reviewId: Int) {
+  Review(id: $reviewId) {
+    id
+    body
+    createdAt
+    rating
+    ratingAmount
+    score
+    siteUrl
+    summary
+    updatedAt
+    user {
+      avatar {
+        large
+        medium
+      }
+      id
+      name
+    }
+    userRating
+  }
+}

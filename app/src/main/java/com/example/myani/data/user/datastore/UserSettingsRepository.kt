@@ -10,14 +10,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Singleton
 
-// 1. Updated UserSettingsRepository interface (add this method if it doesn't exist)
 interface UserSettingsRepository {
     suspend fun changeTheme(isDark: Boolean)
-    suspend fun getTheme(): Boolean? // Returns null if no preference is saved
-    fun getThemeFlow(): Flow<Boolean> // For observing theme changes
+    suspend fun getTheme(): Boolean?
+    fun getThemeFlow(): Flow<Boolean>
 }
 
-// Example implementation using DataStore (recommended)
 class UserSettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) : UserSettingsRepository {
 
     companion object {
@@ -41,6 +39,6 @@ class UserSettingsRepositoryImpl(private val dataStore: DataStore<Preferences>) 
     }
 
     private fun isSystemInDarkTheme(): Boolean {
-        return AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_YES
+        return AppCompatDelegate.getDefaultNightMode() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
     }
 }

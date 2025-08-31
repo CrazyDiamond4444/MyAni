@@ -1,5 +1,6 @@
 package com.example.myani.data.converter
 
+import com.example.HomeQueriesQuery
 import com.example.SearchAnimeTrendQuery
 import com.example.myani.data.response.CoverImage
 import com.example.myani.data.response.Media
@@ -8,16 +9,17 @@ import com.example.myani.data.response.PagedMediaResponse
 import com.example.myani.data.response.Title
 import com.example.myani.helper.parseMultiplePairs
 
-fun SearchAnimeTrendQuery.Data.convert() : PagedMediaResponse<Media> {
+fun HomeQueriesQuery.MediaTrend.convert() : PagedMediaResponse<Media> {
+
     return PagedMediaResponse(
         pageInfo = PageInfo(
-            total = Page?.pageInfo?.total ?: 0,
-            currentPage = Page?.pageInfo?.currentPage ?: 0,
-            lastPage = Page?.pageInfo?.lastPage ?: 0,
-            hasNextPage = Page?.pageInfo?.hasNextPage ?: false,
-            perPage = Page?.pageInfo?.perPage ?: 0
+            total = this.pageInfo?.total ?: 0,
+            currentPage = this.pageInfo?.currentPage ?: 0,
+            lastPage = this.pageInfo?.lastPage ?: 0,
+            hasNextPage = this.pageInfo?.hasNextPage ?: false,
+            perPage = this.pageInfo?.perPage ?: 0
         ),
-        media = Page?.media?.filterNotNull()?.map {
+        media = this.media?.filterNotNull()?.map {
             Media(
                 id = it.id,
                 Title(

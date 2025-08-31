@@ -33,6 +33,7 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.theme.darkTextColor
 import com.example.myani.utils.mediaCoverImageWidth
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -51,7 +52,11 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
             .fillMaxWidth()
             .clickable { navigateToAnimeDetails(anime?.id!!, navController) },
         shape = RoundedCornerShape(8.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.background,
+        ),
+        border = CardDefaults.outlinedCardBorder()
     ) {
         Row(
             modifier = Modifier
@@ -77,19 +82,22 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
                 )
                 Spacer(modifier = Modifier.height(4.dp))
 
                 Text(
                     text = episodeInfo,
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
                 )
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "Score: ${anime.meanScore?.let { "$it%" } ?: "N/A"}",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
                 )
                 Spacer(modifier = Modifier.weight(1f))
 
@@ -101,7 +109,8 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                             Chip(
                                 onClick = { },
                                 content = {
-                                    Text(text = genre.toString(), fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis)
+                                    Text(text = genre.toString(), fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,
+                                        color = MaterialTheme.colorScheme.onBackground.copy(0.8f))
                                 },
                                 colors = ChipDefaults.chipColors(
                                     backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -121,7 +130,8 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                                     onClick = { },
                                     content = {
                                         if (genre != null) {
-                                            Text(text = genre, fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis)
+                                            Text(text = genre, fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,
+                                                color = MaterialTheme.colorScheme.onBackground.copy(0.8f))
                                         }
                                     },
                                     colors = ChipDefaults.chipColors(

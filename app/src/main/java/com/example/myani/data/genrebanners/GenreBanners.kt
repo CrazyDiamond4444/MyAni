@@ -36,7 +36,9 @@ class UpdateGenre @AssistedInject constructor(
             val response = apolloClient.query(SearchAllGenreBannerQuery()).execute()
             val usedTitles = mutableSetOf<String>()
 
-            println("response: $response")
+            println("response: ${response.data}")
+            println("exception: ${response.errors} " +
+                    "${response.exception}")
 
             var action = ""
             var adventure = ""

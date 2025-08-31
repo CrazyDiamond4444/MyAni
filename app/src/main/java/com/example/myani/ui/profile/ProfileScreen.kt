@@ -275,7 +275,6 @@ fun FollowCard(followers: FollowersSection, navController: NavController, viewMo
         .wrapContentWidth()
         .height(180.dp)
         .clickable {
-            println("userId at click: $followersId")
             navController.navigate("profile2/$followersId")
         }
     ) {
@@ -311,7 +310,8 @@ fun FollowersSection(
         ) {
             Text(
                 "Followers",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         OutlinedButton(
@@ -321,7 +321,8 @@ fun FollowersSection(
         ) {
             Text(
                 "Following",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -535,7 +536,8 @@ private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () 
         ) {
             Text(
                 "Anime List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         OutlinedButton(
@@ -545,7 +547,8 @@ private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () 
         ) {
             Text(
                 "Manga List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

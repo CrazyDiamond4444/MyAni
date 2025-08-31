@@ -304,7 +304,8 @@ fun Followers2Section(
         ) {
             Text(
                 "Followers",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         OutlinedButton(
@@ -314,7 +315,8 @@ fun Followers2Section(
         ) {
             Text(
                 "Following",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -532,7 +534,8 @@ private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () 
         ) {
             Text(
                 "Anime List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
         OutlinedButton(
@@ -542,7 +545,8 @@ private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () 
         ) {
             Text(
                 "Manga List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold)
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }

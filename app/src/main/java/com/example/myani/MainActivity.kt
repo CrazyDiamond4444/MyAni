@@ -1,22 +1,29 @@
 package com.example.myani
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
+import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserSettingsRepository
 import com.example.myani.data.user.datastore.UserSettingsRepositoryImpl
 import com.example.myani.data.user.datastore.UserViewModel
@@ -37,10 +44,28 @@ class MainActivity : ComponentActivity() {
     private lateinit var settingsViewModel: SettingsViewModel
     private val viewModel: MainViewModel by viewModels()
 
+    @Inject
+    lateinit var userPreferencesRepository: UserPreferencesRepository
+
+    private val requestPermissionLauncher =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
+            if (isGranted) {
+                // Permission is granted. Continue the action or workflow in your
+                // app.
+                createNotificationChannelIfLoggedIn()
+            } else {
+                // Explain to the user that the feature is unavailable because the
+                // feature requires a permission that the user has denied. At the
+                // same time, respect the user's decision. Don't link to system
+                // settings in an effort to convince the user to change their
+                // decision.
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        createNotificationChannel()
+        handleNotificationPermission()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -71,6 +96,45 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    }
+
+    private fun handleNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            when {
+                ContextCompat.checkSelfPermission(
+                    this,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED -> {
+                    // You can use the API that requires the permission.
+                    createNotificationChannelIfLoggedIn()
+                }
+                shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS) -> {
+                    // In an educational UI, explain to the user why your app requires this
+                    // permission for a specific feature to behave as expected, and what
+                    // features are disabled if it's declined. In this UI, include a
+                    // "cancel" or "no thanks" button that lets the user continue
+                    // using your app without granting the permission.
+//                    showInContextUI(...)
+                }
+                else -> {
+                    // Directly ask for the permission.
+                    requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            }
+        } else {
+            // Pre-TIRAMISU, no runtime permission needed, just create channel if logged in
+            createNotificationChannelIfLoggedIn()
+        }
+    }
+
+    private fun createNotificationChannelIfLoggedIn() {
+        lifecycleScope.launch {
+            val isLoggedIn = userPreferencesRepository.isLoggedIn()
+            val token = userPreferencesRepository.getToken()
+            if (isLoggedIn && !token.isNullOrBlank()) {
+                createNotificationChannel()
+            }
+        }
     }
 
     private fun createNotificationChannel() {

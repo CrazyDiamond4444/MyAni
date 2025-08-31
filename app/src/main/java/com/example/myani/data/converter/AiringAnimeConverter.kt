@@ -1,19 +1,19 @@
 package com.example.myani.data.converter
 
-import com.example.AiringAnimeQuery
+import com.example.HomeQueriesQuery
 import com.example.myani.data.response.MediaListStatus
 
 
-fun AiringAnimeQuery.Data.convert(): Page<AiringSchedule> {
+fun HomeQueriesQuery.Airing.convert(): Page<AiringSchedule> {
     return Page(
         pageInfo = PageInfo(
-            total = Page?.pageInfo?.total ?: 0,
-            currentPage = Page?.pageInfo?.currentPage ?: 0,
-            lastPage = Page?.pageInfo?.lastPage ?: 0,
-            hasNextPage = Page?.pageInfo?.hasNextPage ?: false,
-            perPage = Page?.pageInfo?.perPage
+            total = this.pageInfo?.total ?: 0,
+            currentPage = this.pageInfo?.currentPage ?: 0,
+            lastPage = this.pageInfo?.lastPage ?: 0,
+            hasNextPage = this.pageInfo?.hasNextPage ?: false,
+            perPage = this.pageInfo?.perPage
         ),
-        airingSchedules = Page?.airingSchedules?.filterNotNull()?.map {
+        airingSchedules = this.airingSchedules?.filterNotNull()?.map {
             AiringSchedule(
                 media = Media(
                     id = it.media?.id ?: 0,
@@ -78,7 +78,7 @@ fun AiringAnimeQuery.Data.convert(): Page<AiringSchedule> {
             )
 
         } ?: listOf(),
-        size = Page?.airingSchedules?.size ?: 0
+        size = this.airingSchedules?.size ?: 0
     )
 }
 

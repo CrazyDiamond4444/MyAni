@@ -35,12 +35,12 @@ fun BottomNavBar(
             NavigationBarItem(
                 colors = NavigationBarItemColors(
                     MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface
                 ),
                 icon = {
                     Icon(
@@ -65,12 +65,12 @@ fun BottomNavBar(
             NavigationBarItem(
                 colors = NavigationBarItemColors(
                     MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface
                 ),
                 icon = {
                     Icon(
@@ -88,12 +88,12 @@ fun BottomNavBar(
             NavigationBarItem(
                 colors = NavigationBarItemColors(
                     MaterialTheme.colorScheme.background,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary,
-                    MaterialTheme.colorScheme.primary
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface,
+                    MaterialTheme.colorScheme.onSurface
                 ),
                 icon = {
                     Icon(
