@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.example.AiringAnimeQuery
+import com.example.HomeQueriesQuery
 import com.example.SearchSeasonalQuery
 import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.helper.getNextSeason
@@ -36,15 +37,16 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
     private val _airingAnime = MutableStateFlow<List<AiringSchedule>>(emptyList())
     val airingAnime: StateFlow<List<AiringSchedule>> = _airingAnime.asStateFlow()
 
+    private val _errorMessage = MutableStateFlow("")
+    val errorMessage: StateFlow<String> = _errorMessage.asStateFlow()
+
 
     init {
-        fetchTrendingAnime()
-        fetchSeasonAnime()
-        fetchAiringAnime()
-        fetchNextSeason()
+        fetchAll()
     }
 
 
+    /*
     private fun fetchTrendingAnime() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -83,6 +85,8 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
         }
     }
 
+
+     */
     private fun fetchSeasonAnime() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -124,6 +128,8 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
         }
     }
 
+    /*
+
     private fun fetchAiringAnime() {
 
         viewModelScope.launch {
@@ -150,6 +156,8 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
             }
         }
     }
+    */
+    /*
     private fun fetchNextSeason() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -186,6 +194,62 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                 }
             } catch (e: Exception) {
                 println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    */
+
+
+    private fun fetchAll() {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+
+                val season = getSeason()
+                val seasonYear = getSeasonYear(getSeason())
+
+                val airingAtGreater: Long = System.currentTimeMillis() / 1000
+
+
+                when(isAdult) {
+                    true -> {
+                        val response = apolloClient.query(
+                            HomeQueriesQuery(
+                                page = Optional.presentIfNotNull(1),
+                                perPage = Optional.presentIfNotNull(25),
+                                perPage2 = Optional.presentIfNotNull(21),
+                                season = Optional.presentIfNotNull(season),
+                                seasonYear = Optional.presentIfNotNull(seasonYear),
+                                airingAtGreater = Optional.presentIfNotNull(airingAtGreater.toInt())
+                            )
+                        ).execute()
+                        _trendingAnime.value = response.data?.MediaTrend?.convert() ?: emptyList()
+                        _seasonAnime.value = response.data?.convert() ?: emptyList()
+                        _nextSeason.value = response.data?.convert() ?: emptyList()
+                        _airingAnime.value = response.data?.Airing?.convert() ?: emptyList()
+                    }
+                    else -> {
+                        val response = apolloClient.query(
+                            HomeQueriesQuery(
+                                page = Optional.presentIfNotNull(1),
+                                perPage = Optional.presentIfNotNull(25),
+                                perPage2 = Optional.presentIfNotNull(21),
+                                season = Optional.presentIfNotNull(season),
+                                seasonYear = Optional.presentIfNotNull(seasonYear),
+                                airingAtGreater = Optional.presentIfNotNull(airingAtGreater.toInt()),
+                                isAdult = Optional.present(false)
+                            )
+                        ).execute()
+                        _trendingAnime.value = response.data?.MediaTrend?.convert() ?: emptyList()
+                        _seasonAnime.value = response.data?.convert() ?: emptyList()
+                        _nextSeason.value = response.data?.convert() ?: emptyList()
+                        _airingAnime.value = response.data?.Airing?.convert() ?: emptyList()
+                    }
+                }
+            } catch (e: Exception) {
+                _errorMessage.value = e.localizedMessage.toString()
             } finally {
                 _isLoading.value = false
             }

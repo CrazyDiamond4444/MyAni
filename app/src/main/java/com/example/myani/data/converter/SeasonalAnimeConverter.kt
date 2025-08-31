@@ -1,5 +1,6 @@
 package com.example.myani.data.converter
 
+import com.example.HomeQueriesQuery
 import com.example.SearchSeasonalQuery
 import com.example.myani.data.response.CoverImage
 import com.example.myani.data.response.Media

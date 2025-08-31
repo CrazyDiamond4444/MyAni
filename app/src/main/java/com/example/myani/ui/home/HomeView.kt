@@ -94,6 +94,7 @@ import com.example.myani.ui.items.AiringAnimeCard
 import com.example.myani.ui.items.AnimeCard
 import com.example.myani.ui.items.PageIndicator
 import com.example.myani.ui.navbar.BottomNavBar
+import com.example.myani.ui.theme.LightBlue
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalAnimationApi::class)
@@ -406,7 +407,8 @@ fun AiringSection(
             text = "Airing Soon",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 16.dp),
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         HorizontalPager(
@@ -445,7 +447,8 @@ fun AiringSectionLandscape(
             text = "Airing Soon",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 16.dp),
+            color = MaterialTheme.colorScheme.onBackground
         )
 
         LazyRow(
@@ -576,14 +579,15 @@ fun AiringAnimeCardLandscape(
                         Icon(
                             imageVector = Icons.Filled.Star,
                             contentDescription = "Rating",
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = LightBlue,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = "${media.averageScore}%",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -623,10 +627,11 @@ fun AnimeListSection(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(
                     fontWeight = FontWeight.Bold
-                )
+                ),
+                color = MaterialTheme.colorScheme.onBackground
             )
             TextButton(onClick = seeAllClick) {
-                Text("See All")
+                Text("See All", color = MaterialTheme.colorScheme.onSurface)
             }
         }
         Spacer(modifier = Modifier.height(8.dp))

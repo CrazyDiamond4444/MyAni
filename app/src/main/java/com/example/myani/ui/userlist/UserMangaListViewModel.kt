@@ -38,7 +38,7 @@ class UserMangaListViewModel(
                         it.copy(
                             mangaList = response.data?.convert(),
                             isLoading = false,
-                            error = response.errors?.toString()
+                            error = response.exception?.toString()
                         )
                     }
                 }

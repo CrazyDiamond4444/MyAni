@@ -24,12 +24,9 @@ class SettingsViewModel(
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
-            initialValue = false // Default value while loading
+            initialValue = true // Default value while loading
         )
 
-    fun scheduleNotifications() {
-
-    }
     fun changeTheme(isDark: Boolean) {
         viewModelScope.launch {
             // Save to repository first
@@ -47,14 +44,18 @@ class SettingsViewModel(
     fun initializeTheme() {
         viewModelScope.launch {
             val savedTheme = userSettingsRepository.getTheme()
+
+            println("saved theme: $savedTheme")
             if (savedTheme != null) {
                 // Apply the saved theme
-                AppCompatDelegate.setDefaultNightMode(
-                    if (savedTheme) AppCompatDelegate.MODE_NIGHT_YES
-                    else AppCompatDelegate.MODE_NIGHT_NO
-                )
+                if (savedTheme)
+                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_YES)
+                else
+                    AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
             }
             // If savedTheme is null, keep the current system default
+            else
+                AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
         }
     }
 

@@ -1,5 +1,6 @@
 package com.example.myani.ui.items
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +105,10 @@ fun AnimeListTopBar(
         },
         actions = {
             TextButton(onClick = sortOption) {
-                Text(text = if (currentSort) "Last Updated" else "Score")
+                Text(
+                    text = if (currentSort) "Last Updated" else "Score",
+                    color = MaterialTheme.colorScheme.onSurface
+                )
             }
         },
         colors = TopAppBarDefaults.topAppBarColors(

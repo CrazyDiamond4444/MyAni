@@ -219,7 +219,7 @@ class AnimeListViewModel(
                         it.copy(
                             animeList = response.data?.convert(),
                             isLoading = false,
-                            error = response.errors?.toString()
+                            error = response.exception?.toString()
                         )
                     }
                 }
@@ -248,7 +248,7 @@ class AnimeListViewModel(
                         it.copy(
                             animeList = response.data?.convert(),
                             isLoading = false,
-                            error = response.errors?.toString()
+                            error = response.exception?.toString()
                         )
                     }
                 }

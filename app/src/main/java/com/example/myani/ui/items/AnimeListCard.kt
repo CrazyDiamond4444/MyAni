@@ -189,7 +189,7 @@ fun AnimeProgressControls(
                 .fillMaxWidth()
                 .height(6.dp)
                 .clip(RoundedCornerShape(8.dp)),
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurface,
             trackColor = MaterialTheme.colorScheme.surfaceVariant
         )
 
@@ -232,8 +232,8 @@ fun AnimeProgressControls(
                 shape = RoundedCornerShape(16.dp),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = MaterialTheme.colorScheme.onSurface,
+                    contentColor = MaterialTheme.colorScheme.background
                 )
             ) {
                 Row(

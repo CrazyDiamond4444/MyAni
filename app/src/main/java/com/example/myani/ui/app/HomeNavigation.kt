@@ -1,5 +1,6 @@
 package com.example.myani.ui.app
 
+import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.tween
@@ -27,6 +28,7 @@ import coil.ImageLoader
 import coil.request.CachePolicy
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.data.genrebanners.UpdateGenre
+import com.example.myani.data.genrebanners.updateGenre
 import com.example.myani.data.notification.NotificationPermissionScreen
 import com.example.myani.data.user.datastore.User
 import com.example.myani.data.user.datastore.UserInfoViewModel
@@ -52,6 +54,9 @@ import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
 import com.example.myani.ui.media.MediaDetailsScreen
+import com.example.myani.ui.media.review.MediaReviewViewModel
+import com.example.myani.ui.media.review.MediaReviewsViewModelFactory
+import com.example.myani.ui.media.review.ReviewsSection
 import com.example.myani.ui.notification.NotificationScreen
 import com.example.myani.ui.notification.NotificationScreenFetch
 import com.example.myani.ui.notification.NotificationScreenViewModel
@@ -62,7 +67,9 @@ import com.example.myani.ui.profile.Profile2ScreenViewModelFactory
 import com.example.myani.ui.profile.ProfileScreen
 import com.example.myani.ui.profile.ProfileScreenViewModel
 import com.example.myani.ui.profile.ProfileScreenViewModelFactory
-import com.example.myani.ui.reviews.ReviewsView
+import com.example.myani.ui.reviews.ReviewView
+import com.example.myani.ui.reviews.ReviewsViewModel
+import com.example.myani.ui.reviews.ReviewsViewModelFactory
 import com.example.myani.ui.search.GenreScreen
 import com.example.myani.ui.search.SearchScreen
 import com.example.myani.ui.search.SearchViewModel
@@ -81,6 +88,9 @@ import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
 import com.example.myani.ui.userlist.UserMangaListScreen
 import com.example.myani.ui.userlist.UserMangaListViewModel
 import com.example.myani.ui.userlist.UserMangaListViewModelFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 
 @Composable
@@ -106,6 +116,7 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat, settingsVie
 }
 
 
+@SuppressLint("CoroutineCreationDuringComposition")
 @Composable
 fun ProvideApolloClient(
     user: User,
@@ -142,6 +153,12 @@ fun ProvideApolloClient(
             .addHttpHeader("Authorization", "Bearer ${user.token}")
             .build()
     }
+
+    CoroutineScope(Dispatchers.IO).launch {
+        if (userPreferencesRepository.checkIfGenreNull())
+            updateGenre(context, apolloClient, userPreferencesRepository)
+    }
+
 
 
     LaunchedEffect(Unit) {
@@ -192,6 +209,8 @@ fun MyApp(
 
     val authUserId = user.id?.toInt() ?: 0
 
+    val context = LocalContext.current
+
 
     Box(
         modifier = Modifier
@@ -238,6 +257,25 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
+                HomeView(
+                    navController = navController,
+                    imageLoader = imageLoader,
+                    apolloClient = apolloClient,
+                    isAdult = isAdult,
+                    user = user,
+                    viewModel = homeViewModel
+                )
+            }
+            composable(// Only for after log in so that Toast will appear
+                route = "home1",
+                enterTransition = { fadeIn() },
+                exitTransition = { fadeOut() },
+                popEnterTransition = { fadeIn() },
+                popExitTransition = { fadeOut() },
+            ) {
+
+                Toast.makeText(context, "Please restart the app after log in", Toast.LENGTH_SHORT).show()
+
                 HomeView(
                     navController = navController,
                     imageLoader = imageLoader,
@@ -388,8 +426,6 @@ fun MyApp(
                 )
             }
 
-            composable("reviews") { ReviewsView(navController) }
-
             composable("calendar") { CalendarView(navController) }
 
             composable(
@@ -465,6 +501,41 @@ fun MyApp(
 
                 NotificationScreenFetch(
                     viewModel = notificationViewModel,
+                    navController = navController
+                )
+            }
+
+            composable(
+                "media_reviews/{mediaId}",
+                arguments = listOf(navArgument("mediaId") { type = NavType.IntType })
+            ) { backStackEntry ->
+
+                val mediaId = backStackEntry.arguments?.getInt("mediaId") ?: 0
+
+
+                val viewModel: MediaReviewViewModel = viewModel(
+                    factory = MediaReviewsViewModelFactory(apolloClient)
+                )
+
+                ReviewsSection(
+                    viewModel = viewModel,
+                    navController = navController,
+                    apolloClient = apolloClient,
+                    animeId = mediaId
+                )
+            }
+
+            composable("review_detail/{reviewId}") { backStackEntry ->
+                val reviewId = backStackEntry.arguments?.getString("reviewId")?.toIntOrNull() ?: 0
+
+                val viewModel: ReviewsViewModel = viewModel(
+                    factory = ReviewsViewModelFactory(apolloClient)
+                )
+
+                ReviewView(
+                    reviewId = reviewId,
+                    viewModel = viewModel,
+                    apolloClient = apolloClient,
                     navController = navController
                 )
             }
