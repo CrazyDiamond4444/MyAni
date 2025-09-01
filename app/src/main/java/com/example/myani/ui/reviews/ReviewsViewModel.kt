@@ -10,12 +10,13 @@ import com.example.myani.data.converter.converter
 import com.example.myani.data.response.Review
 import com.example.myani.data.user.datastore.User
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class ReviewsUiState(
-    val reviews: Review? = null,
-    val isLoading: Boolean = false,
-    val error: String = ""
+    var reviews: Review? = null,
+    var isLoading: Boolean = false,
+    var error: String = ""
 )
 
 class ReviewsViewModel(private val apolloClient: ApolloClient) : ViewModel() {
@@ -25,16 +26,23 @@ class ReviewsViewModel(private val apolloClient: ApolloClient) : ViewModel() {
 
     fun fetchReview(reviewId: Int) {
         viewModelScope.launch {
-            _reviewsUiState.value = ReviewsUiState(isLoading = true)
+            _reviewsUiState.update {
+                it.copy(isLoading = true)
+            }
             try {
-                val response =
-                    apolloClient.query(ReviewQuery(Optional.presentIfNotNull(reviewId))).execute()
-                val reviews = response.data?.converter()
-                _reviewsUiState.value = ReviewsUiState(reviews = reviews)
+                apolloClient.query(ReviewQuery(Optional.presentIfNotNull(reviewId))).execute().let { response ->
+                    _reviewsUiState.update {
+                        it.copy(reviews = response.data?.converter())
+                    }
+                }
             } catch (e: Exception) {
-                _reviewsUiState.value = ReviewsUiState(error = e.message ?: "Unknown error")
+                _reviewsUiState.update {
+                    it.copy(error = e.localizedMessage)
+                }
             } finally {
-                _reviewsUiState.value = ReviewsUiState(isLoading = false)
+                _reviewsUiState.update {
+                    it.copy(isLoading = false)
+                }
             }
         }
     }

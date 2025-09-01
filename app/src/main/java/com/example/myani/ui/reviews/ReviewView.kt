@@ -1,18 +1,45 @@
+package com.example.myani.ui.reviews
+
+import android.content.Context
 import android.content.Intent
-import android.graphics.Color
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Done
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -20,6 +47,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -27,18 +55,47 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.modifier.modifierLocalConsumer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
+import com.example.myani.R
 import com.example.myani.data.response.Review
+import com.example.myani.helper.FullscreenImageViewer
+import com.example.myani.helper.LinkDirectDialog
+import com.example.myani.helper.RateReview
+import com.example.myani.helper.copyToClipboard
+import com.example.myani.helper.provideMarkDownTextStyle
+import com.example.myani.ui.character.ErrorScreen
+import com.example.myani.ui.character.SpoilerDialog
+import com.example.myani.ui.media.review.formatCount
+import com.example.myani.ui.media.review.formatCreatedAt
+import com.example.myani.ui.notification.formatTimestamp
 import com.example.myani.ui.reviews.ReviewsViewModel
+import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
+import com.example.myani.utils.MarkDownUtils.onMarkdownLinkClicked
+import com.example.type.ReviewRating
+import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import androidx.core.net.toUri
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewDetailScreen(
+fun ReviewView(
     reviewId: Int,
     viewModel: ReviewsViewModel,
     apolloClient: ApolloClient,
@@ -46,6 +103,7 @@ fun ReviewDetailScreen(
 ) {
     val reviewsUiState by viewModel.reviewsUiState.collectAsState()
     val context = LocalContext.current
+
 
     LaunchedEffect(reviewId) {
         viewModel.fetchReview(reviewId)
@@ -55,82 +113,106 @@ fun ReviewDetailScreen(
         Toast.makeText(context, reviewsUiState.error, Toast.LENGTH_SHORT).show()
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                navigationIcon = { navController.popBackStack() },
-                title = { Text("Review") },
-                actions = {
-                    reviewsUiState.reviews?.let { review ->
-                        IconButton(
-                            onClick = {
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, review.siteUrl)
-                                }
-                                context.startActivity(Intent.createChooser(shareIntent, "Share image"))
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Share,
-                                contentDescription = "Open in browser",
-                                tint = Color(0xFFE0E0E0)
-                            )
-                        }
-                    }
-                }
+    var navigateToFullscreenImage by remember { mutableStateOf(false) }
+    var showFullScreenImageLink by remember { mutableStateOf("") }
+    var directionToLink by remember { mutableStateOf(false) }
+    var selectedLink by remember { mutableStateOf("") }
+
+
+
+    if (navigateToFullscreenImage)
+        FullscreenImageViewer(
+            imageUrl = showFullScreenImageLink,
+            onDismiss = { navigateToFullscreenImage = false }
+        )
+
+    if (directionToLink)
+        LinkDirectDialog(
+            selectedLink = selectedLink,
+            onDismiss = { directionToLink = false }
+        )
+
+    when(reviewsUiState.isLoading) {
+        true -> {
+            Box(
+                Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center,
+                content = { CircularProgressIndicator() }
             )
-        },
-        modifier = Modifier.fillMaxSize()
-    ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-        ) {
-            when {
-                reviewsUiState.isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.Center),
-                        color = Color(0xFF00E5FF)
-                    )
+        }
+        false -> {
+            when(reviewsUiState.reviews) {
+                null -> {
+                    ErrorScreen()
                 }
-                reviewsUiState.reviews != null -> {
-                    ReviewContent(
-                        review = reviewsUiState.reviews,
-                        apolloClient = apolloClient,
-                        navController = navController
-                    )
-                }
-                reviewsUiState.error.isNotEmpty() -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.ErrorOutline,
-                            contentDescription = "Error",
-                            tint = Color(0xFFFF5252),
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = "Failed to load review",
-                            color = Color(0xFFE0E0E0),
-                            style = MaterialTheme.typography.bodyLarge
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Button(
-                            onClick = { viewModel.fetchReview(reviewId) },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF00E5FF)
+                else -> {
+                    Scaffold(
+                        topBar = {
+                            TopAppBar(
+                                title = {
+                                    Text(
+                                        "Review",
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        modifier = Modifier.padding(start = 4.dp)
+                                    )
+                                },
+                                navigationIcon = {
+                                    IconButton(
+                                        onClick = { navController.popBackStack() }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                            contentDescription = "Close",
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                },
+                                actions = {
+                                    reviewsUiState.reviews?.let { review ->
+                                        IconButton(
+                                            onClick = {
+                                                review.siteUrl.let { url ->
+                                                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
+                                                    context.startActivity(intent)
+                                                }
+                                            }
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Filled.ExitToApp,
+                                                contentDescription = "Open in browser",
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+                                }
                             )
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    ) { paddingValues ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(paddingValues)
                         ) {
-                            Text("Retry", color = Color.Black)
+                            ReviewContent(
+                                review = reviewsUiState.reviews!!,
+                                apolloClient = apolloClient,
+                                navController = navController,
+                                navigateToFullscreenImage = {
+                                    navigateToFullscreenImage = true
+                                    showFullScreenImageLink = it
+                                },
+                                directionToLinkDialog = {
+                                    directionToLink = true
+                                    selectedLink = it
+                                },
+                                context
+                            )
                         }
                     }
                 }
             }
+
         }
     }
 }
@@ -139,7 +221,10 @@ fun ReviewDetailScreen(
 fun ReviewContent(
     review: Review,
     apolloClient: ApolloClient,
-    navController: NavController
+    navController: NavController,
+    navigateToFullscreenImage: (String) -> Unit,
+    directionToLinkDialog: (String) -> Unit,
+    context: Context
 ) {
     var userRating by remember { mutableStateOf(review.userRating) }
     var upVotes by remember { mutableIntStateOf(review.rating) }
@@ -155,24 +240,34 @@ fun ReviewContent(
         }
     }
 
+    var spoilerText by remember { mutableStateOf<String?>(null) }
+
+    spoilerText?.let {
+        SpoilerDialog(
+            text = it,
+            onDismiss = {
+                spoilerText = null
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        contentPadding = PaddingValues(horizontal = 16.dp)
     ) {
         // Header Section
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF1E1E1E)
+                    containerColor = MaterialTheme.colorScheme.background
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+//                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier.padding(8.dp)
                 ) {
                     // User Info Row
                     Row(
@@ -192,7 +287,7 @@ fun ReviewContent(
                             modifier = Modifier
                                 .size(56.dp)
                                 .clip(CircleShape)
-                                .border(3.dp, Color(0xFF00E5FF), CircleShape),
+                                .border(3.dp, getScoreColor(review.score), CircleShape),
                             contentScale = ContentScale.Crop
                         )
 
@@ -217,7 +312,7 @@ fun ReviewContent(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Schedule,
+                                    imageVector = Icons.Default.DateRange,
                                     contentDescription = "Date",
                                     tint = Color(0xFF9E9E9E),
                                     modifier = Modifier.size(16.dp)
@@ -280,22 +375,22 @@ fun ReviewContent(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFF1E1E1E)
+                        containerColor = MaterialTheme.colorScheme.background
                     ),
                     elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                     shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+//                    border = BorderStroke(1.dp, Color(0xFF2A2A2A))
                 ) {
                     Column(
-                        modifier = Modifier.padding(20.dp)
+                        modifier = Modifier.padding(8.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.BookmarkBorder,
+                                imageVector = Icons.Default.Done,
                                 contentDescription = "Summary",
-                                tint = Color(0xFF00E5FF),
+                                tint = getScoreColor(review.score),
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -303,19 +398,29 @@ fun ReviewContent(
                                 text = "Summary",
                                 style = MaterialTheme.typography.titleMedium.copy(
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF00E5FF)
+                                    color = getScoreColor(review.score)
                                 )
                             )
+
+
                         }
 
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        Text(
-                            text = review.summary,
-                            color = Color(0xFFB0B0B0),
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                lineHeight = 24.sp
-                            )
+                        MarkdownText(
+                            markdown = review.summary.formatCompatibleMarkdown(),
+                            linkColor = Color.Blue,
+                            onLinkClicked = { link ->
+                                link.onMarkdownLinkClicked(
+                                    onSpoilerClicked = { spoilerText = it },
+                                    onImageClicked = {
+                                        navigateToFullscreenImage(it)
+                                        println("clickedImage: $it")
+                                    },
+                                    onLinkClicked = { directionToLinkDialog(it) }
+                                )
+                            },
+                            style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
                 }
@@ -327,22 +432,22 @@ fun ReviewContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF1E1E1E)
+                    containerColor = MaterialTheme.colorScheme.background
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+//                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier.padding(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Article,
+                            imageVector = Icons.Default.Edit,
                             contentDescription = "Review",
-                            tint = Color(0xFF00E5FF),
+                            tint = getScoreColor(review.score),
                             modifier = Modifier.size(20.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -350,21 +455,34 @@ fun ReviewContent(
                             text = "Full Review",
                             style = MaterialTheme.typography.titleMedium.copy(
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF00E5FF)
+                                color = getScoreColor(review.score)
                             )
                         )
+                        Spacer(modifier = Modifier.weight(1f))
+
+                        IconButton(onClick = { copyToClipboard(context, review.body) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_copy),
+                                contentDescription = "Copy",
+                                tint = getScoreColor(review.score),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Parse and display HTML content
-                    // Note: You might need to use a library like Accompanist WebView or custom HTML parsing
-                    Text(
-                        text = review.body.replace(Regex("<[^>]*>"), ""), // Basic HTML tag removal
-                        color = Color(0xFFE0E0E0),
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            lineHeight = 26.sp
-                        )
+                    MarkdownText(
+                        markdown = review.body.formatCompatibleMarkdown(),
+                        linkColor = Color.Blue,
+                        onLinkClicked = { link ->
+                            link.onMarkdownLinkClicked(
+                                onSpoilerClicked = { spoilerText = it },
+                                onImageClicked = { navigateToFullscreenImage(it) },
+                                onLinkClicked = { directionToLinkDialog(it) }
+                            )
+                        },
+                        style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
                     )
                 }
             }
@@ -375,17 +493,17 @@ fun ReviewContent(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF1E1E1E)
+                    containerColor = MaterialTheme.colorScheme.background
                 ),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+//                border = BorderStroke(1.dp, Color(0xFF2A2A2A))
             ) {
                 Column(
-                    modifier = Modifier.padding(20.dp)
+                    modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Was this review helpful?",
+                        text = "Was review helpful?",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFE0E0E0)

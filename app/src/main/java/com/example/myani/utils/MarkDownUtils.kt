@@ -11,13 +11,22 @@ object MarkDownUtils {
     private val spoilerRegex = Regex("~!(.*?)!~", RegexOption.DOT_MATCHES_ALL)
     private val centerRegex = Regex("~~~(.*)~~~", RegexOption.DOT_MATCHES_ALL)
 
+    private val image2Regex = Regex("img\\d+\\(([^)]+)\\)")
+
+
     fun String.formatCompatibleMarkdown() = this
         .removeCenterMarkdown()
         .formatImageTags()
         .formatSpoilerTags()
 
+
     private fun String.formatImageTags() =
         replace(imageRegex, " [View image]($ANIHYOU_IMAGE_SCHEME\$2) ")
+
+    private fun String.formatImageTags2() =
+        replace(image2Regex, " [View image]($ANIHYOU_IMAGE_SCHEME\$1) ")
+
+
 
     private fun String.formatSpoilerTags() =
         replace(spoilerRegex) {
