@@ -47,6 +47,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -101,9 +102,18 @@ fun ReviewsSection(
     var selectedOption2 by remember { mutableStateOf("Newest") }
     val scrollState = rememberLazyStaggeredGridState()
 
+    val fetchReviews = remember(animeId) {
+        {
+            viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)
+            viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC)
+        }
 
-    viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)
-    viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC)
+    }
+
+    LaunchedEffect(animeId) {
+        fetchReviews()
+    }
+
 
     val reviews by viewModel.mediaReviews.collectAsState()
     val isLoading by viewModel.isReviewLoading.collectAsState()
@@ -289,6 +299,8 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
         label = "card_elevation"
     )
 
+    val reviewId = remember { review.id }
+
     var userRating by remember {
         mutableStateOf(review.userRating)
     }
@@ -323,7 +335,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                 onPress = { isPressed.value = true },
                 onRelease = { isPressed.value = false }
             ) {
-                // Navigate to review detail
+                navController.navigate("review_detail/${reviewId}")
             },
         elevation = CardDefaults.cardElevation(defaultElevation = elevation),
         colors = CardDefaults.cardColors(
@@ -786,7 +798,7 @@ fun DiscussionCard(
     }
 }
 
-private fun formatCreatedAt(timestamp: Int): String {
+fun formatCreatedAt(timestamp: Int): String {
     val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
     val netDate = Date(timestamp.toLong() * 1000)
     return sdf.format(netDate)

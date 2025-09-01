@@ -51,28 +51,30 @@ class MediaReviewViewModel(
 
 
     fun fetchMediaReviews(animeId: Int, sort: ReviewSort) {
-        val listSort = listOf(sort)
+        if (_mediaReviews.value.isEmpty()) {
+            val listSort = listOf(sort)
 
-        viewModelScope.launch {
-            _mediaReviews.value = emptyList()
-            _isReviewLoading.value = true
-            reviewPage = 1
-            try {
-                apolloClient.query(
-                    MediaReviewsQuery(
-                        mediaId = animeId,
-                        sort = Optional.presentIfNotNull(listSort),
-                        perPage = Optional.present(50)
-                    )
-                ).execute().let { response ->
-                    _mediaReviews.value += response.data?.convert()?.edge ?: emptyList()
-                    _hasNextPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
+            viewModelScope.launch {
+                _mediaReviews.value = emptyList()
+                _isReviewLoading.value = true
+                reviewPage = 1
+                try {
+                    apolloClient.query(
+                        MediaReviewsQuery(
+                            mediaId = animeId,
+                            sort = Optional.presentIfNotNull(listSort),
+                            perPage = Optional.present(50)
+                        )
+                    ).execute().let { response ->
+                        _mediaReviews.value += response.data?.convert()?.edge ?: emptyList()
+                        _hasNextPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
+                    }
+                } catch (e: Exception) {
+                    _ReviewError.value = e.localizedMessage ?: "Unknown error"
+                } finally {
+                    reviewPage++
+                    _isReviewLoading.value = false
                 }
-            } catch (e: Exception) {
-                _ReviewError.value = e.localizedMessage ?: "Unknown error"
-            } finally {
-                reviewPage++
-                _isReviewLoading.value = false
             }
         }
     }
@@ -103,29 +105,30 @@ class MediaReviewViewModel(
     }
 
     fun fetchMediaDiscussions(animeId: Int, sort: ThreadSort) {
-        val listSort = listOf(sort)
-        viewModelScope.launch {
-            _mediaDiscussions.value = emptyList()
-            _isDiscussionLoading.value = true
-            discussionPage = 1
-            try {
-                apolloClient.query(
-                    MediaThreadsQuery(
-                        mediaCategoryId = Optional.presentIfNotNull(animeId),
-                        sort = Optional.presentIfNotNull(listSort),
-                        page = Optional.present(discussionPage),
-                        perPage = Optional.present(50)
-                    )
-                ).execute().let { response ->
-                    _mediaDiscussions.value += response.data?.convert()?.threads ?: emptyList()
-                    _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
+        if (_mediaDiscussions.value.isEmpty()) {
+            val listSort = listOf(sort)
+            viewModelScope.launch {
+                _mediaDiscussions.value = emptyList()
+                _isDiscussionLoading.value = true
+                discussionPage = 1
+                try {
+                    apolloClient.query(
+                        MediaThreadsQuery(
+                            mediaCategoryId = Optional.presentIfNotNull(animeId),
+                            sort = Optional.presentIfNotNull(listSort),
+                            page = Optional.present(discussionPage),
+                            perPage = Optional.present(50)
+                        )
+                    ).execute().let { response ->
+                        _mediaDiscussions.value += response.data?.convert()?.threads ?: emptyList()
+                        _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
+                    }
+                } catch (e: Exception) {
+                    _discussionError.value = e.localizedMessage ?: "Unknown error"
+                } finally {
+                    discussionPage++
+                    _isDiscussionLoading.value = false
                 }
-                println("mediaDiscussions: ${_mediaDiscussions.value}")
-            } catch (e: Exception) {
-                _discussionError.value = e.localizedMessage ?: "Unknown error"
-            } finally {
-                discussionPage++
-                _isDiscussionLoading.value = false
             }
         }
     }

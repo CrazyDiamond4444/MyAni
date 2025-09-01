@@ -525,12 +525,17 @@ fun MyApp(
                 )
             }
 
-            composable("review_detail/{reviewId}") { backStackEntry ->
-                val reviewId = backStackEntry.arguments?.getString("reviewId")?.toIntOrNull() ?: 0
+            composable(
+                "review_detail/{reviewId}",
+                arguments = listOf(navArgument("reviewId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val reviewId = backStackEntry.arguments?.getInt("reviewId") ?: 0
 
                 val viewModel: ReviewsViewModel = viewModel(
                     factory = ReviewsViewModelFactory(apolloClient)
                 )
+
+                println("Review ID: $reviewId")
 
                 ReviewView(
                     reviewId = reviewId,
