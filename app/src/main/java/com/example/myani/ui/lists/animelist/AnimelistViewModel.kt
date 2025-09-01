@@ -19,9 +19,16 @@ import com.example.myani.helper.parseMultiplePairs
 import com.example.type.FuzzyDateInput
 import com.example.type.MediaListSort
 import com.example.type.MediaListStatus
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -32,10 +39,18 @@ data class AnimeList(
     val error: String? = null,
 )
 
-class AnimeListViewModel(
+@HiltViewModel
+class AnimeListViewModel @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val user: User,
+    private val userFlow: Flow<User>,
 ) : ViewModel() {
+
+    val user: StateFlow<User?> = userFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000), // Keep subscribed for 5s after last collector
+            initialValue = null // Or a default User object
+        )
 
     private val _uiState = MutableStateFlow(AnimeList())
     val uiState: StateFlow<AnimeList> = _uiState.asStateFlow()
@@ -211,7 +226,7 @@ class AnimeListViewModel(
                 _isRefreshing.value = true
                 apolloClient.query(
                     AnimeListCollectionQuery(
-                        userId = Optional.presentIfNotNull(user.id?.toInt()),
+                        userId = Optional.presentIfNotNull(user.value?.id?.toInt()),
                         sort = Optional.presentIfNotNull(sort)
                     )
                 ).execute().let { response ->
@@ -242,7 +257,10 @@ class AnimeListViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                apolloClient.query(AnimeListCollectionQuery(userId = Optional.presentIfNotNull(user.id?.toInt())))
+                val currentUser = user.filterNotNull().first()
+
+                apolloClient.query(AnimeListCollectionQuery(userId = Optional.presentIfNotNull(
+                    currentUser.id?.toInt())))
                     .execute().let { response ->
                     _uiState.update {
                         it.copy(
@@ -251,7 +269,9 @@ class AnimeListViewModel(
                             error = response.exception?.toString()
                         )
                     }
-                }
+                        println(response.data)
+                    }
+                println("userToken: ${user.value?.token}")
                 _isSaveButtonEnabled.value = false
             } catch (e: Exception) {
                 _uiState.update {
@@ -1148,7 +1168,7 @@ class AnimeListViewModel(
 }
 
 
-class AnimeListViewModelFactory(private val apolloClient: ApolloClient, private val user: User) :
+class AnimeListViewModelFactory(private val apolloClient: ApolloClient, private val user: Flow<User>) :
     ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(AnimeListViewModel::class.java)) {

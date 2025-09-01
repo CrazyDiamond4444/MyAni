@@ -19,11 +19,18 @@ import com.example.myani.helper.parseMultiplePairs
 import com.example.type.FuzzyDateInput
 import com.example.type.MediaListSort
 import com.example.type.MediaListStatus
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 
 data class MangaList(
@@ -32,10 +39,18 @@ data class MangaList(
     val error: String? = null,
 )
 
-class MangaListViewModel(
+@HiltViewModel
+class MangaListViewModel @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val user: User,
+    private val userFlow: Flow<User>,
 ) : ViewModel() {
+
+    val user: StateFlow<User?> = userFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000), // Keep subscribed for 5s after last collector
+            initialValue = null // Or a default User object
+        )
 
     private val _uiState = MutableStateFlow(MangaList())
     val uiState: StateFlow<MangaList> = _uiState.asStateFlow()
@@ -209,7 +224,7 @@ class MangaListViewModel(
                 _isRefreshing.value = true
                 apolloClient.query(
                     MangaListCollectionQuery(
-                        userId = Optional.presentIfNotNull(user.id?.toInt()),
+                        userId = Optional.presentIfNotNull(user.value?.id?.toInt()),
                         sort = Optional.presentIfNotNull(sort)
                     )
                 ).execute().let { response ->
@@ -240,7 +255,9 @@ class MangaListViewModel(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             try {
-                apolloClient.query(MangaListCollectionQuery(userId = Optional.presentIfNotNull(user.id?.toInt())))
+                val currentUser = user.filterNotNull().first()
+
+                apolloClient.query(MangaListCollectionQuery(userId = Optional.presentIfNotNull(currentUser.id?.toInt())))
                     .execute().let { response ->
                     _uiState.update {
                         it.copy(
@@ -1180,7 +1197,7 @@ class MangaListViewModel(
 }
 
 
-class MangaListViewModelFactory(private val apolloClient: ApolloClient, private val user: User) :
+class MangaListViewModelFactory(private val apolloClient: ApolloClient, private val user: Flow<User>) :
     ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(MangaListViewModel::class.java)) {

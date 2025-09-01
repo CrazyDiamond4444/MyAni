@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -27,7 +28,6 @@ import androidx.navigation.navArgument
 import coil.ImageLoader
 import coil.request.CachePolicy
 import com.apollographql.apollo.ApolloClient
-import com.example.myani.data.genrebanners.UpdateGenre
 import com.example.myani.data.genrebanners.updateGenre
 import com.example.myani.data.notification.NotificationPermissionScreen
 import com.example.myani.data.user.datastore.User
@@ -43,13 +43,10 @@ import com.example.myani.ui.character.CharacterDetailViewModel
 import com.example.myani.ui.character.CharacterDetailViewModelFactory
 import com.example.myani.ui.home.HomeView
 import com.example.myani.ui.home.HomeViewModel
-import com.example.myani.ui.home.HomeViewModelFactory
 import com.example.myani.ui.lists.animelist.AnimeListScreen
 import com.example.myani.ui.lists.animelist.AnimeListViewModel
-import com.example.myani.ui.lists.animelist.AnimeListViewModelFactory
 import com.example.myani.ui.lists.mangalist.MangaListScreen
 import com.example.myani.ui.lists.mangalist.MangaListViewModel
-import com.example.myani.ui.lists.mangalist.MangaListViewModelFactory
 import com.example.myani.ui.login.LoginView
 import com.example.myani.ui.media.AnimeDetailsViewModel
 import com.example.myani.ui.media.AnimeDetailsViewModelFactory
@@ -57,7 +54,6 @@ import com.example.myani.ui.media.MediaDetailsScreen
 import com.example.myani.ui.media.review.MediaReviewViewModel
 import com.example.myani.ui.media.review.MediaReviewsViewModelFactory
 import com.example.myani.ui.media.review.ReviewsSection
-import com.example.myani.ui.notification.NotificationScreen
 import com.example.myani.ui.notification.NotificationScreenFetch
 import com.example.myani.ui.notification.NotificationScreenViewModel
 import com.example.myani.ui.notification.NotificationScreenViewModelFactory
@@ -73,7 +69,6 @@ import com.example.myani.ui.reviews.ReviewsViewModelFactory
 import com.example.myani.ui.search.GenreScreen
 import com.example.myani.ui.search.SearchScreen
 import com.example.myani.ui.search.SearchViewModel
-import com.example.myani.ui.search.SearchViewModelFactory
 import com.example.myani.ui.seasonal.SeasonalView
 import com.example.myani.ui.seasonal.SeasonalViewModel
 import com.example.myani.ui.seasonal.SeasonalViewModelFactory
@@ -143,16 +138,19 @@ fun ProvideApolloClient(
     }
 
 
-    val apolloClient: ApolloClient = when (user.token) {
-        null -> ApolloClient.Builder()
-            .serverUrl("https://graphql.anilist.co")
-            .build()
+    val apolloClient: ApolloClient = remember(user.token) {
+        when (user.token) {
+            null -> ApolloClient.Builder()
+                .serverUrl("https://graphql.anilist.co")
+                .build()
 
-        else -> ApolloClient.Builder()
-            .serverUrl("https://graphql.anilist.co")
-            .addHttpHeader("Authorization", "Bearer ${user.token}")
-            .build()
+            else -> ApolloClient.Builder()
+                .serverUrl("https://graphql.anilist.co")
+                .addHttpHeader("Authorization", "Bearer ${user.token}")
+                .build()
+        }
     }
+
 
     CoroutineScope(Dispatchers.IO).launch {
         if (userPreferencesRepository.checkIfGenreNull())
@@ -170,9 +168,9 @@ fun ProvideApolloClient(
 
 
     MyApp(
-        apolloClient = apolloClient,
         imageLoader = imageLoader,
         user = user,
+        apolloClient = apolloClient,
         userPreferencesRepository = userPreferencesRepository,
         settingsViewModel = settingsViewModel
     )
@@ -181,9 +179,9 @@ fun ProvideApolloClient(
 
 @Composable
 fun MyApp(
-    apolloClient: ApolloClient,
     imageLoader: ImageLoader,
     user: User,
+    apolloClient: ApolloClient,
     userPreferencesRepository: UserPreferencesRepository,
     settingsViewModel: SettingsViewModel
 ) {
@@ -191,21 +189,6 @@ fun MyApp(
 
     val isAdult = user.displayAdultContent.toString().toBoolean()
 
-    val searchViewModel: SearchViewModel = viewModel(
-        factory = SearchViewModelFactory(apolloClient)
-    )
-
-    val homeViewModel: HomeViewModel = viewModel(
-        factory = HomeViewModelFactory(apolloClient, isAdult)
-    )
-
-    val animeListViewModel: AnimeListViewModel = viewModel(
-        factory = AnimeListViewModelFactory(apolloClient, user)
-    )
-
-    val mangaListViewModel: MangaListViewModel = viewModel(
-        factory = MangaListViewModelFactory(apolloClient, user)
-    )
 
     val authUserId = user.id?.toInt() ?: 0
 
@@ -257,10 +240,12 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
+
+                val homeViewModel: HomeViewModel = hiltViewModel()
+
                 HomeView(
                     navController = navController,
                     imageLoader = imageLoader,
-                    apolloClient = apolloClient,
                     isAdult = isAdult,
                     user = user,
                     viewModel = homeViewModel
@@ -276,10 +261,11 @@ fun MyApp(
 
                 Toast.makeText(context, "Please restart the app after log in", Toast.LENGTH_SHORT).show()
 
+                val homeViewModel: HomeViewModel = hiltViewModel()
+
                 HomeView(
                     navController = navController,
                     imageLoader = imageLoader,
-                    apolloClient = apolloClient,
                     isAdult = isAdult,
                     user = user,
                     viewModel = homeViewModel
@@ -292,6 +278,9 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
+
+                val animeListViewModel: AnimeListViewModel = hiltViewModel()
+
                 AnimeListScreen(
                     viewModel = animeListViewModel,
                     navController = navController,
@@ -305,6 +294,9 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
             ) {
+
+                val mangaListViewModel: MangaListViewModel = hiltViewModel()
+
                 MangaListScreen(
                     viewModel = mangaListViewModel,
                     navController = navController,
@@ -418,6 +410,8 @@ fun MyApp(
             }
 
             composable("explore") {
+                val searchViewModel: SearchViewModel = hiltViewModel()
+
                 SearchScreen(
                     navController,
                     apolloClient,
@@ -486,6 +480,8 @@ fun MyApp(
             }
 
             composable(route = "genre") {
+                val searchViewModel: SearchViewModel = hiltViewModel()
+
                 GenreScreen(
                     userPreferencesRepository,
                     searchViewModel,
@@ -534,8 +530,6 @@ fun MyApp(
                 val viewModel: ReviewsViewModel = viewModel(
                     factory = ReviewsViewModelFactory(apolloClient)
                 )
-
-                println("Review ID: $reviewId")
 
                 ReviewView(
                     reviewId = reviewId,

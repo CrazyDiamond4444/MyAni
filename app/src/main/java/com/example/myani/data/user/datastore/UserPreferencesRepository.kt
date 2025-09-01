@@ -12,15 +12,17 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.Serializable
 import java.time.LocalDate
 import java.util.concurrent.TimeUnit
+import javax.inject.Inject
 import javax.inject.Singleton
 
 
 fun <T> DataStore<Preferences>.getValue(key: Preferences.Key<T>) = data.map { it[key] }
 
 @Singleton
-class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) {
+class UserPreferencesRepository @Inject constructor(private val dataStore: DataStore<Preferences>) {
 
     private val last_time_notification_check = stringPreferencesKey("last_time_notification_check")
 
@@ -238,6 +240,27 @@ class UserPreferencesRepository (private val dataStore: DataStore<Preferences>) 
             mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
             isLoggedIn = isLoggedIn(),
             token = getToken(),
+            lastSaved = preferences[LAST_SAVED_DATE_KEY],
+            animeCustomLists = preferences[ANIME_CUSTOM_LISTS],
+            mangaCustomLists = preferences[MANGA_CUSTOM_LISTS]
+        )
+    }
+
+    fun getUser2(): Flow<User?> = dataStore.data.map { preferences ->
+        User(
+            id = preferences[USER_ID],
+            name = preferences[USER_NAME],
+            avatar = preferences[USER_AVATAR],
+            bannerImage = preferences[USER_BANNER_IMAGE],
+            scoreFormat = preferences[USER_SCORE_FORMAT],
+            displayAdultContent = preferences[USER_DISPLAY_ADULT_CONTENT],
+            titleLanguage = preferences[USER_TITLE_LANGUAGE],
+            profileColor = preferences[USER_PROFILE_COLOR],
+            updatedAt = preferences[USER_UPDATED_AT]?.toLongOrNull(),
+            animeEpisodesWatched = preferences[ANIME_EPISODES_WATCHED],
+            mangaChaptersRead = preferences[MANGA_CHAPTERS_READ],
+            isLoggedIn = preferences[isLoggedIn] ?: false, // Provide default
+            token = preferences[token],
             lastSaved = preferences[LAST_SAVED_DATE_KEY],
             animeCustomLists = preferences[ANIME_CUSTOM_LISTS],
             mangaCustomLists = preferences[MANGA_CUSTOM_LISTS]
