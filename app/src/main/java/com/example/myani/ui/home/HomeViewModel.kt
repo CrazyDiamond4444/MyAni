@@ -12,16 +12,39 @@ import com.example.AiringAnimeQuery
 import com.example.HomeQueriesQuery
 import com.example.SearchSeasonalQuery
 import com.example.myani.data.converter.AiringSchedule
+import com.example.myani.data.user.datastore.User
+
 import com.example.myani.helper.getNextSeason
 import com.example.myani.helper.getSeason
 import com.example.myani.helper.getSeasonYear
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import javax.inject.Inject
+import kotlin.toString
 
-// ViewModel to handle data fetching
-class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult: Boolean?) : ViewModel() {
+@HiltViewModel
+class HomeViewModel @Inject constructor(
+    private val apolloClient: ApolloClient,
+    private val userFlow: Flow<User>
+) : ViewModel() {
+
+
+    val user: StateFlow<User?> = userFlow
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000), // Keep subscribed for 5s after last collector
+            initialValue = null // Or a default User object
+        )
+
     private val _trendingAnime = MutableStateFlow<List<Media>>(emptyList())
     val trendingAnime: StateFlow<List<Media>> = _trendingAnime.asStateFlow()
 
@@ -94,7 +117,9 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                 val season = getSeason()
                 val seasonYear = getSeasonYear(getSeason())
 
-                when(isAdult) {
+                val currentUser = user.filterNotNull().first()
+
+                when(currentUser.displayAdultContent.toString().toBoolean()) {
                     true -> {
                         val query = apolloClient.query(
                             SearchSeasonalQuery(
@@ -212,8 +237,10 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
 
                 val airingAtGreater: Long = System.currentTimeMillis() / 1000
 
+                val currentUser = user.filterNotNull().firstOrNull()
 
-                when(isAdult) {
+
+                when(currentUser?.displayAdultContent.toString().toBoolean()) {
                     true -> {
                         val response = apolloClient.query(
                             HomeQueriesQuery(
@@ -231,6 +258,9 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
                         _airingAnime.value = response.data?.Airing?.convert() ?: emptyList()
                     }
                     else -> {
+
+                        println("here too")
+
                         val response = apolloClient.query(
                             HomeQueriesQuery(
                                 page = Optional.presentIfNotNull(1),
@@ -258,11 +288,11 @@ class HomeViewModel(private val apolloClient: ApolloClient, private val isAdult:
 }
 
 //ViewModelFactory to create the ViewModel
-class HomeViewModelFactory(private val apolloClient: ApolloClient, private val isAdult: Boolean?) : ViewModelProvider.Factory {
+class HomeViewModelFactory(private val apolloClient: ApolloClient, private val user: Flow<User>) : ViewModelProvider.Factory {
     override fun <T : ViewModel> create(modelClass: Class<T>): T {
         if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
             @Suppress("UNCHECKED_CAST")
-            return HomeViewModel(apolloClient, isAdult) as T
+            return HomeViewModel(apolloClient, user) as T
         }
         throw IllegalArgumentException("Unknown ViewModel class")
     }

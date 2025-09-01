@@ -79,7 +79,6 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.apollographql.apollo.ApolloClient
 import com.example.myani.R
 import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.data.response.Media
@@ -102,7 +101,6 @@ import com.example.myani.ui.theme.LightBlue
 fun HomeView(
     navController: NavHostController,
     imageLoader: ImageLoader,
-    apolloClient: ApolloClient,
     isAdult: Boolean = false,
     user: User,
     viewModel: HomeViewModel

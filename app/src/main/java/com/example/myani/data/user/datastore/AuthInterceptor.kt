@@ -19,12 +19,12 @@ class AuthInterceptor @Inject constructor(
         // Fetch the latest token from the repository. .first() gets the current value.
         val token = prefsRepository.getToken()
 
-        if (token.toString().isEmpty())
+        if (token?.isEmpty() == true)
             println("empty token !!!")
 
-        println(token.toString())
+        println("toke: $token")
 
-        val newRequest = if (token.toString().isEmpty()) {
+        val newRequest = if (token?.isEmpty() == true || token == null) {
             request // No token, proceed with the original request
         } else {
             // Add the "Authorization" header

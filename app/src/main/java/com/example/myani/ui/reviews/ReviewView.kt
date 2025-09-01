@@ -503,7 +503,7 @@ fun ReviewContent(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Was review helpful?",
+                        text = "Was this helpful?",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFFE0E0E0)

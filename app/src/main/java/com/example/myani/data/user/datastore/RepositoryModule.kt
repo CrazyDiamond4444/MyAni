@@ -7,6 +7,8 @@ import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import javax.inject.Singleton
 
 @Module
@@ -31,6 +33,13 @@ object RepositoryModule {
     @Singleton
     fun providesUserViewModel(userPreferencesRepository: UserPreferencesRepository): UserViewModel {
         return UserViewModel(userPreferencesRepository)
+    }
+
+
+    @Provides
+    @Singleton
+    fun provideUserFlow(repository: UserPreferencesRepository): Flow<User> {
+        return repository.getUser2().filterNotNull()
     }
 }
 

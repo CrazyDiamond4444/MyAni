@@ -119,6 +119,8 @@ dependencies {
     ksp(libs.hilt.android.compiler)//Important dependencies
     ksp(libs.androidx.hilt.compiler)//Important dependencies
 
+    implementation(libs.androidx.hilt.navigation.compose)
+
     implementation(libs.androidx.navigation.compose)
 
     implementation(libs.androidx.material)

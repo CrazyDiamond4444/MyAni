@@ -1,7 +1,5 @@
 package com.example.myani.ui.search
 
-import android.content.Context
-import android.widget.Toast
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -11,7 +9,6 @@ import com.example.SearchAnimeQuery
 import com.example.SearchCharacterQuery
 import com.example.SearchStuffQuery
 import com.example.SearchUserQuery
-import com.example.ToggleFollowMutation
 import com.example.myani.data.response.CharacterImage
 import com.example.myani.data.response.CharacterName
 import com.example.myani.data.response.CharacterNode
@@ -25,6 +22,8 @@ import com.example.type.MediaSeason
 import com.example.type.MediaSort
 import com.example.type.MediaStatus
 import com.example.type.MediaType
+import dagger.hilt.android.lifecycle.HiltViewModel
+import jakarta.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -32,7 +31,8 @@ import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.ZoneId
 
-class SearchViewModel(private val apolloClient: ApolloClient) : ViewModel() {
+@HiltViewModel
+class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient) : ViewModel() {
 
     private val _mediaSearchResults = MutableStateFlow<List<Media>>(emptyList())
     val mediaSearchResults: StateFlow<List<Media>> = _mediaSearchResults.asStateFlow()
