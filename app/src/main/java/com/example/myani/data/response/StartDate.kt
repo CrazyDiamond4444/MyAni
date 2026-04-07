@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 
 @Immutable
 data class StartDate(
-    val day: String?,
-    val month: String?,
-    val year: String?
+    val day: Int?,
+    val month: Int?,
+    val year: Int?
 )

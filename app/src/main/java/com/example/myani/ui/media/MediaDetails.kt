@@ -320,7 +320,7 @@ private fun HeaderSection(
     val headerInfo = remember(media) {
         HeaderInfo(
             title = media.title.userPreferred ?: media.title.romaji ?: "",
-            yearFormat = "${media.startDate.year} • ${media.format}",
+            yearFormat = "${media.startDate.year ?: "?"} • ${media.format}",
             coverImage = media.coverImage.extraLarge ?: media.coverImage.large ?: media.coverImage.medium ?: "",
             siteUrl = media.siteUrl ?: "",
             isFavorite = media.isFavourite,
@@ -951,7 +951,7 @@ private fun EpisodeInfo(anime: MediaDetails) {
     }
 
 
-    val startDate = anime.startDate.let { "Start Date: ${it.day}/${it.month}/${it.year}" }
+    val startDate = anime.startDate.let { "Start Date: ${it.day ?: "??"}/${it.month ?: "??"}/${it.year ?: "??"}" }
 
     val nextEpisodeInfo = remember(anime.nextAiringEpisode) {
         if (isAiring) {
@@ -1320,7 +1320,7 @@ private fun OverviewSection(anime: MediaDetails) {
             duration = "${anime.duration ?: "?"} min per ep",
             status = anime.status ?: "N/A",
             season = "${anime.season} ${anime.seasonYear}",
-            startDate = anime.startDate.let { "${it.day}/${it.month}/${it.year}" },
+            startDate = anime.startDate.let { "${it.day ?: "??"}/${it.month ?: "??"}/${it.year ?: "??"}" },
             studioList = anime.studios?.nodes?.filterNotNull()
                 ?.filter { it.isAnimationStudio }?.joinToString(", ") { it.name } ?: "",
             synonyms = anime.synonyms ?: emptyList()
