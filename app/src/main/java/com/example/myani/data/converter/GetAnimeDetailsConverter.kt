@@ -40,9 +40,9 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
             bannerImage = media?.bannerImage,
             description = media?.description,
             startDate = StartDate(
-                day = if (media?.startDate?.day != null) media.startDate.day.toString() else "??",
-                month = if (media?.startDate?.month != null) media.startDate.month.toString() else "??",
-                year = if (media?.startDate?.year != null) media.startDate.year.toString() else "??"
+                day = media?.startDate?.day,
+                month = media?.startDate?.month,
+                year = media?.startDate?.year
             ),
             episodes = media?.episodes,
             duration = media?.duration,
