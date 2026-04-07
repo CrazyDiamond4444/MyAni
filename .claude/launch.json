@@ -1,0 +1,29 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "Build Debug APK",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "gradlew.bat", "assembleDebug"],
+      "port": 0
+    },
+    {
+      "name": "Install on Device",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "gradlew.bat", "installDebug"],
+      "port": 0
+    },
+    {
+      "name": "Run Unit Tests",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "gradlew.bat", "test"],
+      "port": 0
+    },
+    {
+      "name": "Run Instrumented Tests",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "gradlew.bat", "connectedAndroidTest"],
+      "port": 0
+    }
+  ]
+}
