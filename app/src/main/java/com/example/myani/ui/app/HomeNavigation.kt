@@ -38,7 +38,7 @@ import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
 import com.example.myani.ui.calendar.CalendarView
-import com.example.myani.ui.character.CharacterDetailScreen
+import com.example.myani.ui.character.CharacterDetailScreenRewrite
 import com.example.myani.ui.character.CharacterDetailViewModel
 import com.example.myani.ui.character.CharacterDetailViewModelFactory
 import com.example.myani.ui.home.HomeView
@@ -76,7 +76,6 @@ import com.example.myani.ui.settings.SettingsView
 import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
-import com.example.myani.ui.staff.StaffScreen
 import com.example.myani.ui.staff.StaffScreenRewrite
 import com.example.myani.ui.userlist.UserAnimeListScreen
 import com.example.myani.ui.userlist.UserAnimeListViewModel
@@ -358,7 +357,7 @@ fun MyApp(
                 )
                 val characterId =
                     remember { backStackEntry.arguments?.getInt("characterId") ?: 0 }
-                CharacterDetailScreen(
+                CharacterDetailScreenRewrite(
                     viewModel = viewModel,
                     characterId = characterId,
                     onBackPress = { navController.popBackStack() },
@@ -375,11 +374,11 @@ fun MyApp(
                     factory = StaffDetailViewModelFactory(apolloClient)
                 )
                 val staffId = remember { backStackEntry.arguments?.getInt("staffId") ?: 0 }
-                StaffScreen(
+                StaffScreenRewrite(
                     viewModel = viewModel,
                     apolloClient = apolloClient,
                     staffId = staffId,
-                    onBackPress = { navController.popBackStack() },
+                    onBack = { navController.popBackStack() },
                     navController = navController
                 )
             }

@@ -1,5 +1,6 @@
 package com.example.myani.ui.staff
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -47,6 +48,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -62,14 +64,18 @@ import com.example.myani.data.response.StaffDetails
 import com.example.myani.data.response.StaffMediaEdge
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.provideMarkDownTextStyle
+import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
 import dev.jeziellago.compose.markdowntext.MarkdownText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 
 // ── Color palette ──────────────────────────────────────────────────────────────
 private val Accent      = Color(0xFF5B8DEE)
 private val BannerBg    = Color(0xFF1A1A2E)
-private val SurfaceBg   = Color(0xFFFFFFFF)
 private val SurfaceSec  = Color(0xFFF5F5F5)
 private val TextSec     = Color(0xFF6B7280)
 private val TextTert    = Color(0xFF9CA3AF)
@@ -94,10 +100,11 @@ private enum class SheetType { NONE, VOICE, MEDIA }
 fun StaffScreenRewrite(
     staffId: Int,
     viewModel: StaffDetailViewModel,
+    apolloClient: ApolloClient,
     onBack: () -> Unit = {},
     navController: NavController,
-    onCharacterClick: (Int) -> Unit = {navController.navigate("character/$it")},
-    onMediaClick: (Int) -> Unit = {navController.navigate("media/$it")}
+    onCharacterClick: (Int) -> Unit = { navController.navigate("character/$it") },
+    onMediaClick: (Int) -> Unit = { navController.navigate("media/$it") }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeSheet by remember { mutableStateOf(SheetType.NONE) }
@@ -137,6 +144,10 @@ fun StaffScreenRewrite(
 
             else -> {
                 val details = uiState.staffDetails
+                val context = LocalContext.current
+                var isFavourite by remember(details?.isFavourite) {
+                    mutableStateOf(details?.isFavourite ?: false)
+                }
 
                 Column(
                     modifier = Modifier
@@ -179,17 +190,29 @@ fun StaffScreenRewrite(
                                     fontSize = 12.sp
                                 )
                             }
-                            BannerIconBtn {
+                            BannerIconBtn(onClick = {
+                                details?.let { d ->
+                                    CoroutineScope(Dispatchers.IO).launch {
+                                        val toggled = toggleAnimeFavorite(apolloClient, d.id, "STAFF")
+                                        if (toggled) withContext(Dispatchers.Main) { isFavourite = !isFavourite }
+                                    }
+                                }
+                            }) {
                                 Icon(
-                                    if (details?.isFavourite == true) Icons.Filled.Favorite
+                                    if (isFavourite) Icons.Filled.Favorite
                                     else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Favourite",
-                                    tint = if (details?.isFavourite == true) FavRed
-                                    else Color.White.copy(0.9f),
+                                    tint = if (isFavourite) FavRed else Color.White.copy(0.9f),
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
-                            BannerIconBtn {
+                            BannerIconBtn(onClick = {
+                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                    type = "text/plain"
+                                    putExtra(Intent.EXTRA_TEXT, details?.siteUrl)
+                                }
+                                context.startActivity(Intent.createChooser(shareIntent, "Share staff"))
+                            }) {
                                 Icon(
                                     Icons.Filled.Share,
                                     contentDescription = "Share",
@@ -281,7 +304,6 @@ fun StaffScreenRewrite(
 
                     // ── Description ────────────────────────────────────────────
                     if (!details?.description.isNullOrBlank()) {
-                        var expanded by remember { mutableStateOf(false) }
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text(
                                 "Description",
@@ -291,7 +313,7 @@ fun StaffScreenRewrite(
                             )
                             Spacer(Modifier.height(4.dp))
                             MarkdownText(
-                                markdown = details.description.formatCompatibleMarkdown(),
+                                markdown = details!!.description.formatCompatibleMarkdown(),
                                 linkColor = Color.Blue,
                                 onLinkClicked = { link ->
                                     directionToLink = true
@@ -675,7 +697,7 @@ private fun CtaButton(
             label,
             fontSize = 12.sp,
             fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground
+            color = Color.White
         )
     }
 }
@@ -707,10 +729,10 @@ private fun formatDate(date: Date?): String? {
     val y = date.year
     val m = date.month
     val d = date.day
-    if (false) return null
+    if (y == 0 && m == 0 && d == 0) return null
     return buildString {
-        d.let { append("%02d/".format(it)) }
-        m.let { append("%02d/".format(it)) }
-        y.let { append(it) }
+        if (d != 0) append("%02d/".format(d))
+        if (m != 0) append("%02d/".format(m))
+        if (y != 0) append(y)
     }.trimEnd('/')
 }
