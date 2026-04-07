@@ -63,6 +63,7 @@ import com.example.myani.data.response.StaffCharactersEdge
 import com.example.myani.data.response.StaffDetails
 import com.example.myani.data.response.StaffMediaEdge
 import com.example.myani.helper.LinkDirectDialog
+import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
@@ -104,7 +105,7 @@ fun StaffScreenRewrite(
     onBack: () -> Unit = {},
     navController: NavController,
     onCharacterClick: (Int) -> Unit = { navController.navigate("character/$it") },
-    onMediaClick: (Int) -> Unit = { navController.navigate("media/$it") }
+    onMediaClick: (Int) -> Unit = { navigateToAnimeDetails(it, navController) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeSheet by remember { mutableStateOf(SheetType.NONE) }
@@ -390,7 +391,6 @@ fun StaffScreenRewrite(
                             }
                         }
 
-                        HorizontalDivider(color = Divider)
 
                         if (activeSheet == SheetType.VOICE) {
                             VoiceRolesContent(
@@ -457,17 +457,8 @@ private fun InfoGrid(details: StaffDetails) {
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    if (colIdx == 0) {
-                        Box(
-                            modifier = Modifier
-                                .width(0.5.dp)
-                                .height(52.dp)
-                                .background(Divider)
-                        )
-                    }
                 }
             }
-            if (rowIdx < rows.size - 1) HorizontalDivider(color = Divider)
         }
     }
 }
@@ -657,7 +648,6 @@ private fun MediaWorksContent(
                 }
             }
 
-            if (idx < media.size - 1) HorizontalDivider(color = Divider)
         }
     }
 }
