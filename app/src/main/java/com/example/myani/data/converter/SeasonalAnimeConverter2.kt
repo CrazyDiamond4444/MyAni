@@ -8,16 +8,16 @@ import com.example.myani.data.response.PagedMediaResponse
 import com.example.myani.data.response.Title
 import com.example.myani.helper.parseMultiplePairs
 
-fun HomeQueriesQuery.Data.convert() : PagedMediaResponse<com.example.myani.data.response.Media> {
+fun HomeQueriesQuery.Seasonal.convert() : PagedMediaResponse<Media> {
     return PagedMediaResponse(
         pageInfo = PageInfo(
-            total = this.Seasonal?.pageInfo?.total ?: 0,
-            currentPage = this.Seasonal?.pageInfo?.currentPage ?: 0,
-            lastPage = this.Seasonal?.pageInfo?.lastPage ?: 0,
-            hasNextPage = this.Seasonal?.pageInfo?.hasNextPage ?: false,
-            perPage = this.Seasonal?.pageInfo?.perPage ?: 0
+            total = this.pageInfo?.total ?: 0,
+            currentPage = this.pageInfo?.currentPage ?: 0,
+            lastPage = this.pageInfo?.lastPage ?: 0,
+            hasNextPage = this.pageInfo?.hasNextPage ?: false,
+            perPage = this.pageInfo?.perPage ?: 0
         ),
-        media = this.Seasonal?.media?.filterNotNull()?.map {
+        media = this.media?.filterNotNull()?.map {
             Media(
                 id = it.id,
                 Title(

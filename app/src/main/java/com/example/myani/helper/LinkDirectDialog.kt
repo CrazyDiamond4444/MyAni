@@ -27,7 +27,7 @@ fun LinkDirectDialog(
         title = { Text("Open Link") },
         text = {
             Column {
-                Text("Would you like to open this link?")
+                Text("You'll be directed to")
                 Text(
                     text = selectedLink,
                     style = TextStyle(

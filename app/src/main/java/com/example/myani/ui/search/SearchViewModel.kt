@@ -23,7 +23,7 @@ import com.example.type.MediaSort
 import com.example.type.MediaStatus
 import com.example.type.MediaType
 import dagger.hilt.android.lifecycle.HiltViewModel
-import jakarta.inject.Inject
+import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

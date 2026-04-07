@@ -4,6 +4,8 @@ package com.example.myani.ui.items
 //noinspection UsingMaterialAndMaterial3Libraries
 //noinspection UsingMaterialAndMaterial3Libraries
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,15 +15,19 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Chip
 import androidx.compose.material.ChipDefaults
 import androidx.compose.material.ExperimentalMaterialApi
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -74,8 +80,8 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
             )
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(16.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 8.dp)
+                    .fillMaxHeight()
             ) {
                 Text(
                     text = anime.title?.userPreferred ?: "",
@@ -93,54 +99,32 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                     color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "Score: ${anime.meanScore?.let { "$it%" } ?: "N/A"}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
-                )
+                if (anime.meanScore != null)
+                    Text(
+                        text = "Score: ${anime.meanScore.let { "$it%" }}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(0.8f)
+                    )
                 Spacer(modifier = Modifier.weight(1f))
 
-                if (anime.genres.size<3) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        anime.genres.forEach { genre->
-                            Chip(
-                                onClick = { },
-                                content = {
-                                    Text(text = genre.toString(), fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    anime.genres.forEach { genre ->
+                        AssistChip(
+                            onClick = { },
+                            label = {
+                                if (genre != null) {
+                                    Text(text = genre, fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,
                                         color = MaterialTheme.colorScheme.onBackground.copy(0.8f))
-                                },
-                                colors = ChipDefaults.chipColors(
-                                    backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
+                                }
+                            },
+                            colors = AssistChipDefaults.assistChipColors(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                labelColor = MaterialTheme.colorScheme.tertiary
                             )
-                        }
-                    }
-
-                } else {
-                    anime.genres.take(3).let { genres ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            genres.forEach { genre ->
-                                Chip(
-                                    onClick = { },
-                                    content = {
-                                        if (genre != null) {
-                                            Text(text = genre, fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,
-                                                color = MaterialTheme.colorScheme.onBackground.copy(0.8f))
-                                        }
-                                    },
-                                    colors = ChipDefaults.chipColors(
-                                        backgroundColor = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                )
-                            }
-                        }
+                        )
                     }
                 }
             }

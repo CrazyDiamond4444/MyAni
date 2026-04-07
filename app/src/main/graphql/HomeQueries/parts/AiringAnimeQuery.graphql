@@ -1,4 +1,4 @@
-query AiringAnimeQuery($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAtLesser: Int, $sort: [AiringSort]) {
+query AiringAnimeQuery($page: Int, $perPage: Int, $airingAtGreater: Int, $airingAtLesser: Int, $sort: [AiringSort] = TIME) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {
       total

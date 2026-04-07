@@ -585,7 +585,7 @@ private fun HeaderContent(
                 }
             }
 
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             if(statsData.size == 4 && !isLandscape) {
                 Row(
                     modifier = Modifier

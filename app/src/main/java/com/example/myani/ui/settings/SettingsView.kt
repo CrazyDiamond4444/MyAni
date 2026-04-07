@@ -4,10 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
-import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -17,13 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -36,12 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.myani.data.user.datastore.UserSettingsRepository
-import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.ui.profile.TopBar
-import com.example.myani.ui.theme.ThemeManager
 
 @Composable
 fun SettingsView(navController: NavController, settingsViewModel: SettingsViewModel) {
@@ -83,7 +75,7 @@ fun NotificationSettings(viewModel: SettingsViewModel) {
     ) { isGranted ->
         hasNotificationPermission = isGranted
 
-        Toast.makeText(context, "Changes will be applied after app restart", Toast.LENGTH_LONG).show()
+        Toast.makeText(context, "Changes will be applied after app restart", Toast.LENGTH_SHORT).show()
     }
 
     Row(

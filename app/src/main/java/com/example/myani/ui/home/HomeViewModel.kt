@@ -110,6 +110,7 @@ class HomeViewModel @Inject constructor(
 
 
      */
+    /*
     private fun fetchSeasonAnime() {
         viewModelScope.launch {
             _isLoading.value = true
@@ -152,6 +153,7 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
+    */
 
     /*
 
@@ -234,6 +236,8 @@ class HomeViewModel @Inject constructor(
 
                 val season = getSeason()
                 val seasonYear = getSeasonYear(getSeason())
+                val nextSeason = getNextSeason()
+                val nextSeasonYear = getSeasonYear(getNextSeason())
 
                 val airingAtGreater: Long = System.currentTimeMillis() / 1000
 
@@ -249,17 +253,17 @@ class HomeViewModel @Inject constructor(
                                 perPage2 = Optional.presentIfNotNull(21),
                                 season = Optional.presentIfNotNull(season),
                                 seasonYear = Optional.presentIfNotNull(seasonYear),
+                                seasonNext = Optional.presentIfNotNull(nextSeason),
+                                seasonYearNext = Optional.presentIfNotNull(nextSeasonYear),
                                 airingAtGreater = Optional.presentIfNotNull(airingAtGreater.toInt())
                             )
                         ).execute()
                         _trendingAnime.value = response.data?.MediaTrend?.convert() ?: emptyList()
-                        _seasonAnime.value = response.data?.convert() ?: emptyList()
-                        _nextSeason.value = response.data?.convert() ?: emptyList()
+                        _seasonAnime.value = response.data?.Seasonal?.convert() ?: emptyList()
+                        _nextSeason.value = response.data?.NextSeason?.convert() ?: emptyList()
                         _airingAnime.value = response.data?.Airing?.convert() ?: emptyList()
                     }
                     else -> {
-
-                        println("here too")
 
                         val response = apolloClient.query(
                             HomeQueriesQuery(
@@ -268,13 +272,15 @@ class HomeViewModel @Inject constructor(
                                 perPage2 = Optional.presentIfNotNull(21),
                                 season = Optional.presentIfNotNull(season),
                                 seasonYear = Optional.presentIfNotNull(seasonYear),
+                                seasonNext = Optional.presentIfNotNull(nextSeason),
+                                seasonYearNext = Optional.presentIfNotNull(nextSeasonYear),
                                 airingAtGreater = Optional.presentIfNotNull(airingAtGreater.toInt()),
                                 isAdult = Optional.present(false)
                             )
                         ).execute()
                         _trendingAnime.value = response.data?.MediaTrend?.convert() ?: emptyList()
-                        _seasonAnime.value = response.data?.convert() ?: emptyList()
-                        _nextSeason.value = response.data?.convert() ?: emptyList()
+                        _seasonAnime.value = response.data?.Seasonal?.convert() ?: emptyList()
+                        _nextSeason.value = response.data?.NextSeason?.convert() ?: emptyList()
                         _airingAnime.value = response.data?.Airing?.convert() ?: emptyList()
                     }
                 }

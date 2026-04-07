@@ -6,8 +6,6 @@ import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
-import androidx.work.OneTimeWorkRequest
-import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.myani.data.genrebanners.UpdateGenre
@@ -18,19 +16,6 @@ import java.util.concurrent.TimeUnit
 
 @HiltAndroidApp
 class MyApplication : Application(), Configuration.Provider {
-
-//    @EntryPoint
-//    @InstallIn(SingletonComponent::class)
-//    interface HiltWorkerFactoryEntryPoint {
-//        fun hiltWorkerFactory(): HiltWorkerFactory
-//    }
-//
-//    override val workManagerConfiguration: Configuration
-//        get() = Configuration.Builder()
-//            .setWorkerFactory(
-//                EntryPointAccessors.fromApplication(this, HiltWorkerFactoryEntryPoint::class.java).hiltWorkerFactory()
-//            )
-//            .build()
 
     @Inject lateinit var workerFactory: HiltWorkerFactory
 
@@ -45,7 +30,6 @@ class MyApplication : Application(), Configuration.Provider {
         super.onCreate()
         scheduleApiWorker()
     }
-
 
 
 
@@ -88,8 +72,6 @@ class MyApplication : Application(), Configuration.Provider {
         )
 
     }
-
-
 }
 
 

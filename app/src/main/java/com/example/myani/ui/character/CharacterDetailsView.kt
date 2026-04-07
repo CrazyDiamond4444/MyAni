@@ -389,6 +389,7 @@ fun CharacterDescription(
                             onLinkClicked = { directionToLinkDialog(it) }
                         )
                     },
+                    linkifyMask = 0,
                     style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
                     maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
                     onClick = { maxSize.value = !maxSize.value }
@@ -424,6 +425,7 @@ fun SpoilerDialog(
                         onLinkClicked = {}
                     )
                 },
+                linkifyMask = 0,
                 style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
             )
         },

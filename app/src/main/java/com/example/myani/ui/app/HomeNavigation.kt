@@ -77,6 +77,7 @@ import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreen
+import com.example.myani.ui.staff.StaffScreenRewrite
 import com.example.myani.ui.userlist.UserAnimeListScreen
 import com.example.myani.ui.userlist.UserAnimeListViewModel
 import com.example.myani.ui.userlist.UserAnimeListViewModelFactory

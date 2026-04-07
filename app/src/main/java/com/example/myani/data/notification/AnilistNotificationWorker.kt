@@ -90,21 +90,16 @@ class AnilistNotificationWorker @AssistedInject constructor(
                     }
                 } else {
 //                    println("here1")
-                    notifications.forEach { it->
-                        it?.onAiringNotification?.createdAt.let { it1->
-//                            println("it1: $it1")
-                            if (it1 != null) {
-                                if (it1 < storedCount.toLong()) {
-//                                    println("here3")
-                                    sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
-                                    return Result.success()
-                                }
-                                else if (it?.onAiringNotification != null) {
-                                    onAiringNotification(it.onAiringNotification)
-                                }
-                            }
-                        }
+                    notifications.forEach { notification ->
+                        val createdAt = notification?.onAiringNotification?.createdAt?.toLong() ?: return@forEach
+
+                        // Skip if already seen
+                        if (createdAt <= storedCount.toLong()) return@forEach
+
+                        notification.onAiringNotification.let { onAiringNotification(it) }
                     }
+
+                    sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
                 }
             }
 

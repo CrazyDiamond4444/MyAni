@@ -440,6 +440,7 @@ fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Un
                     directionToLinkDialog(link)
                 },
                 style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
+                linkifyMask = 0,
                 maxLines = if (maxSize.value) Int.MAX_VALUE else 3,
                 onClick = { maxSize.value = !maxSize.value }
             )

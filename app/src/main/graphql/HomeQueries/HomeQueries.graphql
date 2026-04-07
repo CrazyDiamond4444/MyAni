@@ -1,4 +1,4 @@
-query HomeQueries($page: Int, $perPage: Int, $id: Int, $isAdult: Boolean, $airingAtLesser: Int, $airingAtGreater: Int, $sort: [AiringSort], $season: MediaSeason, $seasonYear: Int, $perPage2: Int) {
+query HomeQueries($page: Int, $perPage: Int, $id: Int, $isAdult: Boolean, $airingAtLesser: Int, $airingAtGreater: Int, $sort: [AiringSort] = TIME, $season: MediaSeason, $seasonYear: Int, $seasonNext: MediaSeason, $seasonYearNext: Int, $perPage2: Int) {
   MediaTrend: Page(page: $page, perPage: $perPage) {
     pageInfo {
       total
@@ -218,8 +218,8 @@ query HomeQueries($page: Int, $perPage: Int, $id: Int, $isAdult: Boolean, $airin
     }
     media(
       id: $id,
-      season: $season,
-      seasonYear: $seasonYear,
+      season: $seasonNext,
+      seasonYear: $seasonYearNext,
       sort: POPULARITY_DESC,
       type: ANIME,
       isAdult: $isAdult

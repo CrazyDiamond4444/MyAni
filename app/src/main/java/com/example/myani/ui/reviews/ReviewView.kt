@@ -140,7 +140,7 @@ fun ReviewView(
                             TopAppBar(
                                 title = {
                                     Text(
-                                        "Review",
+                                        reviewsUiState.reviews?.user?.name.toString()+"'s Review",
                                         color = MaterialTheme.colorScheme.onBackground,
                                         modifier = Modifier.padding(start = 4.dp)
                                     )
@@ -229,6 +229,8 @@ fun ReviewContent(
         }
     }
 
+    var showSpoilerDialog by remember { mutableStateOf(false) }
+
     var spoilerText by remember { mutableStateOf<String?>(null) }
 
     spoilerText?.let {
@@ -237,6 +239,13 @@ fun ReviewContent(
             onDismiss = {
                 spoilerText = null
             }
+        )
+    }
+
+    if(showSpoilerDialog) {
+        SpoilerDialog(
+            text = spoilerText!!,
+            onDismiss = { showSpoilerDialog = false }
         )
     }
 
@@ -401,7 +410,10 @@ fun ReviewContent(
                             linkColor = Color.Blue,
                             onLinkClicked = { link ->
                                 link.onMarkdownLinkClicked(
-                                    onSpoilerClicked = { spoilerText = it },
+                                    onSpoilerClicked = {
+                                        showSpoilerDialog = true
+                                        spoilerText = it
+                                    },
                                     onImageClicked = {
                                         navigateToFullscreenImage(it)
                                         println("clickedImage: $it")
@@ -409,6 +421,7 @@ fun ReviewContent(
                                     onLinkClicked = { directionToLinkDialog(it) }
                                 )
                             },
+                            linkifyMask = 0,
                             style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onSurfaceVariant)
                         )
                     }
@@ -466,16 +479,21 @@ fun ReviewContent(
                         linkColor = Color.Blue,
                         onLinkClicked = { link ->
                             link.onMarkdownLinkClicked(
-                                onSpoilerClicked = { spoilerText = it },
+                                onSpoilerClicked = {
+                                    showSpoilerDialog = true
+                                    spoilerText = it
+                                },
                                 onImageClicked = { navigateToFullscreenImage(it) },
                                 onLinkClicked = { directionToLinkDialog(it) }
                             )
                         },
+                        linkifyMask = 0,
                         style = provideMarkDownTextStyle(color = MaterialTheme.colorScheme.onBackground),
                     )
                 }
             }
         }
+
 
         // Voting Section
         item {

@@ -214,23 +214,6 @@ fun NotificationItem(
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        color = getNotificationColor(notification).copy(alpha = 0.1f),
-                        shape = CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = getNotificationIcon(notification),
-                    contentDescription = null,
-                    tint = getNotificationColor(notification),
-                    modifier = Modifier.size(32.dp)
-                )
-            }
-
             Column(
                 modifier = Modifier.weight(1f)
             ) {
