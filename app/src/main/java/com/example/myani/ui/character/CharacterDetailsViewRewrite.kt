@@ -28,7 +28,6 @@ import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +63,7 @@ import com.example.myani.data.response.MediaNode
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.copyToClipboard
+import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
@@ -254,7 +254,6 @@ private fun CharacterDetailContent(
                 }
             }
 
-            HorizontalDivider(color = Divider)
 
             if (character.media.isEmpty()) {
                 Box(
@@ -271,7 +270,7 @@ private fun CharacterDetailContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     character.media.forEach { node ->
-                        AppearanceCard(node = node, navController = navController)
+                        MediaAppearanceItem(node = node, navController = navController)
                     }
                 }
             }
@@ -468,17 +467,8 @@ private fun CharacterInfoGrid(character: Character) {
                             modifier = Modifier.padding(top = 2.dp)
                         )
                     }
-                    if (colIdx == 0) {
-                        Box(
-                            modifier = Modifier
-                                .width(0.5.dp)
-                                .height(52.dp)
-                                .background(Divider)
-                        )
-                    }
                 }
             }
-            if (rowIdx < rows.size - 1) HorizontalDivider(color = Divider)
         }
     }
 }
@@ -547,7 +537,7 @@ private fun AppearanceCard(node: MediaNode, navController: NavHostController) {
     Column(
         modifier = Modifier
             .width(90.dp)
-            .clickable { navController.navigate("anime/${node.id}") }
+            .clickable { navigateToAnimeDetails(node.id, navController) }
     ) {
         Box(
             modifier = Modifier
