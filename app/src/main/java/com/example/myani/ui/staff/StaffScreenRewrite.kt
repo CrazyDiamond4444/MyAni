@@ -3,10 +3,10 @@ package com.example.myani.ui.staff
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,20 +16,20 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -38,6 +38,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,14 +59,16 @@ import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.data.response.Date
+import com.example.myani.data.response.StaffCharacters
 import com.example.myani.data.response.StaffCharactersCharacter
-import com.example.myani.data.response.StaffCharactersEdge
 import com.example.myani.data.response.StaffDetails
-import com.example.myani.data.response.StaffMediaEdge
+import com.example.myani.data.response.StaffMedia
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.helper.toggleAnimeFavorite
+import com.example.myani.ui.items.StaffCharacterCard
+import com.example.myani.ui.items.StaffMediaCard
 import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.CoroutineScope
@@ -104,8 +107,6 @@ fun StaffScreenRewrite(
     apolloClient: ApolloClient,
     onBack: () -> Unit = {},
     navController: NavController,
-    onCharacterClick: (Int) -> Unit = { navController.navigate("character/$it") },
-    onMediaClick: (Int) -> Unit = { navigateToAnimeDetails(it, navController) }
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var activeSheet by remember { mutableStateOf(SheetType.NONE) }
@@ -160,29 +161,30 @@ fun StaffScreenRewrite(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(120.dp)
-                            .background(BannerBg)
+                            .height(96.dp)
+                            .background(MaterialTheme.colorScheme.background)
                     ) {
-                        BannerIconBtn(
+                        IconButton(
                             modifier = Modifier
                                 .align(Alignment.TopStart)
-                                .padding(start = 12.dp, top = 44.dp),
-                            onClick = onBack
+                                .padding(start = 16.dp, top = 48.dp)
+                                .size(20.dp),
+                            onClick = onBack,
                         ) {
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
                                 tint = Color.White.copy(0.9f),
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.fillMaxSize()
                             )
                         }
 
                         Row(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
-                                .padding(end = 12.dp, top = 44.dp),
+                                .padding(end = 16.dp, top = 48.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             details?.favourites?.let { fav ->
                                 Text(
@@ -191,34 +193,41 @@ fun StaffScreenRewrite(
                                     fontSize = 12.sp
                                 )
                             }
-                            BannerIconBtn(onClick = {
-                                details?.let { d ->
-                                    CoroutineScope(Dispatchers.IO).launch {
-                                        val toggled = toggleAnimeFavorite(apolloClient, d.id, "STAFF")
-                                        if (toggled) withContext(Dispatchers.Main) { isFavourite = !isFavourite }
+                            IconButton(
+                                onClick = {
+                                    details?.let { d ->
+                                        CoroutineScope(Dispatchers.IO).launch {
+                                            val toggled = toggleAnimeFavorite(apolloClient, d.id, "STAFF")
+                                            if (toggled) withContext(Dispatchers.Main) { isFavourite = !isFavourite }
+                                        }
                                     }
-                                }
-                            }) {
+                                },
+                                modifier = Modifier.size(20.dp)
+                            ) {
                                 Icon(
                                     if (isFavourite) Icons.Filled.Favorite
                                     else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Favourite",
                                     tint = if (isFavourite) FavRed else Color.White.copy(0.9f),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
-                            BannerIconBtn(onClick = {
-                                val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                    type = "text/plain"
-                                    putExtra(Intent.EXTRA_TEXT, details?.siteUrl)
-                                }
-                                context.startActivity(Intent.createChooser(shareIntent, "Share staff"))
-                            }) {
+                            Spacer(Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "text/plain"
+                                        putExtra(Intent.EXTRA_TEXT, details?.siteUrl)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Share staff"))
+                                },
+                                modifier = Modifier.size(20.dp)
+                            ) {
                                 Icon(
                                     Icons.Filled.Share,
                                     contentDescription = "Share",
                                     tint = Color.White.copy(0.9f),
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.fillMaxSize()
                                 )
                             }
                         }
@@ -237,10 +246,8 @@ fun StaffScreenRewrite(
                             horizontalArrangement = Arrangement.spacedBy(14.dp),
                             verticalAlignment = Alignment.Top
                         ) {
-                            // Avatar — lifted above banner
                             Box(
                                 modifier = Modifier
-                                    .offset(y = (-28).dp)
                                     .size(72.dp)
                                     .shadow(8.dp, RoundedCornerShape(12.dp))
                                     .clip(RoundedCornerShape(12.dp))
@@ -348,7 +355,7 @@ fun StaffScreenRewrite(
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(top = 10.dp, bottom = 4.dp),
+                                    .padding(top = 16.dp, bottom = 4.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Box(
@@ -360,51 +367,25 @@ fun StaffScreenRewrite(
                             }
                         }
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
-                                .padding(bottom = 12.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                if (activeSheet == SheetType.VOICE) "Voice acting roles" else "Other works",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .size(26.dp)
-                                    .clip(CircleShape)
-                                    .background(SurfaceSec)
-                                    .clickable { activeSheet = SheetType.NONE },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    Icons.Filled.Close,
-                                    contentDescription = "Close",
-                                    tint = TextSec,
-                                    modifier = Modifier.size(12.dp)
+                        if (activeSheet == SheetType.VOICE) {
+                            uiState.staffCharacters?.let {
+                                VoiceRolesContent(
+                                    characters = it,
+                                    navController = navController,
+                                    viewModel = viewModel,
+                                    staffId = staffId
+                                )
+                            }
+                        } else {
+                            uiState.staffMedia?.let {
+                                MediaWorksContent(
+                                    media = it,
+                                    navController = navController,
+                                    viewModel = viewModel,
+                                    staffId = staffId
                                 )
                             }
                         }
-
-
-                        if (activeSheet == SheetType.VOICE) {
-                            VoiceRolesContent(
-                                characters = uiState.staffCharacters?.edges ?: emptyList(),
-                                onCharacterClick = onCharacterClick
-                            )
-                        } else {
-                            MediaWorksContent(
-                                media = uiState.staffMedia?.edges ?: emptyList(),
-                                onMediaClick = onMediaClick
-                            )
-                        }
-
-                        Spacer(Modifier.height(28.dp))
                     }
                 }
                 if (directionToLink) {
@@ -466,10 +447,12 @@ private fun InfoGrid(details: StaffDetails) {
 // ── Voice roles (StaffCharacters) ─────────────────────────────────────────────
 @Composable
 private fun VoiceRolesContent(
-    characters: List<StaffCharactersEdge>,
-    onCharacterClick: (Int) -> Unit
+    characters: StaffCharacters,
+    navController: NavController,
+    viewModel: StaffDetailViewModel,
+    staffId: Int
 ) {
-    if (characters.isEmpty()) {
+    if (characters.edges.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -481,26 +464,62 @@ private fun VoiceRolesContent(
         return
     }
 
-    // Each edge = one media title; each edge has a list of characters voiced in it
-    val cards = characters.flatMapIndexed { edgeIdx, edge ->
-        edge.characters.mapIndexed { charIdx, char ->
-            Triple(char, edge, edgeIdx * 10 + charIdx) // index for gradient cycling
-        }
-    }
+    var isLoadingMore by remember { mutableStateOf(false) }
+    val hasNextPage = characters.pageInfo?.hasNextPage
+    val currentPage = remember { mutableIntStateOf(1) }
 
-    Row(
+
+    LazyRow(
         modifier = Modifier
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        cards.forEach { (char, edge, gradIdx) ->
-            CharacterCard(
-                character = char,
-                mediaTitle = edge.node.title?.romaji ?: edge.node.title?.english ?: "",
-                gradient = gradientFor(gradIdx),
-                onClick = { onCharacterClick(char.id) }
-            )
+        items(characters.edges.size) { index ->
+            val edge = characters.edges[index]
+            edge.characters.forEach { character ->
+                StaffCharacterCard(
+                    characterId = character.id,
+                    characterName = character.name,
+                    animeTitle = edge.node.title?.userPreferred,
+                    navController = navController,
+                    context = LocalContext.current,
+                    coverImage = character.image.large.toString()
+                )
+            }
+        }
+        if (isLoadingMore) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .width(120.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(32.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+        }
+
+        if (hasNextPage == true && !isLoadingMore) {
+            item {
+                LoadMoreButton(
+                    onClick = {
+                        isLoadingMore = true
+                        viewModel.fetchStaffCharacters(
+                            staffId,
+                            currentPage.intValue + 1
+                        )
+                        currentPage.intValue++
+                        isLoadingMore = false
+                    }
+                )
+            }
         }
     }
 }
@@ -572,10 +591,12 @@ private fun CharacterCard(
 // ── Media works (StaffMedia) ──────────────────────────────────────────────────
 @Composable
 private fun MediaWorksContent(
-    media: List<StaffMediaEdge>,
-    onMediaClick: (Int) -> Unit
+    media: StaffMedia,
+    navController: NavController,
+    viewModel: StaffDetailViewModel,
+    staffId: Int
 ) {
-    if (media.isEmpty()) {
+    if (media.edges.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -587,68 +608,65 @@ private fun MediaWorksContent(
         return
     }
 
-    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-        media.forEachIndexed { idx, edge ->
-            val node  = edge.node
+    var isLoadingMore by remember { mutableStateOf(false) }
+    val hasNextPage = media.pageInfo?.hasNextPage
+    val currentPage = remember { mutableIntStateOf(1) }
+
+    LazyRow(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 16.dp),
+        contentPadding = PaddingValues(horizontal = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(media.edges.size) {
+            val node  = media.edges[it].node
             val title = node.title.romaji ?: node.title.english ?: "Unknown"
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onMediaClick(node.id) }
-                    .padding(vertical = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp, 56.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(gradientFor(idx)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (node.coverImage.large != null) {
-                        AsyncImage(
-                            model = node.coverImage.large,
-                            contentDescription = title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    } else {
-                        Text(
-                            node.format.take(2),
-                            color = Color.White,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        title,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        edge.staffRole,
-                        fontSize = 11.sp,
-                        color = TextSec,
-                        modifier = Modifier.padding(top = 2.dp)
-                    )
-                    node.mediaListEntry?.status?.let { status ->
-                        Text(status.rawValue, fontSize = 11.sp, color = Accent)
-                    }
-                    node.averageScore?.let { score ->
-                        Text("★ $score", fontSize = 11.sp, color = TextTert)
-                    }
-                }
-            }
+            StaffMediaCard(
+                anime = node,
+                navController = navController,
+                context = LocalContext.current,
+                staffRole = title
+            )
 
         }
+        if (isLoadingMore) {
+            item {
+                Box(
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .width(150.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        modifier = Modifier.size(32.dp),
+                        color = MaterialTheme.colorScheme.primary,
+                        strokeWidth = 2.dp
+                    )
+                }
+            }
+        }
+
+        if (hasNextPage == true && !isLoadingMore) {
+            item {
+                LoadMoreButton(
+                    onClick = {
+                        isLoadingMore = true
+                        CoroutineScope(Dispatchers.IO).launch {
+                            // Load more media
+                            viewModel.fetchStaffMedia(
+                                staffId,
+                                currentPage.intValue + 1
+                            )
+                            currentPage.intValue++
+                            isLoadingMore = false
+                        }
+                    }
+                )
+            }
+        }
+
     }
 }
 

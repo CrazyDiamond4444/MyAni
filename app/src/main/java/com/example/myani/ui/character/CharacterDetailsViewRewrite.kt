@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
@@ -211,7 +212,7 @@ private fun CharacterDetailContent(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp, bottom = 4.dp),
+                        .padding(top = 16.dp, bottom = 4.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Box(
@@ -223,37 +224,6 @@ private fun CharacterDetailContent(
                 }
             }
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-                    .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    "Appearances",
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Box(
-                    modifier = Modifier
-                        .size(26.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceSec)
-                        .clickable { showAppearancesSheet = false },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Filled.Close,
-                        contentDescription = "Close",
-                        tint = TextSec,
-                        modifier = Modifier.size(12.dp)
-                    )
-                }
-            }
-
 
             if (character.media.isEmpty()) {
                 Box(
@@ -266,7 +236,7 @@ private fun CharacterDetailContent(
                 Row(
                     modifier = Modifier
                         .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     character.media.forEach { node ->
@@ -274,8 +244,6 @@ private fun CharacterDetailContent(
                     }
                 }
             }
-
-            Spacer(Modifier.height(28.dp))
         }
     }
 
@@ -311,43 +279,45 @@ private fun CharacterBanner(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(120.dp)
-            .background(BannerBg)
+            .height(96.dp)
+            .background(MaterialTheme.colorScheme.background)
     ) {
-        BannerIconBtn(
-            modifier = Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 44.dp),
+        IconButton(
+            modifier = Modifier.align(Alignment.TopStart).padding(start = 16.dp, top = 48.dp).size(20.dp),
             onClick = onBack
         ) {
             Icon(
                 Icons.AutoMirrored.Filled.ArrowBack,
                 contentDescription = "Back",
                 tint = Color.White.copy(0.9f),
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.fillMaxSize()
             )
         }
 
         Row(
-            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 44.dp),
+            modifier = Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 48.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             character.favourites?.let { fav ->
                 Text(formatFavourites(fav), color = Color.White.copy(0.8f), fontSize = 12.sp)
             }
-            BannerIconBtn(onClick = onToggleFavourite) {
+            IconButton(onClick = onToggleFavourite, modifier = Modifier.size(20.dp)) {
                 Icon(
                     if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = "Favourite",
                     tint = if (isFavourite) FavRed else Color.White.copy(0.9f),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.fillMaxSize()
+
                 )
             }
-            BannerIconBtn(onClick = onShare) {
+            Spacer(Modifier.width(4.dp))
+            IconButton(onClick = onShare, modifier = Modifier.size(20.dp)) {
                 Icon(
                     Icons.Filled.Share,
                     contentDescription = "Share",
                     tint = Color.White.copy(0.9f),
-                    modifier = Modifier.size(16.dp)
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -373,10 +343,8 @@ private fun CharacterProfileCard(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.Top
         ) {
-            // Avatar lifted above banner
             Box(
                 modifier = Modifier
-                    .offset(y = (-28).dp)
                     .size(72.dp)
                     .shadow(8.dp, RoundedCornerShape(12.dp))
                     .clip(RoundedCornerShape(12.dp))
