@@ -584,6 +584,10 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         performSearchResetPage(searchQuery)
     }
 
+    fun setSortOption2(option: String) {
+        _currentSortOption.value = option
+    }
+
     fun applyFilters() {
         performSearchResetPage(searchQuery)
     }

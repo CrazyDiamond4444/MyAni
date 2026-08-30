@@ -14,7 +14,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
@@ -77,6 +81,9 @@ import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreenRewrite
+import com.example.myani.ui.thread.ThreadView
+import com.example.myani.ui.thread.ThreadViewModel
+import com.example.myani.ui.thread.ThreadViewModelFactory
 import com.example.myani.ui.userlist.UserAnimeListScreen
 import com.example.myani.ui.userlist.UserAnimeListViewModel
 import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
@@ -87,6 +94,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
+
+// Route for the search/explore screen. Kept as a constant so the screen that needs
+// to share its SearchViewModel (the genre picker) can resolve the exact same back stack entry.
+private const val EXPLORE_ROUTE = "explore?genre={genre}&type={type}"
 
 @Composable
 fun AppContent(windowInsetsController: WindowInsetsControllerCompat, settingsViewModel: SettingsViewModel) {
@@ -409,8 +420,37 @@ fun MyApp(
                 )
             }
 
-            composable("explore") {
+            composable(
+                route = EXPLORE_ROUTE,
+                arguments = listOf(
+                    navArgument("genre") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
+                    navArgument("type") {
+                        type = NavType.StringType
+                        defaultValue = "ANIME"
+                    }
+                )
+            ) { backStackEntry ->
                 val searchViewModel: SearchViewModel = hiltViewModel()
+
+                val genreArg = backStackEntry.arguments?.getString("genre").orEmpty()
+                val typeArg = backStackEntry.arguments?.getString("type").orEmpty()
+                // Apply the genre coming from the nav argument only ONCE per back stack entry.
+                // Otherwise returning from the genre picker re-runs this and overwrites the
+                // user's new genre selection with the original one. rememberSaveable survives
+                // navigating away and back, but resets when a fresh "explore" entry is created.
+                var appliedInitialGenre by rememberSaveable { mutableStateOf(false) }
+                LaunchedEffect(Unit) {
+                    if (!appliedInitialGenre && genreArg.isNotEmpty()) {
+                        searchViewModel.setGenre(listOf(genreArg))
+                        searchViewModel.setSortOption2("Trending")
+                        // setType(...) triggers the search with the genre filter applied
+                        searchViewModel.setType(if (typeArg == "MANGA") "MANGA" else "ANIME")
+                        appliedInitialGenre = true
+                    }
+                }
 
                 SearchScreen(
                     navController,
@@ -479,8 +519,13 @@ fun MyApp(
                 SettingsView(navController, settingsViewModel)
             }
 
-            composable(route = "genre") {
-                val searchViewModel: SearchViewModel = hiltViewModel()
+            composable(route = "genre") { backStackEntry ->
+                // Share the SAME SearchViewModel instance as the explore screen so that
+                // genres picked here actually affect the search results.
+                val exploreEntry = remember(backStackEntry) {
+                    navController.getBackStackEntry(EXPLORE_ROUTE)
+                }
+                val searchViewModel: SearchViewModel = hiltViewModel(exploreEntry)
 
                 GenreScreen(
                     userPreferencesRepository,
@@ -510,6 +555,8 @@ fun MyApp(
 
 
                 val viewModel: MediaReviewViewModel = viewModel(
+                    viewModelStoreOwner = backStackEntry,
+                    key = "media-reviews-$mediaId",
                     factory = MediaReviewsViewModelFactory(apolloClient)
                 )
 
@@ -539,8 +586,20 @@ fun MyApp(
                 )
             }
 
-            composable(route = "thread/{threadId}") {
-
+            composable(
+                route = "thread/{threadId}",
+                arguments = listOf(navArgument("threadId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val threadId = backStackEntry.arguments?.getInt("threadId") ?: 0
+                val viewModel: ThreadViewModel = viewModel(
+                    factory = ThreadViewModelFactory(apolloClient)
+                )
+                ThreadView(
+                    apolloClient = apolloClient,
+                    threadId = threadId,
+                    viewModel = viewModel,
+                    navController = navController
+                )
             }
         }
     }

@@ -7,9 +7,9 @@ object MarkDownUtils {
     private const val ANIHYOU_IMAGE_SCHEME = "anihyouimage"
     private const val ANIHYOU_SPOILER_SCHEME = "anihyouspoiler://"
 
-    private val imageRegex = Regex("(img\\d*%*)\\((.*)\\)")
+    private val imageRegex = Regex("(img\\d*%*)\\(([^)]+)\\)")
     private val spoilerRegex = Regex("~!(.*?)!~", RegexOption.DOT_MATCHES_ALL)
-    private val centerRegex = Regex("~~~(.*)~~~", RegexOption.DOT_MATCHES_ALL)
+    private val centerRegex = Regex("~~~(.*?)~~~", RegexOption.DOT_MATCHES_ALL)
 
     private val image2Regex = Regex("img\\d+\\(([^)]+)\\)")
 
@@ -35,7 +35,10 @@ object MarkDownUtils {
         }
 
     private fun String.removeCenterMarkdown() =
+        // First strip paired ~~~ ... ~~~ center markers (keeping their content), then drop any
+        // leftover/unbalanced ~~~ so they aren't parsed as CommonMark fenced code blocks.
         replace(centerRegex, "\$1")
+            .replace("~~~", "")
 
     fun String.onMarkdownLinkClicked(
         onImageClicked: (String) -> Unit,

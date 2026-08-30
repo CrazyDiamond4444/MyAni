@@ -1,0 +1,5 @@
+mutation ToggleLike($type: LikeableType, $toggleLikeId: Int) {
+  ToggleLike(type: $type, id: $toggleLikeId) {
+    id
+  }
+}

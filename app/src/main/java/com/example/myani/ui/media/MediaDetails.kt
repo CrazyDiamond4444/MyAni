@@ -4,6 +4,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.EaseOutBack
@@ -293,7 +294,7 @@ private fun MediaDetailsLayout(
             }
 
             item { EpisodeInfo(media) }
-            item { GenreChips(media.genres) }
+            item { GenreChips(media.genres, media.type, navController) }
             item { Description(media.description) }
             item { OverviewSection(media) }
             item { TagsSection(media.tags) }
@@ -1016,7 +1017,9 @@ private fun EpisodeInfo(anime: MediaDetails) {
 
 @Composable
 private fun GenreChips(
-    genre: List<String>
+    genre: List<String>,
+    mediaType: String,
+    navController: NavHostController
 ) {
 
     if (genre.isNotEmpty()) {
@@ -1055,7 +1058,10 @@ private fun GenreChips(
                                 color = MaterialTheme.colorScheme.tertiary
                             )
                         },
-                        onClick = {/*TODO*/ },
+                        onClick = {
+                            val type = mediaType.ifBlank { "ANIME" }
+                            navController.navigate("explore?genre=${Uri.encode(genre[it])}&type=$type")
+                        },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = MaterialTheme.colorScheme.background,
                             labelColor = MaterialTheme.colorScheme.tertiary

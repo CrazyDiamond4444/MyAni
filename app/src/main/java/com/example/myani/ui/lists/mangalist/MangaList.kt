@@ -65,8 +65,8 @@ fun MangaListScreen(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    if (uiState.mangaList == null) {
-        viewModel.fetchMangaList()
+    LaunchedEffect(viewModel) {
+        viewModel.loadMangaListIfNeeded()
     }
 
     MangaListContent(

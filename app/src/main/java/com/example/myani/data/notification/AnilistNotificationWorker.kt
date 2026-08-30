@@ -67,43 +67,37 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
 //            println("Notifications: $notifications")
 
-            val storedCount = sharedPreferences.getLatestNotificationCheckTime()
+            // AniList's notification `createdAt` is a Unix timestamp in SECONDS,
+            // so the stored watermark must also be in seconds to compare correctly.
+            val storedSeconds = sharedPreferences.getLatestNotificationCheckTime()?.toLongOrNull()
 
             var unreadNotificationCount = viewer.unreadNotificationCount ?: 0
 
-            val currentTimeMillis = System.currentTimeMillis()
-//            println("Current time in milliseconds: $currentTimeMillis")
+            val currentTimeSeconds = System.currentTimeMillis() / 1000
 
             if (unreadNotificationCount != 0) {
-//                println("here2")
-                if (storedCount == null) {
-//                    println("here")
-                    notifications.forEach { it->
+                if (storedSeconds == null) {
+                    // First time: show the most recent unread notifications only.
+                    notifications.forEach { it ->
                         if (it?.onAiringNotification != null)
                             onAiringNotification(it.onAiringNotification)
                         unreadNotificationCount--
-                        if (unreadNotificationCount == 0){
-                            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
-                            return Result.success()
-                        }
-
+                        if (unreadNotificationCount == 0) return@forEach
                     }
                 } else {
-//                    println("here1")
+                    // Subsequent runs: only show notifications newer than the watermark.
                     notifications.forEach { notification ->
                         val createdAt = notification?.onAiringNotification?.createdAt?.toLong() ?: return@forEach
 
                         // Skip if already seen
-                        if (createdAt <= storedCount.toLong()) return@forEach
+                        if (createdAt <= storedSeconds) return@forEach
 
                         notification.onAiringNotification.let { onAiringNotification(it) }
                     }
-
-                    sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
                 }
             }
 
-            sharedPreferences.updateNotificationCheckTime(currentTimeMillis)
+            sharedPreferences.updateNotificationCheckTime(currentTimeSeconds)
 
             Result.success()
 

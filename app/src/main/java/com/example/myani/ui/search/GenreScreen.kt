@@ -146,6 +146,7 @@ fun TopBar(
             Button(
                 onClick = {
                     viewModel.setGenre(selectedGenres.takeIf { it.isNotEmpty() }?.toList())
+                    viewModel.applyFilters()
                     onNavigateBack()
                 },
                 modifier = Modifier.padding(top = 32.dp),

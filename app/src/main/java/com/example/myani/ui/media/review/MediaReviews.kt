@@ -53,6 +53,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -97,21 +98,14 @@ fun ReviewsSection(
     navController: NavController
 ) {
 
-    var selectedIndex by remember { mutableIntStateOf(0) }
-    var selectedOption by remember { mutableStateOf("Newest") }
-    var selectedOption2 by remember { mutableStateOf("Newest") }
-    val scrollState = rememberLazyStaggeredGridState()
-
-    val fetchReviews = remember(animeId) {
-        {
-            viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)
-            viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC)
-        }
-
-    }
+    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var selectedOption by rememberSaveable { mutableStateOf("Newest") }
+    var selectedOption2 by rememberSaveable { mutableStateOf("Newest") }
+    val reviewScrollState = rememberLazyStaggeredGridState()
+    val discussionScrollState = rememberLazyStaggeredGridState()
 
     LaunchedEffect(animeId) {
-        fetchReviews()
+        viewModel.loadMediaIfNeeded(animeId)
     }
 
 
@@ -178,7 +172,7 @@ fun ReviewsSection(
                         }
                         else {
                             selectedOption2 = it
-                            discussionSortFunc(viewModel, animeId, selectedOption)
+                            discussionSortFunc(viewModel, animeId, selectedOption2)
                         }
                     }
                 )
@@ -196,7 +190,7 @@ fun ReviewsSection(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalItemSpacing = 12.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                        state = scrollState
+                        state = reviewScrollState
                     ) {
                         items(reviews.size) {
                             ReviewCard(review = reviews[it], apolloClient, navController)
@@ -219,7 +213,7 @@ fun ReviewsSection(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalItemSpacing = 12.dp,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                            state = scrollState
+                            state = discussionScrollState
                         ) {
                             items(discussions.size) {
                                 DiscussionCard(discussion = discussions[it], apolloClient, navController)
@@ -626,7 +620,7 @@ fun DiscussionCard(
                 onPress = { isPressed.value = true },
                 onRelease = { isPressed.value = false }
             ) {
-//                navController.navigate("thread/${discussion.id}")
+                navController.navigate("thread/${discussion.id}")
             },
         elevation = CardDefaults.cardElevation(defaultElevation = elevation),
         colors = CardDefaults.cardColors(
@@ -816,13 +810,13 @@ fun formatCount(count: Int): String {
 
 fun reviewSortFunc(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
     when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)}
-        "Oldest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT)}
-        "Highest Rated" ->  { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING_DESC)}
-        "Lowest Rated" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING)}
-        "Highest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE_DESC)}
-        "Lowest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE) }
-        else -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)}
+        "Newest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC, notNewSort = false)}
+        "Oldest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT, notNewSort = false)}
+        "Highest Rated" ->  { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING_DESC, notNewSort = false)}
+        "Lowest Rated" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING, notNewSort = false)}
+        "Highest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE_DESC, notNewSort = false)}
+        "Lowest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE, notNewSort = false) }
+        else -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC, notNewSort = false)}
     }
 }
 
@@ -840,13 +834,13 @@ fun reviewSortFuncNextPages(viewModel: MediaReviewViewModel, animeId: Int, selec
 
 fun discussionSortFunc(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
     when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC)}
-        "Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT)}
-        "Replied Newest" ->  { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT_DESC)}
-        "Replied Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT)}
-        "View Count Desc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT_DESC)}
-        "View Count Asc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT)}
-        else -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC)}
+        "Newest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC, notNewSort = false)}
+        "Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT, notNewSort = false)}
+        "Replied Newest" ->  { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT_DESC, notNewSort = false)}
+        "Replied Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT, notNewSort = false)}
+        "View Count Desc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT_DESC, notNewSort = false)}
+        "View Count Asc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT, notNewSort = false)}
+        else -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC, notNewSort = false)}
     }
 
 }

@@ -48,10 +48,29 @@ class MediaReviewViewModel(
     val hasNextDiscussionPage: StateFlow<Boolean> = _hasNextDiscussionPage.asStateFlow()
 
     private var discussionPage = 1
+    private var loadedMediaId: Int? = null
+
+    /**
+     * Loads the initial review/discussion data only once for a media entry.
+     * Returning from a detail destination must keep the existing lists and pages.
+     */
+    fun loadMediaIfNeeded(animeId: Int) {
+        if (animeId <= 0 || loadedMediaId == animeId) return
+
+        loadedMediaId = animeId
+        _mediaReviews.value = emptyList()
+        _mediaDiscussions.value = emptyList()
+        reviewPage = 1
+        discussionPage = 1
+
+        fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC)
+        fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC, notNewSort = true)
+    }
 
 
-    fun fetchMediaReviews(animeId: Int, sort: ReviewSort) {
-        if (_mediaReviews.value.isEmpty()) {
+    fun fetchMediaReviews(animeId: Int, sort: ReviewSort, notNewSort: Boolean = true) {
+        loadedMediaId = animeId
+        if (_mediaReviews.value.isEmpty() || !notNewSort) {
             val listSort = listOf(sort)
 
             viewModelScope.launch {
@@ -104,8 +123,9 @@ class MediaReviewViewModel(
         }
     }
 
-    fun fetchMediaDiscussions(animeId: Int, sort: ThreadSort) {
-        if (_mediaDiscussions.value.isEmpty()) {
+    fun fetchMediaDiscussions(animeId: Int, sort: ThreadSort, notNewSort: Boolean) {
+        loadedMediaId = animeId
+        if (_mediaDiscussions.value.isEmpty() || !notNewSort) {
             val listSort = listOf(sort)
             viewModelScope.launch {
                 _mediaDiscussions.value = emptyList()
@@ -121,13 +141,13 @@ class MediaReviewViewModel(
                         )
                     ).execute().let { response ->
                         _mediaDiscussions.value += response.data?.convert()?.threads ?: emptyList()
-                        _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
+                        _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: notNewSort
                     }
                 } catch (e: Exception) {
                     _discussionError.value = e.localizedMessage ?: "Unknown error"
                 } finally {
                     discussionPage++
-                    _isDiscussionLoading.value = false
+                    _isDiscussionLoading.value = notNewSort
                 }
             }
         }

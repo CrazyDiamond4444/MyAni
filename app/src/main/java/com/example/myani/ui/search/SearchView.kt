@@ -33,6 +33,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
@@ -136,6 +137,8 @@ fun SearchScreen(
                     onFilterClick = { showFilterDialog = true },
                     onSortClick = { showSortDialog = true }
                 )
+
+                SelectedGenreChips(viewModel)
 
                 val searchResults = viewModel.mediaSearchResults.collectAsStateWithLifecycle()
                 val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
@@ -405,6 +408,47 @@ fun SearchBarNoFilter(
             .fillMaxWidth()
             .padding(16.dp),
     )
+}
+
+@Composable
+fun SelectedGenreChips(viewModel: SearchViewModel) {
+    val selectedGenres = viewModel.selectedGenre.collectAsState().value
+    if (!selectedGenres.isNullOrEmpty()) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            selectedGenres.forEach { genre ->
+                AssistChip(
+                    onClick = {
+                        viewModel.deleteGenre(genre)
+                        viewModel.applyFilters()
+                    },
+                    label = {
+                        Text(
+                            text = genre,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Remove $genre",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        trailingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+        }
+    }
 }
 
 @Composable

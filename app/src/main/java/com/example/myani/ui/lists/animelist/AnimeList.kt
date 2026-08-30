@@ -66,8 +66,8 @@ fun AnimeListScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    if (uiState.animeList == null) {
-        viewModel.fetchAnimeList()
+    LaunchedEffect(viewModel) {
+        viewModel.loadAnimeListIfNeeded()
     }
 
     AnimeListContent(

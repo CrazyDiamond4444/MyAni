@@ -1,0 +1,17 @@
+query Thread($threadId: Int) {
+  Thread(id: $threadId) {
+    id
+    body
+    createdAt
+    isLiked
+    likeCount
+    user {
+      id
+      avatar {
+        large
+        medium
+      }
+      name
+    }
+  }
+}

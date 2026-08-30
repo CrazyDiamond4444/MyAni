@@ -8,8 +8,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.graphics.Color
 import com.example.myani.ui.settings.SettingsViewModel
 
-private var containerColor = Color(0xFFFFFBFE)
-
 val DarkColorScheme = darkColorScheme(
     primary = darkButtonColor,
     secondary = PurpleGrey80,
@@ -23,21 +21,34 @@ val DarkColorScheme = darkColorScheme(
 )
 
 val LightColorScheme = lightColorScheme(
-    primary = containerColor,
-    secondary = Color.White,
-    tertiary = lightThemeText,
-    tertiaryContainer = lightThemeTagContainer,
-    onTertiaryContainer = lightThemeTagContainer,
-
-    background = containerColor,
-    surface = Color(0xFFFFFBFE),
+    primary = lightBlueAccent,
     onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    scrim = Color.White,
-    onBackground = Color.Black,
-    onSurface = DarkBlue,
+    primaryContainer = lightBlueContainer,
+    onPrimaryContainer = lightOnBlueContainer,
 
+    secondary = lightRose,
+    onSecondary = Color.White,
+
+    tertiary = lightMainText,
+    onTertiary = Color.White,
+    tertiaryContainer = lightMutedText,
+    onTertiaryContainer = lightMutedText,
+
+    background = lightBackground,
+    onBackground = lightMainText,
+
+    surface = lightSurface,
+    onSurface = lightBlueAccent,
+    surfaceVariant = lightSurfaceVariant,
+    onSurfaceVariant = lightMutedText,
+    surfaceContainerLow = lightSurfaceContainerLow,
+    surfaceContainer = lightSurfaceContainer,
+    surfaceContainerHigh = lightSurfaceContainerHigh,
+
+    outline = lightOutline,
+    outlineVariant = lightOutlineVariant,
+
+    scrim = Color.Black,
 )
 
 @Composable

@@ -155,6 +155,7 @@ fun Profile2ScreenContent(
 
     val followersUIState = viewModel.followers.collectAsState()
     val followingUIState = viewModel.following.collectAsState()
+    val isTogglingFollow = viewModel.uiState.collectAsState().value.isTogglingFollow
 
 
     Scaffold(
@@ -168,7 +169,15 @@ fun Profile2ScreenContent(
                 ProfileTop(viewer, context)
             }
             item {
-                ProfileDetails(viewer, context, navController, isViewer)
+                ProfileDetails(
+                    viewer,
+                    context,
+                    navController,
+                    isViewer,
+                    notAuth = true,
+                    onFollowClick = { viewModel.toggleFollow(userId) },
+                    isTogglingFollow = isTogglingFollow
+                )
             }
             item {
                 ListsSection(

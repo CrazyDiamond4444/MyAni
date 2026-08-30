@@ -7,6 +7,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.FollowerQuery
 import com.example.FollowingQuery
+import com.example.ToggleFollowMutation
 import com.example.UserInformationQuery
 import com.example.myani.data.converter.convert
 import com.example.myani.data.response.AnimeFavorites
@@ -32,6 +33,7 @@ import kotlinx.coroutines.launch
 data class Profile2UIState(
     val viewer: ViewerDetails? = null,
     val isLoading: Boolean = false,
+    val isTogglingFollow: Boolean = false,
     val error: String? = null
 )
 
@@ -281,6 +283,32 @@ class Profile2ScreenViewModel(
                 _uiState.update { it.copy(isLoading = false) }
             }
 
+        }
+    }
+
+    fun toggleFollow(userId: Int) {
+        if (_uiState.value.isTogglingFollow) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isTogglingFollow = true) }
+            try {
+                val response = apolloClient.mutation(
+                    ToggleFollowMutation(userId = Optional.presentIfNotNull(userId))
+                ).execute()
+
+                val newIsFollowing = response.data?.ToggleFollow?.isFollowing
+                if (!response.hasErrors() && newIsFollowing != null) {
+                    _uiState.update { state ->
+                        state.copy(
+                            viewer = state.viewer?.copy(isFollowing = newIsFollowing),
+                            isTogglingFollow = false
+                        )
+                    }
+                } else {
+                    _uiState.update { it.copy(isTogglingFollow = false) }
+                }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isTogglingFollow = false, error = e.localizedMessage) }
+            }
         }
     }
 

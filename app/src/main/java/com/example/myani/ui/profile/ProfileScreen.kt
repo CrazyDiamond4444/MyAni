@@ -36,10 +36,15 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings // Added import for Settings icon
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -382,7 +387,10 @@ fun ProfileDetails(
     viewer: ViewerDetails,
     context: Context,
     navController: NavController,
-    isViewer: Boolean
+    isViewer: Boolean,
+    notAuth: Boolean = false,
+    onFollowClick: () -> Unit = {},
+    isTogglingFollow: Boolean = false
 ) {
 
     var showFullscreenAvatar by remember { mutableStateOf(false) }
@@ -397,7 +405,7 @@ fun ProfileDetails(
             .fillMaxWidth()
             .padding(16.dp)
         ) {
-            Row(modifier = Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 AsyncImage(
                     model = ImageRequest.Builder(context)
                         .data(viewer.avatar?.large ?: viewer.avatar?.medium)
@@ -411,25 +419,27 @@ fun ProfileDetails(
 //                            2.dp, MaterialTheme.colorScheme.onBackground, CircleShape
 //                        )
                         .clip(CircleShape)
-                        .size(48.dp)
+                        .size(72.dp)
                         .clickable { showFullscreenAvatar = true }
                 )
-                Column {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = viewer.name.toString(),
                         color = MaterialTheme.colorScheme.onBackground,
                         fontWeight = FontWeight.Bold,
                         fontSize = 20.sp
                     )
-                    if (viewer.createdAt != null)
-                        Text(
-                            text = "Created at: ${airingAt(viewer.createdAt)}",
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                    if (notAuth) {
+                        FollowButton(
+                            isFollowing = viewer.isFollowing == true,
+                            isLoading = isTogglingFollow,
+                            onClick = onFollowClick
                         )
+                    }
                 }
             }
 
-            Row(modifier = Modifier.align(Alignment.TopEnd), verticalAlignment = Alignment.CenterVertically) {
+            Row(modifier = Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = {
                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
@@ -522,6 +532,56 @@ fun ProfileDetails(
     }
     if (showFullscreenAvatar)
         viewer.avatar?.large?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenAvatar = false}) }
+}
+
+@Composable
+private fun FollowButton(
+    isFollowing: Boolean,
+    isLoading: Boolean,
+    onClick: () -> Unit
+) {
+    val containerColor = if (isFollowing)
+        MaterialTheme.colorScheme.surfaceVariant
+    else
+        MaterialTheme.colorScheme.primary
+    val contentColor = if (isFollowing)
+        MaterialTheme.colorScheme.onSurfaceVariant
+    else
+        MaterialTheme.colorScheme.onPrimary
+
+    Button(
+        onClick = onClick,
+        enabled = !isLoading,
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = containerColor,
+            contentColor = contentColor,
+            disabledContainerColor = containerColor.copy(alpha = 0.7f),
+            disabledContentColor = contentColor.copy(alpha = 0.7f)
+        ),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
+        modifier = Modifier.height(36.dp)
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(16.dp),
+                strokeWidth = 2.dp,
+                color = contentColor
+            )
+        } else {
+            Icon(
+                imageVector = if (isFollowing) Icons.Filled.Check else Icons.Filled.Add,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = if (isFollowing) "Following" else "Follow",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
 }
 
 @Composable

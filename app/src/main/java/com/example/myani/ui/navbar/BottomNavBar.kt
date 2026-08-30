@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.myani.R
 
@@ -53,7 +54,7 @@ fun BottomNavBar(
                 onClick = {
                     when {
                         isLoggedIn == true && currentDestination != "anime" -> {
-                            navController.navigate("anime")
+                            navController.navigateTopLevel("anime")
                         }
                         isLoggedIn == true && currentDestination == "anime" -> {
                             //refresh the screen
@@ -82,7 +83,7 @@ fun BottomNavBar(
                 selected = currentDestination == "home",
                 onClick = {
                     if(currentDestination != "home")
-                        navController.navigate("home")
+                        navController.navigateTopLevel("home")
                 }
             )
             NavigationBarItem(
@@ -106,7 +107,7 @@ fun BottomNavBar(
                 onClick = {
                     when {
                         isLoggedIn == true && currentDestination != "manga" -> {
-                            navController.navigate("manga")
+                            navController.navigateTopLevel("manga")
                         }
                         isLoggedIn == true && currentDestination == "manga" -> {
                             //refresh the screen
@@ -118,4 +119,18 @@ fun BottomNavBar(
         }
     }
 
+}
+
+/**
+ * Top-level destinations behave as independent tabs. Their back stack,
+ * ViewModel and Compose saveable state are restored when switching tabs.
+ */
+private fun NavHostController.navigateTopLevel(route: String) {
+    navigate(route) {
+        popUpTo(graph.findStartDestination().id) {
+            saveState = true
+        }
+        launchSingleTop = true
+        restoreState = true
+    }
 }

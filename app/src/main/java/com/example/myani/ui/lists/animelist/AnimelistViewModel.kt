@@ -253,6 +253,11 @@ class AnimeListViewModel @Inject constructor(
         }
     }
 
+    fun loadAnimeListIfNeeded() {
+        if (_uiState.value.animeList != null || _uiState.value.isLoading) return
+        fetchAnimeList()
+    }
+
     fun fetchAnimeList() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

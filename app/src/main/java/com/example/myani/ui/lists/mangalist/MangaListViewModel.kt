@@ -251,6 +251,11 @@ class MangaListViewModel @Inject constructor(
         }
     }
 
+    fun loadMangaListIfNeeded() {
+        if (_uiState.value.mangaList != null || _uiState.value.isLoading) return
+        fetchMangaList()
+    }
+
     fun fetchMangaList() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }

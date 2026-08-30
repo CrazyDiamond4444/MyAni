@@ -1,7 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
-    id("com.apollographql.apollo") version "4.4.2"
+    id("com.apollographql.apollo") version "5.1.0"
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id ("kotlinx-serialization")
@@ -9,7 +9,7 @@ plugins {
 
 android {
     namespace = "com.example.myani"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.example.myani"

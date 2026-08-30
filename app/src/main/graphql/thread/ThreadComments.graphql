@@ -1,0 +1,28 @@
+query ThreadComments($threadId: Int, $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    threadComments(threadId: $threadId) {
+      id
+      comment
+      likeCount
+      isLiked
+      createdAt
+      isLocked
+      user {
+          id
+          name
+          avatar {
+            medium
+            large
+          }
+      }
+      childComments
+    }
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+  }
+}
