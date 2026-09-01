@@ -344,51 +344,49 @@ fun Profile(
             ),
             color = MaterialTheme.colorScheme.onBackground
         )
-        Text(
-            text = "Anime Episodes Watched:",
+        Column(
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .padding(top = 60.dp, start = 14.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Light
-            ),
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = "$animeEpisodesWatched",
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 60.dp, start = 180.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Medium
-            ),
-            color = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = "\nManga Chapters Read:",
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 60.dp, start = 14.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Light
-            ),
-            color = MaterialTheme.colorScheme.tertiary,
-        )
-        Text(
-            text = "\n$mangaChaptersRead",
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 60.dp, start = 159.dp),
-            style = MaterialTheme.typography.bodyMedium.copy(
-                fontWeight = FontWeight.Medium
-            ),
-            color = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
-        )
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            ProfileStatRow(
+                label = "Anime Episodes Watched:",
+                value = animeEpisodesWatched,
+                valueColor = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
+            )
+            ProfileStatRow(
+                label = "Manga Chapters Read:",
+                value = mangaChaptersRead,
+                valueColor = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
+            )
+        }
     }
 
     if (showFullscreenBanner)
         bannerImage?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenBanner = false}) }
 
+}
+
+@Composable
+private fun ProfileStatRow(
+    label: String,
+    value: String?,
+    valueColor: Color,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Light),
+            color = MaterialTheme.colorScheme.tertiary,
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = value ?: "-",
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            color = valueColor,
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

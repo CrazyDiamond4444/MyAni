@@ -141,6 +141,7 @@ import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.items.AnimatedStatusDot
 import com.example.myani.ui.items.DarkLabelOverlay
 import com.example.myani.ui.items.ListEditor
+import com.example.myani.ui.theme.LightBlue
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
@@ -297,7 +298,7 @@ private fun MediaDetailsLayout(
             item { GenreChips(media.genres, media.type, navController) }
             item { Description(media.description) }
             item { OverviewSection(media) }
-            item { TagsSection(media.tags) }
+            item { TagsSection(media.tags, media.type, navController) }
             item { CharactersSection(media, navController) }
             item { RelationsSection(media.relatedMedia, navController) }
             item { RecommendationsSection(media.recommendations, navController)}
@@ -1197,7 +1198,7 @@ private fun CharacterCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .background(
-                            Color(red = 20, green = 18, blue = 24).copy(alpha = 0.65f)
+                            Color(red = 20, green = 18, blue = 24).copy(alpha = 0.50f)
                         )
                 )
                 Column(
@@ -1208,7 +1209,7 @@ private fun CharacterCard(
                     Text(
                         text = character.node?.name?.userPreferred ?: "Unknown",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
+                        color = LightBlue,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1393,7 +1394,11 @@ fun OverviewItem(label: String, value: String, showStatusDot: Boolean = false, s
 
 
 @Composable
-private fun TagsSection(tagList: List<Tag>?) {
+private fun TagsSection(
+    tagList: List<Tag>?,
+    mediaType: String,
+    navController: NavHostController
+) {
 
     val tags = remember(tagList) {
         tagList?.sortedByDescending { it.rank } ?: emptyList()
@@ -1412,7 +1417,12 @@ private fun TagsSection(tagList: List<Tag>?) {
             LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp)) {
                 items(tags.size, key = { it }) { index ->
                     AssistChip(
-                        onClick = { },
+                        onClick = {
+                            val type = mediaType.ifBlank { "ANIME" }
+                            navController.navigate(
+                                "explore?tag=${Uri.encode(tags[index].name)}&type=$type"
+                            )
+                        },
                         label = { Text("${tags[index].name} : ${tags[index].rank}%" , color = MaterialTheme.colorScheme.tertiary) },
                         colors = AssistChipDefaults.assistChipColors(
                             containerColor = MaterialTheme.colorScheme.background,

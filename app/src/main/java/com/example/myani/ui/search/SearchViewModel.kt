@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.example.GetGenreAndTagsQuery
 import com.example.SearchAnimeQuery
 import com.example.SearchCharacterQuery
 import com.example.SearchStuffQuery
@@ -33,6 +34,9 @@ import java.time.ZoneId
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient) : ViewModel() {
+
+    private val _searchString = MutableStateFlow<String>("")
+    val searchString = _searchString.asStateFlow()
 
     private val _mediaSearchResults = MutableStateFlow<List<Media>>(emptyList())
     val mediaSearchResults: StateFlow<List<Media>> = _mediaSearchResults.asStateFlow()
@@ -89,6 +93,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     private val _selectedFormat = MutableStateFlow<String?>(null)
     private val _isAdult = MutableStateFlow(false)
     private val _selectedGenre = MutableStateFlow<List<String>?>(null)
+    private val _selectedTag = MutableStateFlow<List<String>?>(null)
     private val _isOnMyList = MutableStateFlow(false)
     private val _selectedCountry = MutableStateFlow<String?>(null)
     private val _selectedStatus = MutableStateFlow<String?>(null)
@@ -102,6 +107,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     val selectedType: StateFlow<String?> = _selectedType.asStateFlow()
     val selectedFormat: StateFlow<String?> = _selectedFormat.asStateFlow()
     val selectedGenre: StateFlow<List<String>?> = _selectedGenre.asStateFlow()
+    val selectedTag: StateFlow<List<String>?> = _selectedTag.asStateFlow()
     val selectedCountry: StateFlow<String?> = _selectedCountry.asStateFlow()
     val selectedStatus: StateFlow<String?> = _selectedStatus.asStateFlow()
 
@@ -119,6 +125,34 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     private val _isLoadingMore = MutableStateFlow(false)
     val isLoadingMore: StateFlow<Boolean> = _isLoadingMore.asStateFlow()
+
+    // Full AniList tag catalogue, loaded once and used by the tag picker.
+    private val _availableTags = MutableStateFlow<List<FilterTag>>(emptyList())
+    val availableTags: StateFlow<List<FilterTag>> = _availableTags.asStateFlow()
+
+    fun loadFilterOptions() {
+        if (_availableTags.value.isNotEmpty()) return
+        viewModelScope.launch {
+            try {
+                val response = apolloClient.query(GetGenreAndTagsQuery()).execute()
+                val tags = response.data?.MediaTagCollection
+                    ?.filterNotNull()
+                    ?.map {
+                        FilterTag(
+                            name = it.name,
+                            category = it.category ?: "Other",
+                            isAdult = it.isAdult ?: false,
+                            isSpoiler = it.isGeneralSpoiler ?: false
+                        )
+                    }
+                    ?.sortedWith(compareBy({ it.category }, { it.name }))
+                    ?: emptyList()
+                _availableTags.value = tags
+            } catch (_: Exception) {
+                // Leave the list empty; the picker shows a retry-friendly empty state.
+            }
+        }
+    }
 
     fun performSearchResetPage(search: String) {
         _currentPage.value = 1
@@ -167,6 +201,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                tagIn = Optional.presentIfNotNull(_selectedTag.value),
                                                 status = Optional.presentIfNotNull(_selectedStatus.value?.let {
                                                     MediaStatus.safeValue(
                                                         it
@@ -211,6 +246,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                tagIn = Optional.presentIfNotNull(_selectedTag.value),
                                                 status = Optional.presentIfNotNull(_selectedStatus.value?.let {
                                                     MediaStatus.safeValue(
                                                         it
@@ -259,6 +295,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                tagIn = Optional.presentIfNotNull(_selectedTag.value),
                                                 status = Optional.presentIfNotNull(_selectedStatus.value?.let {
                                                     MediaStatus.safeValue(
                                                         it
@@ -303,6 +340,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 }),
                                                 isAdult = Optional.presentIfNotNull(_isAdult.value),
                                                 genreIn = Optional.presentIfNotNull(_selectedGenre.value),
+                                                tagIn = Optional.presentIfNotNull(_selectedTag.value),
                                                 status = Optional.presentIfNotNull(_selectedStatus.value?.let {
                                                     MediaStatus.safeValue(
                                                         it
@@ -527,15 +565,17 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         }
     }
 
-    fun resetFilters() {
+    fun resetFilters(search: String = "") {
         _selectedSeasonYear.value = null
         _selectedSeason.value = null
         _selectedFormat.value = null
         _isAdult.value = false
         _selectedGenre.value = null
+        _selectedTag.value = null
         _isOnMyList.value = false
         _selectedCountry.value = null
         _selectedStatus.value = null
+        performSearchResetPage(search)
     }
 
     fun setSeasonYear(year: String) {
@@ -546,9 +586,10 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         _selectedSeason.value = season
     }
 
-    fun setType(type: String) {
+    fun setType(type: String, searchQuery: String = "") {
         _selectedType.value = type
         if (type == "ANIME" || type == "MANGA") applyFilters()
+        else performSearch(searchQuery)
     }
 
     fun setFormat(format: String) {
@@ -565,6 +606,22 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     fun setGenre(genre: List<String>?) {
         _selectedGenre.value = genre
+    }
+
+    fun setTag(tag: List<String>?) {
+        _selectedTag.value = tag
+    }
+
+    fun toggleGenre(genre: String) {
+        val current = _selectedGenre.value.orEmpty()
+        val next = if (genre in current) current - genre else current + genre
+        _selectedGenre.value = next.ifEmpty { null }
+    }
+
+    fun toggleTag(tag: String) {
+        val current = _selectedTag.value.orEmpty()
+        val next = if (tag in current) current - tag else current + tag
+        _selectedTag.value = next.ifEmpty { null }
     }
 
     fun setOnMyList(isOnMyList: Boolean) {
@@ -629,6 +686,17 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         _selectedGenre.value = emptyList
     }
 
+    fun deleteTag(tag: String) {
+        _selectedTag.value = _selectedTag.value?.filter { it != tag }
+        if (_selectedTag.value?.isEmpty() == true) {
+            _selectedTag.value = null
+        }
+    }
+
+    fun resetTags() {
+        _selectedTag.value = null
+    }
+
     fun loadNextPage() {
         if (_hasNextPage.value && !_isLoadingMore.value) {
             _currentPage.value++
@@ -636,6 +704,13 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         }
     }
 }
+
+data class FilterTag(
+    val name: String,
+    val category: String,
+    val isAdult: Boolean,
+    val isSpoiler: Boolean,
+)
 
 class SearchViewModelFactory(private val apolloClient: ApolloClient) : ViewModelProvider.Factory {
     @Suppress("UNCHECKED_CAST")

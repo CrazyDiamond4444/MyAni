@@ -1,10 +1,12 @@
-query SearchAnimeQuery($search: String, $seasonYear: Int, $season: MediaSeason, $type: MediaType, $format: MediaFormat, $isAdult: Boolean, $genre: String, $onList: Boolean, $sort: [MediaSort], $countryOfOrigin: CountryCode, $status: MediaStatus, $page: Int, $perPage: Int, $genreIn: [String]) {
+query SearchAnimeQuery($search: String, $seasonYear: Int, $season: MediaSeason, $type: MediaType, $format: MediaFormat, $isAdult: Boolean, $genre: String, $onList: Boolean, $sort: [MediaSort], $countryOfOrigin: CountryCode, $status: MediaStatus, $page: Int, $perPage: Int, $genreIn: [String], $tag: String, $tagIn: [String]) {
   Page(page: $page, perPage: $perPage) {
     media(search: $search, seasonYear: $seasonYear, season: $season,
     type: $type, format: $format, isAdult: $isAdult, genre: $genre,
     onList: $onList, sort: $sort, countryOfOrigin: $countryOfOrigin,
     status: $status,
-    genre_in: $genreIn) {
+    genre_in: $genreIn,
+    tag: $tag,
+    tag_in: $tagIn) {
       id
       bannerImage
       format

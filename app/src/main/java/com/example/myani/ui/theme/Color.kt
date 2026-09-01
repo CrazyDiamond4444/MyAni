@@ -51,3 +51,8 @@ val LightBlue = Color(173, 198, 255)
 val characterDarkBrush = Color(red = 20, green = 18, blue = 24)
 val darkButtonColor = Color(0xFFadc6ff)
 val darkAiringCardBackground = Color(0xFF444750)
+
+// Dark theme "container" accent – blue, matching darkButtonColor / LightBlue instead of the
+// Material baseline purple. Used for chips, selected states and highlighted cards.
+val darkBlueContainer = Color(0xFF213B5C)
+val darkOnBlueContainer = Color(0xFFD6E3FF)

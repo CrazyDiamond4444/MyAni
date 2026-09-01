@@ -71,7 +71,7 @@ import com.example.myani.ui.reviews.ReviewView
 import com.example.myani.ui.reviews.ReviewsViewModel
 import com.example.myani.ui.reviews.ReviewsViewModelFactory
 import com.example.myani.ui.search.GenreScreen
-import com.example.myani.ui.search.SearchScreen
+import com.example.myani.ui.search.SearchScreenRewrite
 import com.example.myani.ui.search.SearchViewModel
 import com.example.myani.ui.seasonal.SeasonalView
 import com.example.myani.ui.seasonal.SeasonalViewModel
@@ -97,10 +97,15 @@ import kotlinx.coroutines.launch
 
 // Route for the search/explore screen. Kept as a constant so the screen that needs
 // to share its SearchViewModel (the genre picker) can resolve the exact same back stack entry.
-private const val EXPLORE_ROUTE = "explore?genre={genre}&type={type}"
+private const val EXPLORE_ROUTE = "explore?genre={genre}&tag={tag}&type={type}"
 
 @Composable
-fun AppContent(windowInsetsController: WindowInsetsControllerCompat, settingsViewModel: SettingsViewModel) {
+fun AppContent(
+    windowInsetsController: WindowInsetsControllerCompat,
+    settingsViewModel: SettingsViewModel,
+    pendingDeepLinkRoute: String?,
+    onDeepLinkHandled: () -> Unit
+) {
     val context = LocalContext.current
     val imageLoader = ImageLoader.Builder(context)
         .crossfade(true)
@@ -118,7 +123,14 @@ fun AppContent(windowInsetsController: WindowInsetsControllerCompat, settingsVie
     windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
 
     if (user != null)
-        ProvideApolloClient(user, imageLoader, userPreferencesRepository, settingsViewModel)
+        ProvideApolloClient(
+            user,
+            imageLoader,
+            userPreferencesRepository,
+            settingsViewModel,
+            pendingDeepLinkRoute,
+            onDeepLinkHandled
+        )
 }
 
 
@@ -128,7 +140,9 @@ fun ProvideApolloClient(
     user: User,
     imageLoader: ImageLoader,
     userPreferencesRepository: UserPreferencesRepository,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    pendingDeepLinkRoute: String?,
+    onDeepLinkHandled: () -> Unit
 ) {
 
     val userViewModel = viewModel<UserViewModel>()
@@ -183,7 +197,9 @@ fun ProvideApolloClient(
         user = user,
         apolloClient = apolloClient,
         userPreferencesRepository = userPreferencesRepository,
-        settingsViewModel = settingsViewModel
+        settingsViewModel = settingsViewModel,
+        pendingDeepLinkRoute = pendingDeepLinkRoute,
+        onDeepLinkHandled = onDeepLinkHandled
     )
 }
 
@@ -194,9 +210,18 @@ fun MyApp(
     user: User,
     apolloClient: ApolloClient,
     userPreferencesRepository: UserPreferencesRepository,
-    settingsViewModel: SettingsViewModel
+    settingsViewModel: SettingsViewModel,
+    pendingDeepLinkRoute: String?,
+    onDeepLinkHandled: () -> Unit
 ) {
     val navController = rememberNavController()
+
+    LaunchedEffect(pendingDeepLinkRoute) {
+        pendingDeepLinkRoute?.let { route ->
+            navController.navigate(route) { launchSingleTop = true }
+            onDeepLinkHandled()
+        }
+    }
 
     val isAdult = user.displayAdultContent.toString().toBoolean()
 
@@ -427,6 +452,10 @@ fun MyApp(
                         type = NavType.StringType
                         defaultValue = ""
                     },
+                    navArgument("tag") {
+                        type = NavType.StringType
+                        defaultValue = ""
+                    },
                     navArgument("type") {
                         type = NavType.StringType
                         defaultValue = "ANIME"
@@ -436,23 +465,25 @@ fun MyApp(
                 val searchViewModel: SearchViewModel = hiltViewModel()
 
                 val genreArg = backStackEntry.arguments?.getString("genre").orEmpty()
+                val tagArg = backStackEntry.arguments?.getString("tag").orEmpty()
                 val typeArg = backStackEntry.arguments?.getString("type").orEmpty()
-                // Apply the genre coming from the nav argument only ONCE per back stack entry.
+                // Apply the genre/tag coming from the nav argument only ONCE per back stack entry.
                 // Otherwise returning from the genre picker re-runs this and overwrites the
-                // user's new genre selection with the original one. rememberSaveable survives
+                // user's new selection with the original one. rememberSaveable survives
                 // navigating away and back, but resets when a fresh "explore" entry is created.
-                var appliedInitialGenre by rememberSaveable { mutableStateOf(false) }
+                var appliedInitialFilter by rememberSaveable { mutableStateOf(false) }
                 LaunchedEffect(Unit) {
-                    if (!appliedInitialGenre && genreArg.isNotEmpty()) {
-                        searchViewModel.setGenre(listOf(genreArg))
+                    if (!appliedInitialFilter && (genreArg.isNotEmpty() || tagArg.isNotEmpty())) {
+                        if (genreArg.isNotEmpty()) searchViewModel.setGenre(listOf(genreArg))
+                        if (tagArg.isNotEmpty()) searchViewModel.setTag(listOf(tagArg))
                         searchViewModel.setSortOption2("Trending")
-                        // setType(...) triggers the search with the genre filter applied
+                        // setType(...) triggers the search with the filter applied
                         searchViewModel.setType(if (typeArg == "MANGA") "MANGA" else "ANIME")
-                        appliedInitialGenre = true
+                        appliedInitialFilter = true
                     }
                 }
 
-                SearchScreen(
+                SearchScreenRewrite(
                     navController,
                     apolloClient,
                     imageLoader,
@@ -516,7 +547,11 @@ fun MyApp(
             }
 
             composable(route = "settings") {
-                SettingsView(navController, settingsViewModel)
+                SettingsView(
+                    navController,
+                    settingsViewModel,
+                    canShowAdultAiring = user.displayAdultContent.toString().toBoolean()
+                )
             }
 
             composable(route = "genre") { backStackEntry ->

@@ -1,10 +1,7 @@
 package com.example.myani.ui.search
 
-//noinspection UsingMaterialAndMaterial3Libraries
-//noinspection UsingMaterialAndMaterial3Libraries
-//noinspection UsingMaterialAndMaterial3Libraries
+/*
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.res.Configuration
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -84,13 +81,9 @@ import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
 import com.example.myani.data.response.UserSearchCard
-import com.example.myani.helper.toggleFollow
 import com.example.myani.ui.items.CharacterCard
 import com.example.myani.ui.items.StaffCard
 import com.example.myani.ui.items.UserCard
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 @Composable
 fun SearchScreen(
@@ -413,7 +406,8 @@ fun SearchBarNoFilter(
 @Composable
 fun SelectedGenreChips(viewModel: SearchViewModel) {
     val selectedGenres = viewModel.selectedGenre.collectAsState().value
-    if (!selectedGenres.isNullOrEmpty()) {
+    val selectedTags = viewModel.selectedTag.collectAsState().value
+    if (!selectedGenres.isNullOrEmpty() || !selectedTags.isNullOrEmpty()) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -421,7 +415,7 @@ fun SelectedGenreChips(viewModel: SearchViewModel) {
                 .horizontalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            selectedGenres.forEach { genre ->
+            selectedGenres.orEmpty().forEach { genre ->
                 AssistChip(
                     onClick = {
                         viewModel.deleteGenre(genre)
@@ -437,6 +431,32 @@ fun SelectedGenreChips(viewModel: SearchViewModel) {
                         Icon(
                             imageVector = Icons.Default.Close,
                             contentDescription = "Remove $genre",
+                            modifier = Modifier.size(16.dp)
+                        )
+                    },
+                    colors = AssistChipDefaults.assistChipColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer,
+                        trailingIconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            selectedTags.orEmpty().forEach { tag ->
+                AssistChip(
+                    onClick = {
+                        viewModel.deleteTag(tag)
+                        viewModel.applyFilters()
+                    },
+                    label = {
+                        Text(
+                            text = "#$tag",
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    },
+                    trailingIcon = {
+                        Icon(
+                            imageVector = Icons.Default.Close,
+                            contentDescription = "Remove $tag",
                             modifier = Modifier.size(16.dp)
                         )
                     },
@@ -764,7 +784,7 @@ fun AdditionalFilterSections(
 fun ActionButtons(viewModel: SearchViewModel, onApply: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
         TextButton(onClick = {
-            viewModel.resetFilters()
+            viewModel.resetFilters(search)
         }, modifier = Modifier.weight(1f)) {
             Text("Reset", fontSize = 14.sp)
         }
@@ -869,3 +889,5 @@ fun SortDialog(onDismiss: () -> Unit, viewModel: SearchViewModel) {
         }
     }
 }
+
+ */

@@ -243,7 +243,7 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Go Back",
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -276,7 +276,7 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorite",
-                    tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.tertiary
+                    tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onBackground
                 )
             }
             IconButton(onClick = {
@@ -289,7 +289,7 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
                 Icon(
                     Icons.Filled.Share,
                     contentDescription = "Share",
-                    tint = MaterialTheme.colorScheme.tertiary,
+                    tint = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp)
                 )
             }

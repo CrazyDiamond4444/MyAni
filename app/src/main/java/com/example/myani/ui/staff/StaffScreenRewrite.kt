@@ -174,7 +174,7 @@ fun StaffScreenRewrite(
                             Icon(
                                 Icons.AutoMirrored.Filled.ArrowBack,
                                 contentDescription = "Back",
-                                tint = Color.White.copy(0.9f),
+                                tint = MaterialTheme.colorScheme.onBackground,
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
@@ -208,7 +208,7 @@ fun StaffScreenRewrite(
                                     if (isFavourite) Icons.Filled.Favorite
                                     else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Favourite",
-                                    tint = if (isFavourite) FavRed else Color.White.copy(0.9f),
+                                    tint = if (isFavourite) FavRed else MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -226,7 +226,7 @@ fun StaffScreenRewrite(
                                 Icon(
                                     Icons.Filled.Share,
                                     contentDescription = "Share",
-                                    tint = Color.White.copy(0.9f),
+                                    tint = MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }

@@ -35,6 +35,10 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
+            // The process may have been cold-started by WorkManager with no Activity ever
+            // created, so make sure the channel exists before we try to post anything.
+            NotificationChannels.ensureDefaultChannel(context)
+
             // 1. Build the GraphQL query
             val query = NotificationsQuery(
                 page = Optional.presentIfNotNull(1),
@@ -129,7 +133,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
 
         // Build and display the notification
-        val builder = NotificationCompat.Builder(context, "default_channel")
+        val builder = NotificationCompat.Builder(context, NotificationChannels.DEFAULT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
             .setContentText(content)
