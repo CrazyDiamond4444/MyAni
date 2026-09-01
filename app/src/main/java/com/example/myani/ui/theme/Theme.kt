@@ -10,6 +10,8 @@ import com.example.myani.ui.settings.SettingsViewModel
 
 val DarkColorScheme = darkColorScheme(
     primary = darkButtonColor,
+    primaryContainer = darkBlueContainer,
+    onPrimaryContainer = darkOnBlueContainer,
     secondary = PurpleGrey80,
     tertiary = darkThemeText,
     tertiaryContainer = darkThemeTagContainer,

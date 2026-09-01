@@ -1,9 +1,6 @@
 package com.example.myani
 
 import android.Manifest
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -16,6 +13,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -23,20 +21,23 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
+import com.example.myani.data.notification.NotificationChannels
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserSettingsRepository
 import com.example.myani.data.user.datastore.UserSettingsRepositoryImpl
 import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
+import com.example.myani.navigation.AniListUrlRouter
 import com.example.myani.ui.app.AppContent
 import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.theme.MyAniTheme
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
-import kotlin.getValue
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -88,11 +89,20 @@ class MainActivity : ComponentActivity() {
         // Initialize theme from saved settings
         settingsViewModel.initializeTheme()
 
+        // Handle links that launched the app from a stopped state.
+        viewModel.onIntentDataReceived(intent.data)
+
         setContent {
             Modifier.fillMaxSize()
 
             MyAniTheme(settingsViewModel) {
-                AppContent(windowInsetsController, settingsViewModel)
+                val pendingDeepLinkRoute by viewModel.pendingDeepLinkRoute.collectAsState()
+                AppContent(
+                    windowInsetsController = windowInsetsController,
+                    settingsViewModel = settingsViewModel,
+                    pendingDeepLinkRoute = pendingDeepLinkRoute,
+                    onDeepLinkHandled = viewModel::onDeepLinkHandled
+                )
             }
         }
 
@@ -138,16 +148,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun createNotificationChannel() {
-        val name = "Default Channel"
-        val descriptionText = "Channel for app notifications"
-        val importance = NotificationManager.IMPORTANCE_DEFAULT
-        val channel = NotificationChannel("default_channel", name, importance).apply {
-            description = descriptionText
-        }
-
-        val notificationManager: NotificationManager =
-            getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
+        NotificationChannels.ensureDefaultChannel(this)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -163,6 +164,9 @@ class MainViewModel @Inject constructor(
     private val userViewModel: UserViewModel,
     private val apolloClient: ApolloClient
 ) : ViewModel() {
+    private val _pendingDeepLinkRoute = MutableStateFlow<String?>(null)
+    val pendingDeepLinkRoute = _pendingDeepLinkRoute.asStateFlow()
+
     fun onIntentDataReceived(data: Uri?) = viewModelScope.launch {
         data?.let { uri ->
             if (uri.toString().startsWith("myani://callback")) {
@@ -176,8 +180,14 @@ class MainViewModel @Inject constructor(
                     // Store access token in SharedPreferences or use it
                     updateViewer(accessToken, userViewModel, apolloClient)
                 }
+            } else {
+                _pendingDeepLinkRoute.value = AniListUrlRouter.routeFor(uri)
             }
         }
+    }
+
+    fun onDeepLinkHandled() {
+        _pendingDeepLinkRoute.value = null
     }
 }
 

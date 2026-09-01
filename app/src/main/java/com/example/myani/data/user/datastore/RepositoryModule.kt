@@ -31,6 +31,12 @@ object RepositoryModule {
 
     @Provides
     @Singleton
+    fun providesUserSettingsRepository(dataStore: DataStore<Preferences>): UserSettingsRepository {
+        return UserSettingsRepositoryImpl(dataStore)
+    }
+
+    @Provides
+    @Singleton
     fun providesUserViewModel(userPreferencesRepository: UserPreferencesRepository): UserViewModel {
         return UserViewModel(userPreferencesRepository)
     }

@@ -4,6 +4,8 @@ query GetGenreAndTags {
     description
     id
     isAdult
+    isGeneralSpoiler
+    category
     name
   }
 }

@@ -36,7 +36,11 @@ import androidx.navigation.NavController
 import com.example.myani.ui.profile.TopBar
 
 @Composable
-fun SettingsView(navController: NavController, settingsViewModel: SettingsViewModel) {
+fun SettingsView(
+    navController: NavController,
+    settingsViewModel: SettingsViewModel,
+    canShowAdultAiring: Boolean = false
+) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
@@ -50,7 +54,63 @@ fun SettingsView(navController: NavController, settingsViewModel: SettingsViewMo
         ) {
             item { ThemeChange(settingsViewModel) }
             item { NotificationSettings(settingsViewModel) }
+//            item { AiringSoonSettings(settingsViewModel, canShowAdultAiring) }
         }
+    }
+}
+/*
+@Composable
+fun AiringSoonSettings(viewModel: SettingsViewModel, canShowAdult: Boolean) {
+    val onlyMyList by viewModel.airingOnlyMyList.collectAsState()
+    val showAdult by viewModel.airingShowAdult.collectAsState()
+
+    SettingSwitchRow(
+        title = "Airing Soon: only from my list",
+        checked = onlyMyList,
+        onCheckedChange = { viewModel.setAiringOnlyMyList(it) }
+    )
+    if (canShowAdult) {
+        SettingSwitchRow(
+            title = "Airing Soon: show 18+ titles",
+            checked = showAdult,
+            onCheckedChange = { viewModel.setAiringShowAdult(it) }
+        )
+    }
+}
+*/
+@Composable
+private fun SettingSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color(0xFF302A64),
+                checkedTrackColor = Color(0xFFB4C0FF),
+                checkedBorderColor = Color(0xFFB4C0FF),
+                checkedIconColor = Color.Transparent,
+                uncheckedThumbColor = Color(0xFF8F8B93),
+                uncheckedTrackColor = Color(0xFFE0DDE4),
+                uncheckedBorderColor = Color(0xFF848087),
+                uncheckedIconColor = Color.Transparent,
+            )
+        )
     }
 }
 

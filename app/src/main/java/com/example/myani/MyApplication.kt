@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import com.example.myani.data.genrebanners.UpdateGenre
 import com.example.myani.data.notification.AnilistNotificationWorker
+import com.example.myani.data.notification.NotificationChannels
 import dagger.hilt.android.HiltAndroidApp
 import jakarta.inject.Inject
 import java.util.concurrent.TimeUnit
@@ -28,6 +29,10 @@ class MyApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // Ensure the notification channel exists even when the process is started in the
+        // background by WorkManager (no Activity involved). Without this the worker's
+        // notifications are silently dropped on API 26+.
+        NotificationChannels.ensureDefaultChannel(this)
         scheduleApiWorker()
     }
 
@@ -56,10 +61,12 @@ class MyApplication : Application(), Configuration.Provider {
 
 
 
-        // Enqueue both as unique periodic work
+        // Enqueue both as unique periodic work.
+        // UPDATE (not KEEP) so a previously enqueued request with stale constraints or a
+        // broken spec is replaced on the next app start instead of sticking forever.
         WorkManager.getInstance(this).enqueueUniquePeriodicWork(
             "anilist_notification_worker",
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             notificationWorkRequest
         )
 

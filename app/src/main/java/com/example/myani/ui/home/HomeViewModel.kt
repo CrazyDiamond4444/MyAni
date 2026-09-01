@@ -5,7 +5,6 @@ import com.apollographql.apollo.api.Optional
 import com.example.SearchAnimeTrendQuery
 import com.example.myani.data.converter.convert
 import com.example.myani.data.response.Media
-import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.example.AiringAnimeQuery
@@ -13,6 +12,7 @@ import com.example.HomeQueriesQuery
 import com.example.SearchSeasonalQuery
 import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.data.user.datastore.User
+import com.example.myani.data.user.datastore.UserSettingsRepository
 
 import com.example.myani.helper.getNextSeason
 import com.example.myani.helper.getSeason
@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -34,7 +35,8 @@ import kotlin.toString
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val apolloClient: ApolloClient,
-    private val userFlow: Flow<User>
+    private val userFlow: Flow<User>,
+    private val settingsRepository: UserSettingsRepository
 ) : ViewModel() {
 
 
@@ -57,8 +59,28 @@ class HomeViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
+    // Raw "Airing Soon" list straight from the API (unfiltered).
     private val _airingAnime = MutableStateFlow<List<AiringSchedule>>(emptyList())
-    val airingAnime: StateFlow<List<AiringSchedule>> = _airingAnime.asStateFlow()
+
+    // What the Home screen actually shows: filtered by the two Settings switches.
+    // Reacts live when the user flips a switch in Settings.
+    val airingAnime: StateFlow<List<AiringSchedule>> = combine(
+        _airingAnime,
+        settingsRepository.getAiringOnlyMyListFlow(),
+        settingsRepository.getAiringShowAdultFlow(),
+        user
+    ) { raw, onlyMyList, showAdult, currentUser ->
+        val accountAllowsAdult = currentUser?.displayAdultContent?.toBoolean() == true
+        val includeAdult = showAdult && accountAllowsAdult
+        raw.filter { schedule ->
+            (includeAdult || schedule.media.isAdult != true) &&
+                (!onlyMyList || (schedule.media.mediaListEntry?.id ?: 0) != 0)
+        }
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     private val _errorMessage = MutableStateFlow("")
     val errorMessage: StateFlow<String> = _errorMessage.asStateFlow()
@@ -290,16 +312,5 @@ class HomeViewModel @Inject constructor(
                 _isLoading.value = false
             }
         }
-    }
-}
-
-//ViewModelFactory to create the ViewModel
-class HomeViewModelFactory(private val apolloClient: ApolloClient, private val user: Flow<User>) : ViewModelProvider.Factory {
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
-        if (modelClass.isAssignableFrom(HomeViewModel::class.java)) {
-            @Suppress("UNCHECKED_CAST")
-            return HomeViewModel(apolloClient, user) as T
-        }
-        throw IllegalArgumentException("Unknown ViewModel class")
     }
 }

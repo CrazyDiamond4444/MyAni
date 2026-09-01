@@ -27,6 +27,21 @@ class SettingsViewModel(
             initialValue = true // Default value while loading
         )
 
+    // Home "Airing Soon" section preferences
+    val airingOnlyMyList: StateFlow<Boolean> = userSettingsRepository.getAiringOnlyMyListFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val airingShowAdult: StateFlow<Boolean> = userSettingsRepository.getAiringShowAdultFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    fun setAiringOnlyMyList(enabled: Boolean) {
+        viewModelScope.launch { userSettingsRepository.setAiringOnlyMyList(enabled) }
+    }
+
+    fun setAiringShowAdult(enabled: Boolean) {
+        viewModelScope.launch { userSettingsRepository.setAiringShowAdult(enabled) }
+    }
+
     fun changeTheme(isDark: Boolean) {
         viewModelScope.launch {
             // Save to repository first
