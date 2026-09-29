@@ -90,7 +90,7 @@ class MainActivity : ComponentActivity() {
         settingsViewModel.initializeTheme()
 
         // Handle links that launched the app from a stopped state.
-        viewModel.onIntentDataReceived(intent.data)
+        viewModel.onIntentDataReceived(intent.data) { openInBrowser(it) }
 
         setContent {
             Modifier.fillMaxSize()
@@ -151,10 +151,30 @@ class MainActivity : ComponentActivity() {
         NotificationChannels.ensureDefaultChannel(this)
     }
 
+    private fun openInBrowser(uri: Uri) {
+        try {
+            // Query browsers via a generic https URL so we resolve to a browser, not to
+            // this app's own anilist.co intent filters.
+            val browserPackage = packageManager
+                .resolveActivity(
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")),
+                    android.content.pm.PackageManager.MATCH_DEFAULT_ONLY
+                )?.activityInfo?.packageName
+            startActivity(
+                Intent(Intent.ACTION_VIEW, uri).apply {
+                    addCategory(Intent.CATEGORY_BROWSABLE)
+                    browserPackage?.let { setPackage(it) }
+                }
+            )
+        } catch (e: Exception) {
+            // No browser available; nothing else to do.
+        }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
 
-        viewModel.onIntentDataReceived(intent.data)
+        viewModel.onIntentDataReceived(intent.data) { openInBrowser(it) }
     }
 
 }
@@ -167,7 +187,7 @@ class MainViewModel @Inject constructor(
     private val _pendingDeepLinkRoute = MutableStateFlow<String?>(null)
     val pendingDeepLinkRoute = _pendingDeepLinkRoute.asStateFlow()
 
-    fun onIntentDataReceived(data: Uri?) = viewModelScope.launch {
+    fun onIntentDataReceived(data: Uri?, openExternally: (Uri) -> Unit = {}) = viewModelScope.launch {
         data?.let { uri ->
             if (uri.toString().startsWith("myani://callback")) {
                 val fragment = uri.fragment
@@ -181,7 +201,13 @@ class MainViewModel @Inject constructor(
                     updateViewer(accessToken, userViewModel, apolloClient)
                 }
             } else {
-                _pendingDeepLinkRoute.value = AniListUrlRouter.routeFor(uri)
+                val route = AniListUrlRouter.routeFor(uri)
+                if (route != null) {
+                    _pendingDeepLinkRoute.value = route
+                } else {
+                    // No in-app screen for this link; don't silently do nothing.
+                    openExternally(uri)
+                }
             }
         }
     }
