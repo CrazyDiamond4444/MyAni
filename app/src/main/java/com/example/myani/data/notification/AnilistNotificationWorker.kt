@@ -82,11 +82,9 @@ class AnilistNotificationWorker @AssistedInject constructor(
             if (unreadNotificationCount != 0) {
                 if (storedSeconds == null) {
                     // First time: show the most recent unread notifications only.
-                    notifications.forEach { it ->
+                    notifications.take(unreadNotificationCount).forEach { it ->
                         if (it?.onAiringNotification != null)
                             onAiringNotification(it.onAiringNotification)
-                        unreadNotificationCount--
-                        if (unreadNotificationCount == 0) return@forEach
                     }
                 } else {
                     // Subsequent runs: only show notifications newer than the watermark.
