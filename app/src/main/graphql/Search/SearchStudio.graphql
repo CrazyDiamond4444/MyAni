@@ -1,0 +1,27 @@
+query SearchStudio($search: String, $sort: [StudioSort], $page: Int, $perPage: Int) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      currentPage
+      hasNextPage
+      lastPage
+      perPage
+      total
+    }
+    studios(search: $search, sort: $sort) {
+      id
+      name
+      isAnimationStudio
+      favourites
+      isFavourite
+      # Studios have no image of their own; the most popular main work is used as the card art.
+      media(sort: [POPULARITY_DESC], isMain: true, perPage: 1) {
+        nodes {
+          coverImage {
+            large
+            medium
+          }
+        }
+      }
+    }
+  }
+}

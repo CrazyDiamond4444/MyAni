@@ -81,6 +81,9 @@ import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreenRewrite
+import com.example.myani.ui.studio.StudioScreen
+import com.example.myani.ui.studio.StudioViewModel
+import com.example.myani.ui.studio.StudioViewModelFactory
 import com.example.myani.ui.thread.ThreadView
 import com.example.myani.ui.thread.ThreadViewModel
 import com.example.myani.ui.thread.ThreadViewModelFactory
@@ -415,6 +418,22 @@ fun MyApp(
                     apolloClient = apolloClient,
                     staffId = staffId,
                     onBack = { navController.popBackStack() },
+                    navController = navController
+                )
+            }
+
+            composable(
+                route = "studio/{studioId}",
+                arguments = listOf(navArgument("studioId") { type = NavType.IntType }),
+            ) { backStackEntry ->
+                val viewModel: StudioViewModel = viewModel(
+                    factory = StudioViewModelFactory(apolloClient)
+                )
+                val studioId = remember { backStackEntry.arguments?.getInt("studioId") ?: 0 }
+                StudioScreen(
+                    studioId = studioId,
+                    viewModel = viewModel,
+                    apolloClient = apolloClient,
                     navController = navController
                 )
             }

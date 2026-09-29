@@ -18,6 +18,7 @@ object AniListUrlRouter {
             "anime", "manga" -> id?.let { "animeDetails/$it" }
             "character" -> id?.let { "character/$it" }
             "staff" -> id?.let { "staff/$it" }
+            "studio" -> id?.let { "studio/$it" }
             "thread" -> id?.let { "thread/$it" }
             "user" -> id?.let { "profile2/$it" }
             else -> null

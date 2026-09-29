@@ -9,6 +9,7 @@ import com.example.GetGenreAndTagsQuery
 import com.example.SearchAnimeQuery
 import com.example.SearchCharacterQuery
 import com.example.SearchStuffQuery
+import com.example.SearchStudioQuery
 import com.example.SearchUserQuery
 import com.example.myani.data.response.CharacterImage
 import com.example.myani.data.response.CharacterName
@@ -16,6 +17,9 @@ import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
 import com.example.myani.data.response.StaffName
+import com.example.myani.data.response.StudioSearchResult
+import com.example.myani.data.converter.convertStudios
+import com.example.type.StudioSort
 import com.example.myani.data.response.UserSearchCard
 import com.example.myani.helper.parseMultiplePairs
 import com.example.type.MediaFormat
@@ -45,6 +49,9 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         _characterSearchResults.asStateFlow()
     private val _staffSearchResults = MutableStateFlow<List<Staff>>(emptyList())
     val staffSearchResults: StateFlow<List<Staff>> = _staffSearchResults.asStateFlow()
+
+    private val _studioSearchResults = MutableStateFlow<List<StudioSearchResult>>(emptyList())
+    val studioSearchResults: StateFlow<List<StudioSearchResult>> = _studioSearchResults.asStateFlow()
 
     private val _userSearchResults = MutableStateFlow<List<UserSearchCard>>(emptyList())
 
@@ -159,6 +166,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         _mediaSearchResults.value = emptyList()
         _characterSearchResults.value = emptyList()
         _staffSearchResults.value = emptyList()
+        _studioSearchResults.value = emptyList()
         _userSearchResults.value = emptyList()
         performSearch(search)
     }
@@ -524,6 +532,36 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                     }
                 }
 
+                "STUDIO" -> {
+                    _isLoading.value = true
+                    try {
+                        val response = apolloClient.query(
+                            SearchStudioQuery(
+                                search = Optional.presentIfNotNull(query.ifBlank { null }),
+                                // Browsing (no query) lists the most favourited studios first.
+                                sort = Optional.present(
+                                    listOf(
+                                        if (query.isBlank()) StudioSort.FAVOURITES_DESC
+                                        else StudioSort.SEARCH_MATCH
+                                    )
+                                ),
+                                page = Optional.present(_currentPage.value),
+                                perPage = Optional.present(50)
+                            )
+                        ).execute()
+
+                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
+
+                        searchQuery = query
+
+                        _studioSearchResults.value += response.data?.convertStudios() ?: emptyList()
+                    } catch (_: Exception) {
+                        _studioSearchResults.value = emptyList()
+                    } finally {
+                        _isLoading.value = false
+                    }
+                }
+
                 "USER" -> {
                     _isLoading.value = true
                     try {
@@ -589,7 +627,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     fun setType(type: String, searchQuery: String = "") {
         _selectedType.value = type
         if (type == "ANIME" || type == "MANGA") applyFilters()
-        else performSearch(searchQuery)
+        else performSearchResetPage(searchQuery)
     }
 
     fun setFormat(format: String) {

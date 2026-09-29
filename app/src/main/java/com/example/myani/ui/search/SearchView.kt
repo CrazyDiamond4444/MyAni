@@ -83,6 +83,8 @@ import com.example.myani.data.response.Staff
 import com.example.myani.data.response.UserSearchCard
 import com.example.myani.ui.items.CharacterCard
 import com.example.myani.ui.items.StaffCard
+import com.example.myani.ui.items.StudioCard
+import com.example.myani.data.response.StudioSearchResult
 import com.example.myani.ui.items.UserCard
 
 @Composable
@@ -263,6 +265,42 @@ fun SearchScreen(
                             viewModel
                         )
                     }
+                }
+            }
+            else if(selectedType == "STUDIO") {
+                val searchResults = viewModel.studioSearchResults.collectAsStateWithLifecycle()
+                val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
+
+                selectedType?.let { it ->
+                    TypeChips(
+                        selectedType = it,
+                        onTypeSelected = { viewModel.setType(it) },
+                        viewModel = viewModel
+                    )
+                }
+
+                SearchBarNoFilter(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    onSearch = {
+                        viewModel.performSearchResetPage(searchQuery)
+                    },
+                )
+
+                if (isLoading.value && searchResults.value.isEmpty()) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                } else {
+                    SearchResultsStudio(
+                        results = searchResults.value,
+                        navController,
+                        imageLoader,
+                        apolloClient,
+                        isLoadingMore,
+                        hasNextPage,
+                        viewModel
+                    )
                 }
             }
             else if (selectedType == "USER") {
@@ -582,6 +620,37 @@ fun SearchResultsStaff(
     ) {
         items(results.size) { index ->
             StaffCard(staff = results[index], navController, imageLoader, context,apolloClient)
+
+            if (index == results.size - 4 && !isLoadingMore && hasNextPage) {
+                LaunchedEffect(Unit) {
+                    viewModel.loadNextPage()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun SearchResultsStudio(
+    results: List<StudioSearchResult>,
+    navController: NavController,
+    imageLoader: ImageLoader,
+    apolloClient: ApolloClient,
+    isLoadingMore: Boolean,
+    hasNextPage: Boolean,
+    viewModel: SearchViewModel
+) {
+    val context = LocalContext.current
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(100.dp),
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(results.size) { index ->
+            StudioCard(studio = results[index], navController, imageLoader, context, apolloClient)
 
             if (index == results.size - 4 && !isLoadingMore && hasNextPage) {
                 LaunchedEffect(Unit) {
