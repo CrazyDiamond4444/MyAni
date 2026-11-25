@@ -1,15 +1,11 @@
 package com.example.myani
 
 import android.Manifest
-import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.os.PowerManager
-import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,6 +22,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.example.myani.data.notification.NotificationChannels
+import com.example.myani.data.notification.NotificationPoster
+import com.example.myani.data.notification.NotificationRoutes
 import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserSettingsRepository
 import com.example.myani.data.user.datastore.UserSettingsRepositoryImpl
@@ -71,7 +69,6 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         handleNotificationPermission()
-        maybeRequestBatteryOptimizationExemption()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -94,8 +91,9 @@ class MainActivity : ComponentActivity() {
         // Initialize theme from saved settings
         settingsViewModel.initializeTheme()
 
-        // Handle links that launched the app from a stopped state.
-        viewModel.onIntentDataReceived(intent.data)
+        // Handle links / notification taps that launched the app. Skip on recreation (e.g. rotation),
+        // when the same launch intent is redelivered and was already handled.
+        if (savedInstanceState == null) handleLaunchIntent(intent)
 
         setContent {
             Modifier.fillMaxSize()
@@ -156,44 +154,20 @@ class MainActivity : ComponentActivity() {
         NotificationChannels.ensureDefaultChannel(this)
     }
 
-    /**
-     * Background notification polling ([com.example.myani.data.notification.AnilistNotificationWorker])
-     * is throttled hard by Doze and by OEM battery managers when the app is closed. Asking the user
-     * once to exempt the app from battery optimization is the single most effective way to make the
-     * 15-minute checks actually fire while the app is not open.
-     */
-    private fun maybeRequestBatteryOptimizationExemption() {
-        lifecycleScope.launch {
-            if (!userPreferencesRepository.isLoggedIn()) return@launch
-            if (userPreferencesRepository.wasBatteryOptimizationPromptShown()) return@launch
-
-            val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
-            if (powerManager.isIgnoringBatteryOptimizations(packageName)) return@launch
-
-            // Only prompt once so we don't nag a user who deliberately declined.
-            userPreferencesRepository.setBatteryOptimizationPromptShown()
-
-            @SuppressLint("BatteryLife")
-            val requestIntent = Intent(
-                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                Uri.parse("package:$packageName")
-            )
-            try {
-                startActivity(requestIntent)
-            } catch (_: Exception) {
-                try {
-                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
-                } catch (_: Exception) {
-                    // No battery-optimization UI on this device; nothing else to do.
-                }
-            }
-        }
-    }
-
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
+        handleLaunchIntent(intent)
+    }
 
-        viewModel.onIntentDataReceived(intent.data)
+    private fun handleLaunchIntent(intent: Intent) {
+        val notificationRoute = intent.getStringExtra(NotificationPoster.EXTRA_ROUTE)
+        if (notificationRoute != null) {
+            viewModel.onNotificationRoute(notificationRoute)
+            intent.removeExtra(NotificationPoster.EXTRA_ROUTE)
+        } else {
+            viewModel.onIntentDataReceived(intent.data)
+        }
     }
 
 }
@@ -223,6 +197,11 @@ class MainViewModel @Inject constructor(
                 _pendingDeepLinkRoute.value = AniListUrlRouter.routeFor(uri)
             }
         }
+    }
+
+    /** A tapped system notification; only routes a notification can produce are accepted. */
+    fun onNotificationRoute(route: String) {
+        if (NotificationRoutes.isAllowed(route)) _pendingDeepLinkRoute.value = route
     }
 
     fun onDeepLinkHandled() {

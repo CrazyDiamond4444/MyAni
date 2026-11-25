@@ -71,18 +71,6 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
 
     private val token = stringPreferencesKey("token")
 
-    private val BATTERY_OPT_PROMPT_SHOWN = booleanPreferencesKey("battery_opt_prompt_shown")
-
-    suspend fun wasBatteryOptimizationPromptShown(): Boolean {
-        return dataStore.data.first()[BATTERY_OPT_PROMPT_SHOWN] ?: false
-    }
-
-    suspend fun setBatteryOptimizationPromptShown() {
-        dataStore.edit { preferences ->
-            preferences[BATTERY_OPT_PROMPT_SHOWN] = true
-        }
-    }
-
     val tokenFlow: Flow<String?> = dataStore.data.map { preferences ->
         preferences[token]
     }

@@ -561,7 +561,9 @@ fun MyApp(
                 SettingsView(
                     navController,
                     settingsViewModel,
-                    canShowAdultAiring = user.displayAdultContent.toString().toBoolean()
+                    canShowAdultAiring = user.displayAdultContent.toString().toBoolean(),
+                    viewerId = user.id?.toIntOrNull(),
+                    viewerName = user.name
                 )
             }
 

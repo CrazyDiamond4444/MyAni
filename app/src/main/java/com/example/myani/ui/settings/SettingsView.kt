@@ -42,13 +42,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
+import com.example.myani.BuildConfig
 import com.example.myani.ui.profile.TopBar
 
 @Composable
 fun SettingsView(
     navController: NavController,
     settingsViewModel: SettingsViewModel,
-    canShowAdultAiring: Boolean = false
+    canShowAdultAiring: Boolean = false,
+    viewerId: Int? = null,
+    viewerName: String? = null
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -63,8 +66,12 @@ fun SettingsView(
         ) {
             item { ThemeChange(settingsViewModel) }
             item { NotificationSettings(settingsViewModel) }
+            item { BatteryOptimizationSetting() }
             item { BannerTextColorSetting(settingsViewModel) }
             item { AiringSoonSettings(settingsViewModel, canShowAdultAiring) }
+            if (BuildConfig.DEBUG) {
+                item { NotificationTestTools(viewerId, viewerName) }
+            }
         }
     }
 }
