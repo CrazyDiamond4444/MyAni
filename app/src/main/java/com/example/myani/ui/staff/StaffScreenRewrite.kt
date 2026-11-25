@@ -1,5 +1,6 @@
 package com.example.myani.ui.staff
 
+import com.example.myani.ui.theme.appColors
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -78,13 +79,8 @@ import kotlinx.coroutines.withContext
 
 
 // ── Color palette ──────────────────────────────────────────────────────────────
-private val Accent      = Color(0xFF5B8DEE)
-private val BannerBg    = Color(0xFF1A1A2E)
-private val SurfaceSec  = Color(0xFFF5F5F5)
 private val TextSec     = Color(0xFF6B7280)
 private val TextTert    = Color(0xFF9CA3AF)
-private val Divider     = Color(0xFFE5E7EB)
-private val FavRed      = Color(0xFFFF5050)
 
 // Gradient pool cycled for cards that have no cover image
 private val gradientPool = listOf(
@@ -130,7 +126,7 @@ fun StaffScreenRewrite(
             uiState.isLoading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = Accent
+                    color = MaterialTheme.appColors.accent
                 )
             }
 
@@ -208,7 +204,7 @@ fun StaffScreenRewrite(
                                     if (isFavourite) Icons.Filled.Favorite
                                     else Icons.Filled.FavoriteBorder,
                                     contentDescription = "Favourite",
-                                    tint = if (isFavourite) FavRed else MaterialTheme.colorScheme.onBackground,
+                                    tint = if (isFavourite) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
@@ -322,7 +318,7 @@ fun StaffScreenRewrite(
                             Spacer(Modifier.height(4.dp))
                             MarkdownText(
                                 markdown = details!!.description.formatCompatibleMarkdown(),
-                                linkColor = Color.Blue,
+                                linkColor = MaterialTheme.appColors.link,
                                 onLinkClicked = { link ->
                                     directionToLink = true
                                     selectedLink = link
@@ -362,7 +358,7 @@ fun StaffScreenRewrite(
                                     modifier = Modifier
                                         .size(36.dp, 4.dp)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(Divider)
+                                        .background(MaterialTheme.colorScheme.outlineVariant)
                                 )
                             }
                         }
@@ -566,7 +562,7 @@ private fun CharacterCard(
                         .background(Color.Black.copy(0.55f))
                         .padding(horizontal = 5.dp, vertical = 2.dp)
                 ) {
-                    Text("♥", color = FavRed, fontSize = 9.sp)
+                    Text("♥", color = MaterialTheme.appColors.favorite, fontSize = 9.sp)
                 }
             }
         }
@@ -696,7 +692,7 @@ private fun CtaButton(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Accent)
+            .background(MaterialTheme.appColors.accent)
             .clickable { onClick() }
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center

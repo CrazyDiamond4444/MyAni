@@ -85,7 +85,7 @@ fun SeasonalView(
             if(seasonalAnime.isEmpty())
                 ErrorScreen("Error loading seasonal section. Try again later.")
             else {
-                SeasonalHeader(navController, seasonalAnime)
+                SeasonalHeader(navController, seasonalAnime, s)
                 SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s)
             }
         }
@@ -96,7 +96,13 @@ fun SeasonalView(
 fun SeasonalHeader(
     navController: NavHostController,
     seasonalAnimes: List<Media>,
+    s: String = "this",
 ) {
+    val (title, subtitle) = when (s) {
+        "next" -> "Next Season" to "Get ready for next season's anime"
+        "trending" -> "Trending Now" to "What everyone is watching right now"
+        else -> "Seasonal Anime" to "Discover this season's top anime"
+    }
 
     val banners : List<Pair<String, Int>> = rememberSaveable {
         seasonalAnimes.filter { it.bannerImage?.isNotBlank() == true }.map { it.bannerImage!! to it.id!! }
@@ -173,13 +179,13 @@ fun SeasonalHeader(
                 .padding(16.dp)
         ) {
             Text(
-                text = "Seasonal Anime",
+                text = title,
                 style = MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold
             )
             Text(
-                text = "Discover this season's top anime",
+                text = subtitle,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.tertiaryContainer
             )

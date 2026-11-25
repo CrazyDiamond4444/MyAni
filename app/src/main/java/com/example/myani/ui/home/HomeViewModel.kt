@@ -1,5 +1,6 @@
 package com.example.myani.ui.home
 
+import com.example.myani.data.user.datastore.BannerTextColor
 import androidx.lifecycle.ViewModel
 import com.apollographql.apollo.api.Optional
 import com.example.SearchAnimeTrendQuery
@@ -8,9 +9,12 @@ import com.example.myani.data.response.Media
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.example.AiringAnimeQuery
+import com.example.AiringOnMyListQuery
 import com.example.HomeQueriesQuery
 import com.example.SearchSeasonalQuery
 import com.example.myani.data.converter.AiringSchedule
+import com.example.myani.data.converter.toAiringSchedules
+import kotlinx.coroutines.flow.distinctUntilChanged
 import com.example.myani.data.user.datastore.User
 import com.example.myani.data.user.datastore.UserSettingsRepository
 
@@ -59,28 +63,45 @@ class HomeViewModel @Inject constructor(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
-    // Raw "Airing Soon" list straight from the API (unfiltered).
+    // Raw "Airing Soon" list straight from the API (global schedule, unfiltered).
     private val _airingAnime = MutableStateFlow<List<AiringSchedule>>(emptyList())
 
-    // What the Home screen actually shows: filtered by the two Settings switches.
+    // Next episode of each releasing show on the viewer's list, soonest first.
+    // Only fetched while the "only my list" switch is on; null until the first fetch succeeds.
+    private val _myListAiring = MutableStateFlow<List<AiringSchedule>?>(null)
+
+    // What the Home screen actually shows: picks the source and filters by the Settings switches.
     // Reacts live when the user flips a switch in Settings.
     val airingAnime: StateFlow<List<AiringSchedule>> = combine(
         _airingAnime,
+        _myListAiring,
         settingsRepository.getAiringOnlyMyListFlow(),
         settingsRepository.getAiringShowAdultFlow(),
         user
-    ) { raw, onlyMyList, showAdult, currentUser ->
+    ) { raw, myList, onlyMyList, showAdult, currentUser ->
         val accountAllowsAdult = currentUser?.displayAdultContent?.toBoolean() == true
         val includeAdult = showAdult && accountAllowsAdult
-        raw.filter { schedule ->
-            (includeAdult || schedule.media.isAdult != true) &&
-                (!onlyMyList || (schedule.media.mediaListEntry?.id ?: 0) != 0)
-        }
+        (if (onlyMyList) myList.orEmpty() else raw)
+            .filter { includeAdult || it.media.isAdult != true }
+            .take(AIRING_LIMIT)
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+
+    // True when "only my list" is on, the list has loaded, and nothing on it is airing,
+    // so the Home screen can say so instead of showing a blank section.
+    val airingMyListEmpty: StateFlow<Boolean> = combine(
+        settingsRepository.getAiringOnlyMyListFlow(),
+        _myListAiring,
+        airingAnime
+    ) { onlyMyList, myList, shown ->
+        onlyMyList && myList != null && shown.isEmpty()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val bannerTextColor: StateFlow<BannerTextColor> = settingsRepository.getBannerTextColorFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BannerTextColor.AUTO)
 
     private val _errorMessage = MutableStateFlow("")
     val errorMessage: StateFlow<String> = _errorMessage.asStateFlow()
@@ -88,6 +109,44 @@ class HomeViewModel @Inject constructor(
 
     init {
         fetchAll()
+        // (Re)load the on-list schedule each time the switch is turned on.
+        viewModelScope.launch {
+            settingsRepository.getAiringOnlyMyListFlow()
+                .distinctUntilChanged()
+                .collect { onlyMyList -> if (onlyMyList) fetchMyListAiring() }
+        }
+    }
+
+    /**
+     * AniList's airingSchedules() can't filter by list, so query the viewer's releasing /
+     * upcoming anime with media(onList: true) and use each one's nextAiringEpisode.
+     */
+    private suspend fun fetchMyListAiring() {
+        try {
+            val now = System.currentTimeMillis() / 1000
+            val result = mutableListOf<AiringSchedule>()
+            var page = 1
+            do {
+                val response = apolloClient.query(
+                    AiringOnMyListQuery(page = Optional.present(page), perPage = Optional.present(50))
+                ).execute()
+                result += response.data?.toAiringSchedules().orEmpty()
+                val hasNext = response.data?.Page?.pageInfo?.hasNextPage == true
+                page++
+            } while (hasNext && page <= MAX_MY_LIST_PAGES)
+
+            _myListAiring.value = result
+                .filter { (it.airingAt ?: 0) > now }
+                .sortedBy { it.airingAt }
+        } catch (e: Exception) {
+            _errorMessage.value = e.localizedMessage.toString()
+        }
+    }
+
+    private companion object {
+        // Matches the size of the global list (perPage2) so the pager dots still fit.
+        const val AIRING_LIMIT = 21
+        const val MAX_MY_LIST_PAGES = 4
     }
 
 

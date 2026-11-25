@@ -1,5 +1,6 @@
 package com.example.myani.ui.reviews
 
+import com.example.myani.ui.theme.appColors
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -375,7 +376,7 @@ fun ReviewContent(
 
                         MarkdownText(
                             markdown = review.summary.formatCompatibleMarkdown(),
-                            linkColor = Color.Blue,
+                            linkColor = MaterialTheme.appColors.link,
                             onLinkClicked = { link ->
                                 link.onMarkdownLinkClicked(
                                     onSpoilerClicked = { spoilerText = it },
@@ -436,7 +437,7 @@ fun ReviewContent(
 
                     MarkdownText(
                         markdown = review.body.formatCompatibleMarkdown(),
-                        linkColor = Color.Blue,
+                        linkColor = MaterialTheme.appColors.link,
                         onLinkClicked = { link ->
                             link.onMarkdownLinkClicked(
                                 onSpoilerClicked = { spoilerText = it },

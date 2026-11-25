@@ -48,7 +48,6 @@ import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.helper.airingAt
 import com.example.myani.helper.colorFromString
 import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.ui.theme.LightBlue
 
 @SuppressLint("DefaultLocale")
 @Composable
@@ -191,7 +190,8 @@ fun PageIndicator(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        // Fixed gaps, centered: with few pages the dots stay together instead of spreading edge to edge.
+        horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
     ) {
         repeat(pagerState.pageCount) { index ->
             val isSelected = index == pagerState.currentPage

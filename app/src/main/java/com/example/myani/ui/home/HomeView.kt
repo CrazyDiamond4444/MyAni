@@ -1,6 +1,9 @@
 package com.example.myani.ui.home
 
 
+import com.example.myani.data.user.datastore.BannerTextColor
+import androidx.compose.ui.graphics.Shadow
+import com.example.myani.ui.theme.appColors
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Configuration
@@ -66,6 +69,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -98,7 +102,6 @@ import com.example.myani.ui.items.AiringAnimeCard
 import com.example.myani.ui.items.AnimeCard
 import com.example.myani.ui.items.PageIndicator
 import com.example.myani.ui.navbar.BottomNavBar
-import com.example.myani.ui.theme.LightBlue
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalAnimationApi::class)
@@ -122,8 +125,10 @@ fun HomeView(
     val trendingAnime by viewModel.trendingAnime.collectAsStateWithLifecycle()
     val seasonAnime by viewModel.seasonAnime.collectAsStateWithLifecycle()
     val airingAnime by viewModel.airingAnime.collectAsStateWithLifecycle()
+    val airingMyListEmpty by viewModel.airingMyListEmpty.collectAsStateWithLifecycle()
     val nextSeasonAnime by viewModel.nextSeason.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val bannerTextColor by viewModel.bannerTextColor.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
@@ -189,7 +194,8 @@ fun HomeView(
                         userId = userId,
                         animeEpisodesWatched,
                         mangaChaptersRead,
-                        profileColor
+                        profileColor,
+                        bannerTextColor
                     )
                 }
             }
@@ -200,13 +206,15 @@ fun HomeView(
                     AiringSectionLandscape(
                         airingAnime = airingAnime,
                         navController = navController,
-                        context = context
+                        context = context,
+                        showMyListEmpty = airingMyListEmpty
                     )
                 } else {
                     AiringSection(
                         airingAnime = airingAnime,
                         navController = navController,
-                        context = context
+                        context = context,
+                        showMyListEmpty = airingMyListEmpty
                     )
                 }
             }
@@ -232,7 +240,7 @@ fun HomeView(
                     animeList = trendingAnime,
                     isLoading = isLoading,
                     navController = navController,
-                    { /* TODO:NOT YET IMPLEMENTED */ },
+                    { navController.navigate("trending") },
                     context
                 )
             }
@@ -263,7 +271,8 @@ fun Profile(
     userId: Int,
     animeEpisodesWatched: String?,
     mangaChaptersRead: String?,
-    profileColor: String?
+    profileColor: String?,
+    bannerTextColor: BannerTextColor = BannerTextColor.AUTO
 ) {
 
     val profileColorHex = remember(profileColor) {
@@ -273,6 +282,16 @@ fun Profile(
     }
 
     var showFullscreenBanner by remember { mutableStateOf(false) }
+
+    // The banner is picked by the user, so instead of covering it we draw the text with a soft
+    // shadow in the opposite color; that keeps it readable on both bright and dark images.
+    val (headerTextColor, headerShadowColor) = when (bannerTextColor) {
+        BannerTextColor.WHITE -> Color.White to Color.Black
+        BannerTextColor.BLACK -> Color.Black to Color.White
+        BannerTextColor.AUTO -> MaterialTheme.colorScheme.onBackground to MaterialTheme.colorScheme.background
+    }
+    val headerShadow = Shadow(color = headerShadowColor.copy(alpha = 0.85f), offset = Offset(0f, 1f), blurRadius = 8f)
+    val fadeStart = MaterialTheme.appColors.bannerFadeStart
 
 
     Box(
@@ -323,14 +342,12 @@ fun Profile(
         )
         Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.67f)
-                .align(Alignment.BottomCenter)
+                .matchParentSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background),
-                        startY = 0f,
-                        endY = Float.POSITIVE_INFINITY
+                        0f to Color.Transparent,
+                        fadeStart to Color.Transparent,
+                        1f to MaterialTheme.colorScheme.background
                     )
                 )
         )
@@ -340,9 +357,10 @@ fun Profile(
                 .align(Alignment.TopStart)
                 .padding(top = 32.dp, start = 12.dp),
             style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                shadow = headerShadow
             ),
-            color = MaterialTheme.colorScheme.onBackground
+            color = headerTextColor
         )
         Column(
             modifier = Modifier
@@ -353,12 +371,16 @@ fun Profile(
             ProfileStatRow(
                 label = "Anime Episodes Watched:",
                 value = animeEpisodesWatched,
-                valueColor = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
+                valueColor = profileColorHex ?: headerTextColor,
+                labelColor = headerTextColor,
+                shadow = headerShadow,
             )
             ProfileStatRow(
                 label = "Manga Chapters Read:",
                 value = mangaChaptersRead,
-                valueColor = profileColorHex ?: MaterialTheme.colorScheme.tertiary,
+                valueColor = profileColorHex ?: headerTextColor,
+                labelColor = headerTextColor,
+                shadow = headerShadow,
             )
         }
     }
@@ -373,17 +395,19 @@ private fun ProfileStatRow(
     label: String,
     value: String?,
     valueColor: Color,
+    labelColor: Color,
+    shadow: Shadow?,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Light),
-            color = MaterialTheme.colorScheme.tertiary,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal, shadow = shadow),
+            color = labelColor,
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = value ?: "-",
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, shadow = shadow),
             color = valueColor,
         )
     }
@@ -394,7 +418,8 @@ private fun ProfileStatRow(
 fun AiringSection(
     airingAnime: List<AiringSchedule>,
     navController: NavHostController,
-    context: Context
+    context: Context,
+    showMyListEmpty: Boolean = false
 ) {
 
     val pagerState = rememberPagerState(pageCount = { airingAnime.size })
@@ -411,6 +436,11 @@ fun AiringSection(
             modifier = Modifier.padding(bottom = 16.dp),
             color = MaterialTheme.colorScheme.onBackground
         )
+
+        if (showMyListEmpty) {
+            AiringMyListEmptyMessage()
+            return@Column
+        }
 
         HorizontalPager(
             state = pagerState,
@@ -437,7 +467,8 @@ fun AiringSection(
 fun AiringSectionLandscape(
     airingAnime: List<AiringSchedule>,
     navController: NavHostController,
-    context: Context
+    context: Context,
+    showMyListEmpty: Boolean = false
 ) {
     Column(
         modifier = Modifier
@@ -452,6 +483,11 @@ fun AiringSectionLandscape(
             color = MaterialTheme.colorScheme.onBackground
         )
 
+        if (showMyListEmpty) {
+            AiringMyListEmptyMessage()
+            return@Column
+        }
+
         LazyRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -465,6 +501,33 @@ fun AiringSectionLandscape(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AiringMyListEmptyMessage() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .padding(horizontal = 16.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "Nothing from your list is airing soon",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = "Turn off \"only from my list\" in Settings to see all upcoming episodes.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
@@ -580,7 +643,7 @@ fun AiringAnimeCardLandscape(
                         Icon(
                             imageVector = Icons.Filled.Star,
                             contentDescription = "Rating",
-                            tint = LightBlue,
+                            tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))

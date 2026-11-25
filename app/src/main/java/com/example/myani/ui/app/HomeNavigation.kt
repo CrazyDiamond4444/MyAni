@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -120,7 +119,6 @@ fun AppContent(
     )
     val user = userInfoViewModel.user.collectAsState().value
 
-    windowInsetsController.isAppearanceLightStatusBars = !isSystemInDarkTheme()
 
     if (user != null)
         ProvideApolloClient(
@@ -428,6 +426,19 @@ fun MyApp(
                 SeasonalView(
                     navController,
                     "this",
+                    viewModel
+                )
+            }
+
+            composable("trending") {
+
+                val viewModel: SeasonalViewModel = viewModel(
+                    factory = SeasonalViewModelFactory(apolloClient, isAdult)
+                )
+
+                SeasonalView(
+                    navController,
+                    "trending",
                     viewModel
                 )
             }

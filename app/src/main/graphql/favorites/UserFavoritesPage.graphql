@@ -1,0 +1,102 @@
+query UserFavoritesPage(
+  $userId: Int,
+  $page: Int,
+  $perPage: Int,
+  $includeAnime: Boolean = false,
+  $includeManga: Boolean = false,
+  $includeCharacters: Boolean = false,
+  $includeStaff: Boolean = false
+) {
+  User(id: $userId) {
+    favourites {
+      anime(page: $page, perPage: $perPage) @include(if: $includeAnime) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+        }
+      }
+      manga(page: $page, perPage: $perPage) @include(if: $includeManga) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          title {
+            romaji
+            english
+            native
+            userPreferred
+          }
+          coverImage {
+            extraLarge
+            large
+            medium
+            color
+          }
+        }
+      }
+      characters(page: $page, perPage: $perPage) @include(if: $includeCharacters) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          name {
+            full
+            native
+            userPreferred
+          }
+          image {
+            large
+            medium
+          }
+        }
+      }
+      staff(page: $page, perPage: $perPage) @include(if: $includeStaff) {
+        pageInfo {
+          currentPage
+          hasNextPage
+          lastPage
+          perPage
+          total
+        }
+        nodes {
+          id
+          name {
+            userPreferred
+          }
+          image {
+            large
+            medium
+          }
+        }
+      }
+    }
+  }
+}

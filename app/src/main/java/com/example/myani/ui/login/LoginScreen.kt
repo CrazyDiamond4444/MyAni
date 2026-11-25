@@ -1,6 +1,7 @@
 package com.example.myani.ui.login
 
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -10,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 //noinspection UsingMaterialAndMaterial3Libraries
-import androidx.compose.material.MaterialTheme
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Surface
@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.myani.data.notification.NotificationPermissionScreen
-import com.example.myani.ui.theme.isDark
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.MYANI_AUTH_URL
 
@@ -37,7 +36,7 @@ fun LoginView(navController: NavController) {
 
     Surface(
         modifier = Modifier.fillMaxSize(),
-        color = isDark().background
+        color = MaterialTheme.colorScheme.background
     ) {
         Column(
             modifier = Modifier
@@ -48,8 +47,8 @@ fun LoginView(navController: NavController) {
         ) {
             Text(
                 text = "Please Log In First",
-                style = MaterialTheme.typography.h4,
-                color = isDark().tertiaryContainer,
+                style = MaterialTheme.typography.headlineMedium,
+                color = MaterialTheme.colorScheme.tertiaryContainer,
                 fontWeight = FontWeight.Bold
             )
 

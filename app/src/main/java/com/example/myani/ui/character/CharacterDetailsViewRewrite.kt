@@ -1,5 +1,6 @@
 package com.example.myani.ui.character
 
+import com.example.myani.ui.theme.appColors
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,13 +77,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 // ── Color palette (mirrors StaffScreenRewrite) ─────────────────────────────────
-private val Accent     = Color(0xFF5B8DEE)
-private val BannerBg   = Color(0xFF1A1A2E)
-private val SurfaceSec = Color(0xFFF5F5F5)
 private val TextSec    = Color(0xFF6B7280)
 private val TextTert   = Color(0xFF9CA3AF)
-private val Divider    = Color(0xFFE5E7EB)
-private val FavRed     = Color(0xFFFF5050)
 
 private val gradientPool = listOf(
     Brush.linearGradient(listOf(Color(0xFF667EEA), Color(0xFF764BA2))),
@@ -113,7 +109,7 @@ fun CharacterDetailScreenRewrite(
             uiState.isLoading -> {
                 CircularProgressIndicator(
                     modifier = Modifier.align(Alignment.Center),
-                    color = Accent
+                    color = MaterialTheme.appColors.accent
                 )
             }
             uiState.characterDetails == null -> {
@@ -219,7 +215,7 @@ private fun CharacterDetailContent(
                         modifier = Modifier
                             .size(36.dp, 4.dp)
                             .clip(RoundedCornerShape(2.dp))
-                            .background(Divider)
+                            .background(MaterialTheme.colorScheme.outlineVariant)
                     )
                 }
             }
@@ -306,7 +302,7 @@ private fun CharacterBanner(
                 Icon(
                     if (isFavourite) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                     contentDescription = "Favourite",
-                    tint = if (isFavourite) FavRed else Color.White.copy(0.9f),
+                    tint = if (isFavourite) MaterialTheme.appColors.favorite else Color.White.copy(0.9f),
                     modifier = Modifier.fillMaxSize()
 
                 )
@@ -478,7 +474,7 @@ private fun CharacterDescriptionSection(
         Spacer(Modifier.height(4.dp))
         MarkdownText(
             markdown = description.formatCompatibleMarkdown(),
-            linkColor = Color.Blue,
+            linkColor = MaterialTheme.appColors.link,
             onLinkClicked = { link ->
                 link.onMarkdownLinkClicked(
                     onSpoilerClicked = onSpoilerClicked,
@@ -569,7 +565,7 @@ private fun CtaButton(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(20.dp))
-            .background(Accent)
+            .background(MaterialTheme.appColors.accent)
             .clickable { onClick() }
             .padding(vertical = 8.dp),
         contentAlignment = Alignment.Center

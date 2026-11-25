@@ -3,6 +3,7 @@ package com.example.myani.ui.items
 
 //noinspection UsingMaterialAndMaterial3Libraries
 //noinspection UsingMaterialAndMaterial3Libraries
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.horizontalScroll
@@ -39,7 +40,6 @@ import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.ui.theme.darkTextColor
 import com.example.myani.utils.mediaCoverImageWidth
 
 @OptIn(ExperimentalMaterialApi::class)
@@ -113,7 +113,9 @@ fun SeasonalCard(anime: Media, navController: NavHostController) {
                 ) {
                     anime.genres.forEach { genre ->
                         AssistChip(
-                            onClick = { },
+                            onClick = {
+                                if (genre != null) navController.navigate("explore?genre=${Uri.encode(genre)}&type=ANIME")
+                            },
                             label = {
                                 if (genre != null) {
                                     Text(text = genre, fontSize = 10.sp,maxLines = 1,overflow = TextOverflow.Ellipsis,

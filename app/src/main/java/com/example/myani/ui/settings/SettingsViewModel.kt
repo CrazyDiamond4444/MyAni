@@ -1,5 +1,6 @@
 package com.example.myani.ui.settings
 
+import com.example.myani.data.user.datastore.BannerTextColor
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
@@ -33,6 +34,13 @@ class SettingsViewModel(
 
     val airingShowAdult: StateFlow<Boolean> = userSettingsRepository.getAiringShowAdultFlow()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    val bannerTextColor: StateFlow<BannerTextColor> = userSettingsRepository.getBannerTextColorFlow()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BannerTextColor.AUTO)
+
+    fun setBannerTextColor(color: BannerTextColor) {
+        viewModelScope.launch { userSettingsRepository.setBannerTextColor(color) }
+    }
 
     fun setAiringOnlyMyList(enabled: Boolean) {
         viewModelScope.launch { userSettingsRepository.setAiringOnlyMyList(enabled) }

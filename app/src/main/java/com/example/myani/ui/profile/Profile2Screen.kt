@@ -155,7 +155,9 @@ fun Profile2ScreenContent(
 
     val followersUIState = viewModel.followers.collectAsState()
     val followingUIState = viewModel.following.collectAsState()
-    val isTogglingFollow = viewModel.uiState.collectAsState().value.isTogglingFollow
+    val profileState = viewModel.uiState.collectAsState().value
+    val isTogglingFollow = profileState.isTogglingFollow
+    val loadingFavorites = profileState.loadingFavorites
 
 
     Scaffold(
@@ -195,7 +197,11 @@ fun Profile2ScreenContent(
                 Spacer(modifier = Modifier.height(16.dp))
             }
             item {
-                FavoritesSection(viewer, context, navController)
+                FavoritesSection(
+                    viewer, context, navController,
+                    loadingCategories = loadingFavorites,
+                    onLoadMore = viewModel::loadMoreFavorites
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))

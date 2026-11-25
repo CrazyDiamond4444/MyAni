@@ -13,5 +13,6 @@ query Thread($threadId: Int) {
       }
       name
     }
+    isLocked
   }
 }

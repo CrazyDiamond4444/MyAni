@@ -1,5 +1,6 @@
 package com.example.myani.ui.media
 
+import com.example.myani.ui.theme.appColors
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -141,7 +142,6 @@ import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.items.AnimatedStatusDot
 import com.example.myani.ui.items.DarkLabelOverlay
 import com.example.myani.ui.items.ListEditor
-import com.example.myani.ui.theme.LightBlue
 import com.example.myani.utils.ContextUtils.openActionView
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
@@ -410,7 +410,7 @@ fun TopBar(
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorite",
-                    tint = if (isFavorite == true) Color.Red else MaterialTheme.colorScheme.onBackground,
+                    tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -512,9 +512,9 @@ private fun HeaderContent(
                 .height(125.dp)
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, MaterialTheme.colorScheme.background),
-                        startY = 80f,
-                        endY = Float.POSITIVE_INFINITY
+                        0f to Color.Transparent,
+                        MaterialTheme.appColors.bannerFadeStart to Color.Transparent,
+                        1f to MaterialTheme.colorScheme.background
                     )
                 )
         )
@@ -842,7 +842,7 @@ fun SegmentedButton(
         modifier = modifier
             .height(36.dp)
             .clip(RoundedCornerShape(24.dp))
-            .background(Color(0xFF2C2C2E))
+            .background(MaterialTheme.appColors.segmentedContainer)
     ) {
         items.forEachIndexed { index, item ->
             val isSelected = index == selectedItemIndex
@@ -857,7 +857,7 @@ fun SegmentedButton(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .background(Color(0xFF7C7CF5))
+                            .background(MaterialTheme.appColors.segmentedSelected)
                     )
                 }
 
@@ -878,7 +878,7 @@ fun SegmentedButton(
                     Icon(
                         painter = painterResource(id = item.icon),
                         contentDescription = item.s,
-                        tint = Color.White,
+                        tint = if (isSelected) MaterialTheme.appColors.onSegmentedSelected else MaterialTheme.appColors.onSegmented,
                         modifier = Modifier.graphicsLayer {
                             scaleX = scale
                             scaleY = scale
@@ -1209,7 +1209,7 @@ private fun CharacterCard(
                     Text(
                         text = character.node?.name?.userPreferred ?: "Unknown",
                         style = MaterialTheme.typography.titleMedium,
-                        color = LightBlue,
+                        color = MaterialTheme.appColors.onImageAccent,
                         fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1349,9 +1349,10 @@ private fun OverviewSection(anime: MediaDetails) {
             if (synonyms != null) OverviewItem("Synonyms", synonyms.joinToString("\n"))
             OverviewItem("Duration", duration)
             OverviewItem("Status", status, showStatusDot = true, status = anime.status)
-            OverviewItem("Season", season)
+            // Manga have no airing season, so the row would only show "null null".
+            if (anime.type != "MANGA") OverviewItem("Season", season)
             OverviewItem("Start Date", startDate)
-            OverviewItem("Studios", studioList)
+            if (anime.type != "MANGA") OverviewItem("Studios", studioList)
         }
     }
 }
@@ -1863,15 +1864,15 @@ fun FloatingMediaButton(
 
 
     val (icon, backgroundColor) = when (media.mediaListEntry?.status) {
-        MediaListStatus.CURRENT -> Icons.Filled.PlayArrow to Color(0xFF2F8133)
-        MediaListStatus.PLANNING -> painterResource(id = R.drawable.ic_planning) to Color(0xFFC59A00)
-        MediaListStatus.COMPLETED -> Icons.Filled.Check to Color.Blue
-        MediaListStatus.DROPPED -> Icons.Filled.Close to Color.Red
-        MediaListStatus.PAUSED -> painterResource(id = R.drawable.ic_stop) to Color(0xFFB2C000)
-        MediaListStatus.REPEATING -> Icons.Filled.Refresh to Color.Magenta
+        MediaListStatus.CURRENT -> Icons.Filled.PlayArrow to MaterialTheme.appColors.statusCurrent
+        MediaListStatus.PLANNING -> painterResource(id = R.drawable.ic_planning) to MaterialTheme.appColors.statusPlanning
+        MediaListStatus.COMPLETED -> Icons.Filled.Check to MaterialTheme.appColors.statusCompleted
+        MediaListStatus.DROPPED -> Icons.Filled.Close to MaterialTheme.appColors.statusDropped
+        MediaListStatus.PAUSED -> painterResource(id = R.drawable.ic_stop) to MaterialTheme.appColors.statusPaused
+        MediaListStatus.REPEATING -> Icons.Filled.Refresh to MaterialTheme.appColors.statusRepeating
         else -> when(media.mediaListEntry?.id) {
-            null -> Icons.Filled.Add to Color.White
-            else -> Icons.Filled.Create to Color.LightGray
+            null -> Icons.Filled.Add to MaterialTheme.appColors.statusNone
+            else -> Icons.Filled.Create to MaterialTheme.appColors.statusOther
         }
     }
 

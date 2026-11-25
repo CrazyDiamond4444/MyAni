@@ -1,0 +1,5 @@
+mutation ThreadLeaveComment($saveThreadCommentId: Int, $threadId: Int, $comment: String, $parentCommentId: Int) {
+  SaveThreadComment(id: $saveThreadCommentId, threadId: $threadId, comment: $comment, parentCommentId: $parentCommentId) {
+    comment
+  }
+}

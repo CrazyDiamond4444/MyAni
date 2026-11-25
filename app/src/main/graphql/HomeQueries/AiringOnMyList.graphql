@@ -1,0 +1,64 @@
+# "Airing Soon" restricted to the viewer's own list.
+# airingSchedules() has no onList filter in the AniList API, so instead we ask for
+# the viewer's releasing / upcoming anime and use each one's nextAiringEpisode.
+query AiringOnMyList($page: Int = 1, $perPage: Int = 50) {
+  Page(page: $page, perPage: $perPage) {
+    pageInfo {
+      hasNextPage
+    }
+    media(onList: true, type: ANIME, status_in: [RELEASING, NOT_YET_RELEASED]) {
+      bannerImage
+      genres
+      episodes
+      averageScore
+      meanScore
+      coverImage {
+        color
+        large
+        medium
+        extraLarge
+      }
+      title {
+        english
+        native
+        romaji
+        userPreferred
+      }
+      id
+      isAdult
+      nextAiringEpisode {
+        airingAt
+        episode
+        timeUntilAiring
+      }
+      isFavourite
+      mediaListEntry {
+        id
+        userId
+        mediaId
+        status
+        score
+        progress
+        progressVolumes
+        repeat
+        private
+        hiddenFromStatusLists
+        customLists
+        startedAt {
+          day
+          month
+          year
+        }
+        completedAt {
+          day
+          month
+          year
+        }
+        updatedAt
+        createdAt
+      }
+      isFavouriteBlocked
+      status
+    }
+  }
+}

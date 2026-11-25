@@ -1,5 +1,6 @@
 package com.example.myani.ui.items
 
+import com.example.myani.ui.theme.appColors
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -166,7 +167,7 @@ private fun CharacterInfo(character: CharacterNode, apolloClient: ApolloClient) 
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorite",
-                    tint = if (isFavorite) Color.Red else Color.White
+                    tint = if (isFavorite) MaterialTheme.appColors.favorite else Color.White
                 )
             }
         }

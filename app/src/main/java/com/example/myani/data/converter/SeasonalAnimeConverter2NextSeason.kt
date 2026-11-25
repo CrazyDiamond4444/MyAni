@@ -58,14 +58,14 @@ fun HomeQueriesQuery.NextSeason.convert() : PagedMediaResponse<com.example.myani
                     hiddenFromStatusLists = it.mediaListEntry?.hiddenFromStatusLists,
                     customLists = parseMultiplePairs(it.mediaListEntry?.customLists),
                     startedAt = com.example.myani.data.response.DateNullable(
-                        day = it.mediaListEntry?.startedAt?.year,
+                        day = it.mediaListEntry?.startedAt?.day,
                         month = it.mediaListEntry?.startedAt?.month,
-                        year = it.mediaListEntry?.startedAt?.day
+                        year = it.mediaListEntry?.startedAt?.year
                     ),
                     completedAt = com.example.myani.data.response.DateNullable(
-                        day = it.mediaListEntry?.completedAt?.year,
+                        day = it.mediaListEntry?.completedAt?.day,
                         month = it.mediaListEntry?.completedAt?.month,
-                        year = it.mediaListEntry?.completedAt?.day
+                        year = it.mediaListEntry?.completedAt?.year
                     ),
                     updatedAt = it.mediaListEntry?.updatedAt,
                     createdAt = it.mediaListEntry?.createdAt

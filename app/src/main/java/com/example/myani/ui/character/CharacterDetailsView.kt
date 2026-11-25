@@ -1,5 +1,6 @@
 package com.example.myani.ui.character
 
+import com.example.myani.ui.theme.appColors
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -235,7 +236,7 @@ fun TopBars(
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorite",
-                    tint = if (isFavorite == true) Color.Red else MaterialTheme.colorScheme.tertiary
+                    tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.tertiary
                 )
             }
             IconButton(onClick = {
@@ -381,7 +382,7 @@ fun CharacterDescription(
             Column {
                 MarkdownText(
                     markdown = description.formatCompatibleMarkdown(),
-                    linkColor = Color.Blue,
+                    linkColor = MaterialTheme.appColors.link,
                     onLinkClicked = { link ->
                         link.onMarkdownLinkClicked(
                             onSpoilerClicked = { spoilerText = it },
@@ -417,7 +418,7 @@ fun SpoilerDialog(
         text = {
             MarkdownText(
                 markdown = text.formatCompatibleMarkdown(),
-                linkColor = Color.Blue,
+                linkColor = MaterialTheme.appColors.link,
                 onLinkClicked = { link ->
                     link.onMarkdownLinkClicked(
                         onSpoilerClicked = { onDismiss() },

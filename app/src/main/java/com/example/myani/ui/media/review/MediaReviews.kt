@@ -1,5 +1,6 @@
 package com.example.myani.ui.media.review
 
+import com.example.myani.ui.theme.appColors
 import android.widget.Toast
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -307,13 +308,14 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
         mutableIntStateOf(review.ratingAmount - review.rating)
     }
 
+    val appColors = MaterialTheme.appColors
     val getScoreColor: (Int) -> Color = { score ->
         when(score) {
-            in 90..100 -> Color(0xFF00E5FF) // Bright cyan
-            in 76..89 -> Color(0xFF4CAF50)  // Green
-            in 70..75 -> Color(0xFFFFEB3B)  // Yellow
-            in 60..69 -> Color(0xFF9E9E9E)  // Light gray
-            else -> Color(0xFFFF5252)       // Red
+            in 90..100 -> appColors.scoreExcellent
+            in 76..89 -> appColors.scoreGood
+            in 70..75 -> appColors.scoreAverage
+            in 60..69 -> appColors.scoreMixed
+            else -> appColors.scorePoor
         }
     }
 
@@ -333,10 +335,10 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
             },
         elevation = CardDefaults.cardElevation(defaultElevation = elevation),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1E1E1E)
+            containerColor = MaterialTheme.appColors.cardContainer
         ),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+        border = BorderStroke(1.dp, MaterialTheme.appColors.cardBorder)
     ) {
         Column(
             Modifier
@@ -348,7 +350,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                     .fillMaxWidth()
                     .wrapContentHeight()
                     .clickable(
-                        indication = ripple(color = Color(0xFF3A3A3A)),
+                        indication = ripple(color = MaterialTheme.appColors.cardHighlight),
                         interactionSource = remember { MutableInteractionSource() }
                     ) {
                         navController.navigate("profile2/${review.user.id}")
@@ -361,7 +363,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .border(2.dp, Color(0xFF3A3A3A), CircleShape)
+                        .border(2.dp, MaterialTheme.appColors.cardHighlight, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
@@ -369,7 +371,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                         Text(
                             text = it,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFE0E0E0),
+                            color = MaterialTheme.appColors.textStrong,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -377,7 +379,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                     }
                     Text(
                         text = formatCreatedAt(review.createdAt),
-                        color = Color(0xFF9E9E9E),
+                        color = MaterialTheme.appColors.textMuted,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -387,7 +389,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
 
             Text(
                 text = review.summary,
-                color = Color(0xFFB0B0B0),
+                color = MaterialTheme.appColors.textNormal,
                 style = MaterialTheme.typography.bodyMedium,
                 lineHeight = 20.sp,
                 maxLines = 4,
@@ -413,7 +415,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                         modifier = Modifier
                             .background(
                                 if (userRating?.rawValue == "UP_VOTE")
-                                    Color(0xFF1B4332)
+                                    MaterialTheme.appColors.positiveContainer
                                 else
                                     Color.Transparent,
                                 RoundedCornerShape(20.dp)
@@ -423,7 +425,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                                 indication = ripple(
                                     bounded = false,
                                     radius = 20.dp,
-                                    color = Color(0xFF4CAF50)
+                                    color = MaterialTheme.appColors.positive
                                 ),
                                 interactionSource = remember { MutableInteractionSource() }
                             ) {
@@ -460,18 +462,18 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                             imageVector = Icons.Filled.ThumbUp,
                             contentDescription = "Helpful",
                             tint = if (userRating?.rawValue == "UP_VOTE")
-                                Color(0xFF4CAF50)
+                                MaterialTheme.appColors.positive
                             else
-                                Color(0xFF9E9E9E),
+                                MaterialTheme.appColors.textMuted,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = formatCount(upVotes),
                             color = if (userRating?.rawValue == "UP_VOTE")
-                                Color(0xFF4CAF50)
+                                MaterialTheme.appColors.positive
                             else
-                                Color(0xFF9E9E9E),
+                                MaterialTheme.appColors.textMuted,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (userRating?.rawValue == "UP_VOTE")
                                 FontWeight.Medium
@@ -486,7 +488,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                         modifier = Modifier
                             .background(
                                 if (userRating?.rawValue == "DOWN_VOTE")
-                                    Color(0xFF4A1A1A)
+                                    MaterialTheme.appColors.negativeContainer
                                 else
                                     Color.Transparent,
                                 RoundedCornerShape(20.dp)
@@ -496,7 +498,7 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                                 indication = ripple(
                                     bounded = false,
                                     radius = 20.dp,
-                                    color = Color(0xFFFF5252)
+                                    color = MaterialTheme.appColors.negative
                                 ),
                                 interactionSource = remember { MutableInteractionSource() }
                             ) {
@@ -533,18 +535,18 @@ fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navControlle
                             painter = painterResource(id = R.drawable.ic_thumb_down),
                             contentDescription = "Not helpful",
                             tint = if (userRating?.rawValue == "DOWN_VOTE")
-                                Color(0xFFFF5252)
+                                MaterialTheme.appColors.negative
                             else
-                                Color(0xFF9E9E9E),
+                                MaterialTheme.appColors.textMuted,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = formatCount(downVotes),
                             color = if (userRating?.rawValue == "DOWN_VOTE")
-                                Color(0xFFFF5252)
+                                MaterialTheme.appColors.negative
                             else
-                                Color(0xFF9E9E9E),
+                                MaterialTheme.appColors.textMuted,
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = if (userRating?.rawValue == "DOWN_VOTE")
                                 FontWeight.Medium
@@ -624,10 +626,10 @@ fun DiscussionCard(
             },
         elevation = CardDefaults.cardElevation(defaultElevation = elevation),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1E1E1E) // Dark background
+            containerColor = MaterialTheme.appColors.cardContainer // Dark background
         ),
         shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, Color(0xFF2A2A2A))
+        border = BorderStroke(1.dp, MaterialTheme.appColors.cardBorder)
     ) {
         Column(
             Modifier
@@ -650,7 +652,7 @@ fun DiscussionCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .border(2.dp, Color(0xFF3A3A3A), CircleShape)
+                        .border(2.dp, MaterialTheme.appColors.cardHighlight, CircleShape)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
@@ -658,7 +660,7 @@ fun DiscussionCard(
                         Text(
                             text = it,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color(0xFFE0E0E0),
+                            color = MaterialTheme.appColors.textStrong,
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -666,7 +668,7 @@ fun DiscussionCard(
                     }
                     Text(
                         text = formatCreatedAt(discussion.createdAt),
-                        color = Color(0xFF9E9E9E),
+                        color = MaterialTheme.appColors.textMuted,
                         style = MaterialTheme.typography.labelSmall
                     )
                 }
@@ -678,7 +680,7 @@ fun DiscussionCard(
             Text(
                 text = discussion.title,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = MaterialTheme.appColors.textStrong,
                 style = MaterialTheme.typography.titleMedium,
                 lineHeight = 20.sp,
                 maxLines = 2,
@@ -689,7 +691,7 @@ fun DiscussionCard(
 
             Text(
                 text = discussion.body,
-                color = Color(0xFFB0B0B0),
+                color = MaterialTheme.appColors.textNormal,
                 style = MaterialTheme.typography.bodySmall,
                 lineHeight = 16.sp,
                 maxLines = 3,
@@ -712,14 +714,14 @@ fun DiscussionCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_visibility),
                         contentDescription = "Views",
-                        tint = Color(0xFF9E9E9E),
+                        tint = MaterialTheme.appColors.textMuted,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = formatCount(discussion.viewCount),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E9E9E)
+                        color = MaterialTheme.appColors.textMuted
                     )
 
                     Spacer(modifier = Modifier.width(8.dp))
@@ -727,14 +729,14 @@ fun DiscussionCard(
                     Icon(
                         painter = painterResource(R.drawable.ic_reply),
                         contentDescription = "Replies",
-                        tint = Color(0xFF9E9E9E),
+                        tint = MaterialTheme.appColors.textMuted,
                         modifier = Modifier.size(14.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
                         text = formatCount(commentCount),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color(0xFF9E9E9E)
+                        color = MaterialTheme.appColors.textMuted
                     )
                 }
 
@@ -745,7 +747,7 @@ fun DiscussionCard(
                 ) {
                     Text(
                         text = formatCount(likeCount),
-                        color = if (isLiked) Color(0xFFFF6B6B) else Color(0xFF9E9E9E),
+                        color = if (isLiked) MaterialTheme.appColors.liked else MaterialTheme.appColors.textMuted,
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = if (isLiked) FontWeight.Medium else FontWeight.Normal
                     )
@@ -758,7 +760,7 @@ fun DiscussionCard(
                                 indication = ripple(
                                     bounded = false,
                                     radius = 16.dp,
-                                    color = Color(0xFFFF6B6B)
+                                    color = MaterialTheme.appColors.liked
                                 ),
                                 interactionSource = remember { MutableInteractionSource() }
                             ) {
@@ -774,7 +776,7 @@ fun DiscussionCard(
                                 }
                             }
                             .background(
-                                if (isLiked) Color(0xFF2A1A1A) else Color.Transparent,
+                                if (isLiked) MaterialTheme.appColors.likedContainer else Color.Transparent,
                                 CircleShape
                             ),
                         contentAlignment = Alignment.Center
@@ -782,7 +784,7 @@ fun DiscussionCard(
                         Icon(
                             imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                             contentDescription = "Like",
-                            tint = if (isLiked) Color(0xFFFF6B6B) else Color(0xFF9E9E9E),
+                            tint = if (isLiked) MaterialTheme.appColors.liked else MaterialTheme.appColors.textMuted,
                             modifier = Modifier.size(16.dp)
                         )
                     }

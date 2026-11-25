@@ -1,5 +1,6 @@
 package com.example.myani.data.converter
 
+import com.example.AiringOnMyListQuery
 import com.example.HomeQueriesQuery
 import com.example.myani.data.response.MediaListStatus
 
@@ -81,6 +82,74 @@ fun HomeQueriesQuery.Airing.convert(): Page<AiringSchedule> {
         size = this.airingSchedules?.size ?: 0
     )
 }
+
+/**
+ * Turns the viewer's on-list releasing anime into "Airing Soon" entries, one per show,
+ * using each show's next episode. Shows without a scheduled episode are dropped.
+ */
+fun AiringOnMyListQuery.Data.toAiringSchedules(): List<AiringSchedule> =
+    Page?.media?.filterNotNull()?.mapNotNull { m ->
+        val next = m.nextAiringEpisode ?: return@mapNotNull null
+        AiringSchedule(
+            media = Media(
+                id = m.id,
+                title = Title(
+                    romaji = m.title?.romaji ?: "",
+                    english = m.title?.english ?: "",
+                    native = m.title?.native ?: "",
+                    userPreferred = m.title?.userPreferred ?: ""
+                ),
+                bannerImage = m.bannerImage ?: "",
+                coverImage = CoverImage(
+                    extraLarge = m.coverImage?.extraLarge ?: "",
+                    large = m.coverImage?.large ?: "",
+                    medium = m.coverImage?.medium ?: "",
+                    color = m.coverImage?.color
+                ),
+                averageScore = m.averageScore ?: 0,
+                isAdult = m.isAdult ?: false,
+                genres = m.genres ?: listOf(),
+                episodes = m.episodes ?: 0,
+                nextAiringEpisode = NextAiringEpisode(
+                    airingAt = next.airingAt,
+                    episode = next.episode,
+                    timeUntilAiring = next.timeUntilAiring
+                ),
+                isFavourite = m.isFavourite,
+                isFavouriteBlocked = m.isFavouriteBlocked,
+                mediaListEntry = MediaListEntry(
+                    hiddenFromStatusLists = m.mediaListEntry?.hiddenFromStatusLists ?: false,
+                    customLists = m.mediaListEntry?.customLists ?: 0,
+                    id = m.mediaListEntry?.id ?: 0,
+                    mediaId = m.mediaListEntry?.mediaId ?: 0,
+                    private = m.mediaListEntry?.private ?: false,
+                    progress = m.mediaListEntry?.progress ?: 0,
+                    progressVolumes = m.mediaListEntry?.progressVolumes ?: 0,
+                    repeat = m.mediaListEntry?.repeat ?: 0,
+                    score = m.mediaListEntry?.score ?: 0.0,
+                    status = m.mediaListEntry?.status.toString(),
+                    startedAt = StartedAt(
+                        day = m.mediaListEntry?.startedAt?.day ?: 0,
+                        month = m.mediaListEntry?.startedAt?.month ?: 0,
+                        year = m.mediaListEntry?.startedAt?.year
+                    ),
+                    completedAt = CompletedAt(
+                        day = m.mediaListEntry?.completedAt?.day ?: 0,
+                        month = m.mediaListEntry?.completedAt?.month ?: 0,
+                        year = m.mediaListEntry?.completedAt?.year
+                    ),
+                    updatedAt = m.mediaListEntry?.updatedAt ?: 0,
+                    createdAt = m.mediaListEntry?.createdAt ?: 0,
+                    userId = m.mediaListEntry?.userId ?: 0
+                ),
+                status = MediaListStatus(m.status.toString()).toString(),
+                meanScore = m.meanScore ?: 0
+            ),
+            episode = next.episode,
+            timeUntilAiring = next.timeUntilAiring,
+            airingAt = next.airingAt
+        )
+    } ?: emptyList()
 
 data class Page<T>(
     val pageInfo: PageInfo,

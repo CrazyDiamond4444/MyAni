@@ -162,7 +162,7 @@ fun ListEditor(
 
         when (selectedIndex) {
             0 -> {
-                ListSettingsSection(media = media, viewModel = viewModel)
+                ListSettingsSection(media = media, viewModel = viewModel, onDeleted = onDismiss)
             }
 
             1 -> {
@@ -227,7 +227,7 @@ fun userScoringFormat(s: String?): ScoreFormat {
 }
 
 @Composable
-fun ListSettingsSection(media: Media, viewModel: AnimeListViewModel) {
+fun ListSettingsSection(media: Media, viewModel: AnimeListViewModel, onDeleted: () -> Unit = {}) {
 
     val deleteDialog = remember { mutableStateOf(false) }
 
@@ -299,6 +299,7 @@ fun ListSettingsSection(media: Media, viewModel: AnimeListViewModel) {
                             onClick = {
                                 viewModel.delete()
                                 deleteDialog.value = false
+                                onDeleted()
                             },
                             shape = RoundedCornerShape(92.dp),
                             colors = ButtonDefaults.outlinedButtonColors(

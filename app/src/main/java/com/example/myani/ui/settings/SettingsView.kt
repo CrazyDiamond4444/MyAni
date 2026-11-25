@@ -1,5 +1,14 @@
 package com.example.myani.ui.settings
 
+import com.example.myani.data.user.datastore.BannerTextColor
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Column
+import com.example.myani.ui.theme.appSwitchColors
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -54,30 +63,71 @@ fun SettingsView(
         ) {
             item { ThemeChange(settingsViewModel) }
             item { NotificationSettings(settingsViewModel) }
-//            item { AiringSoonSettings(settingsViewModel, canShowAdultAiring) }
+            item { BannerTextColorSetting(settingsViewModel) }
+            item { AiringSoonSettings(settingsViewModel, canShowAdultAiring) }
         }
     }
 }
-/*
+
 @Composable
 fun AiringSoonSettings(viewModel: SettingsViewModel, canShowAdult: Boolean) {
     val onlyMyList by viewModel.airingOnlyMyList.collectAsState()
     val showAdult by viewModel.airingShowAdult.collectAsState()
 
-    SettingSwitchRow(
-        title = "Airing Soon: only from my list",
-        checked = onlyMyList,
-        onCheckedChange = { viewModel.setAiringOnlyMyList(it) }
-    )
-    if (canShowAdult) {
+    Column {
         SettingSwitchRow(
-            title = "Airing Soon: show 18+ titles",
-            checked = showAdult,
-            onCheckedChange = { viewModel.setAiringShowAdult(it) }
+            title = "Airing Soon: only from my list",
+            checked = onlyMyList,
+            onCheckedChange = { viewModel.setAiringOnlyMyList(it) }
         )
+        if (canShowAdult) {
+            SettingSwitchRow(
+                title = "Airing Soon: show 18+ titles",
+                checked = showAdult,
+                onCheckedChange = { viewModel.setAiringShowAdult(it) }
+            )
+        }
     }
 }
-*/
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun BannerTextColorSetting(viewModel: SettingsViewModel) {
+    val selected by viewModel.bannerTextColor.collectAsState()
+    val options = listOf(
+        BannerTextColor.AUTO to "Auto",
+        BannerTextColor.WHITE to "White",
+        BannerTextColor.BLACK to "Black",
+    )
+
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        Text(
+            text = "Home banner text",
+            style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Text(
+            text = "Color of your name and stats on the home banner. Auto follows the theme.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (value, label) ->
+                SegmentedButton(
+                    selected = selected == value,
+                    onClick = { viewModel.setBannerTextColor(value) },
+                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                        activeContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    )
+                ) { Text(label) }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SettingSwitchRow(
     title: String,
@@ -100,16 +150,7 @@ private fun SettingSwitchRow(
         Switch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(0xFF302A64),
-                checkedTrackColor = Color(0xFFB4C0FF),
-                checkedBorderColor = Color(0xFFB4C0FF),
-                checkedIconColor = Color.Transparent,
-                uncheckedThumbColor = Color(0xFF8F8B93),
-                uncheckedTrackColor = Color(0xFFE0DDE4),
-                uncheckedBorderColor = Color(0xFF848087),
-                uncheckedIconColor = Color.Transparent,
-            )
+            colors = appSwitchColors()
         )
     }
 }
@@ -159,16 +200,7 @@ fun NotificationSettings(viewModel: SettingsViewModel) {
                         permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(0xFF302A64),
-                checkedTrackColor = Color(0xFFB4C0FF),
-                checkedBorderColor = Color(0xFFB4C0FF),
-                checkedIconColor = Color.Transparent,
-                uncheckedThumbColor = Color(0xFF8F8B93),
-                uncheckedTrackColor = Color(0xFFE0DDE4),
-                uncheckedBorderColor = Color(0xFF848087),
-                uncheckedIconColor = Color.Transparent,
-            )
+            colors = appSwitchColors()
         )
     }
 }
@@ -196,16 +228,7 @@ fun ThemeChange(viewModel: SettingsViewModel) {
             onCheckedChange = { newThemeIsDark ->
                 viewModel.changeTheme(newThemeIsDark)
             },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color(0xFF302A64),
-                checkedTrackColor = Color(0xFFB4C0FF),
-                checkedBorderColor = Color(0xFFB4C0FF),
-                checkedIconColor = Color.Transparent,
-                uncheckedThumbColor = Color(0xFF8F8B93),
-                uncheckedTrackColor = Color(0xFFE0DDE4),
-                uncheckedBorderColor = Color(0xFF848087),
-                uncheckedIconColor = Color.Transparent,
-            )
+            colors = appSwitchColors()
         )
     }
 }

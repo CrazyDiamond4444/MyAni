@@ -1,5 +1,6 @@
 package com.example.myani.ui.staff
 
+import com.example.myani.ui.theme.appColors
 import android.annotation.SuppressLint
 import android.content.Intent
 import androidx.compose.animation.animateContentSize
@@ -276,7 +277,7 @@ fun TopBarsStaff(staffDetails: StaffDetails, onBackPress: () -> Unit, apolloClie
                 Icon(
                     imageVector = Icons.Filled.Favorite,
                     contentDescription = "Favorite",
-                    tint = if (isFavorite) Color.Red else MaterialTheme.colorScheme.onBackground
+                    tint = if (isFavorite) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground
                 )
             }
             IconButton(onClick = {
@@ -435,7 +436,7 @@ fun StaffDescription(description: String?, directionToLinkDialog: (String) -> Un
 
             MarkdownText(
                 markdown = description.formatCompatibleMarkdown(),
-                linkColor = Color.Blue,
+                linkColor = MaterialTheme.appColors.link,
                 onLinkClicked = { link ->
                     directionToLinkDialog(link)
                 },

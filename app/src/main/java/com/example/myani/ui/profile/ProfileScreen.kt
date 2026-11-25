@@ -165,6 +165,7 @@ fun ProfileScreenContent(
 
     val followersUIState = viewModel.followers.collectAsState()
     val followingUIState = viewModel.following.collectAsState()
+    val loadingFavorites = viewModel.uiState.collectAsState().value.loadingFavorites
 
 
     Scaffold(
@@ -196,7 +197,11 @@ fun ProfileScreenContent(
                 Spacer(modifier = Modifier.height(16.dp))
             }
             item {
-                FavoritesSection(viewer, context, navController)
+                FavoritesSection(
+                    viewer, context, navController,
+                    loadingCategories = loadingFavorites,
+                    onLoadMore = viewModel::loadMoreFavorites
+                )
             }
             item {
                 Spacer(modifier = Modifier.height(16.dp))
@@ -616,10 +621,32 @@ private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () 
 
 
 @Composable
-fun FavoritesSection(viewer: ViewerDetails, context: Context, navController: NavController) {
+fun FavoritesSection(
+    viewer: ViewerDetails,
+    context: Context,
+    navController: NavController,
+    loadingCategories: Set<FavoriteCategory> = emptySet(),
+    onLoadMore: (FavoriteCategory) -> Unit = {}
+) {
 
     val scrollState = rememberLazyListState()
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+
+    val selectedCategory = FavoriteCategory.entries[selectedIndex]
+    val hasMore = viewer.favourites?.hasMore(selectedCategory) == true
+    val isLoadingMore = selectedCategory in loadingCategories
+
+    // Request the next page once the user scrolls within a few cards of the end of the row.
+    val nearEnd by remember {
+        derivedStateOf {
+            val info = scrollState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+            lastVisible >= info.totalItemsCount - 4
+        }
+    }
+    LaunchedEffect(nearEnd, hasMore, selectedCategory, scrollState.layoutInfo.totalItemsCount) {
+        if (nearEnd && hasMore) onLoadMore(selectedCategory)
+    }
 
     // Determine if scrolled based on horizontal scroll position
     val isScrolled = remember {
@@ -732,6 +759,16 @@ fun FavoritesSection(viewer: ViewerDetails, context: Context, navController: Nav
                                 item {
                                     EmptyStateMessage(message = "No favorite staff found")
                                 }
+                        }
+                    }
+                    if (isLoadingMore) {
+                        item(key = "favorites_loading_more") {
+                            Box(
+                                Modifier
+                                    .height(160.dp)
+                                    .padding(horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
+                            ) { CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp) }
                         }
                     }
                 }

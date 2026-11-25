@@ -1,5 +1,6 @@
 package com.example.myani.ui.seasonal
 
+import com.example.SearchAnimeTrendQuery
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.ViewModel
@@ -117,10 +118,38 @@ class SeasonalViewModel(private val apolloClient: ApolloClient, private val isAd
         }
     }
 
+    private fun fetchTrendingAnime() {
+        if (_isLoading.value || !hasNextPage) return
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val query = apolloClient.query(
+                    SearchAnimeTrendQuery(
+                        page = Optional.presentIfNotNull(currentPage),
+                        perPage = Optional.presentIfNotNull(25),
+                        // Same rule as the seasonal lists: only filter adult titles out when not allowed.
+                        isAdult = if (isAdultBool) Optional.absent() else Optional.present(false)
+                    )
+                ).execute()
+                val page = query.data?.convert()
+                // Trending order can shift between page requests, so skip titles we already have.
+                val known = _seasonAnime.value.mapTo(HashSet()) { it.id }
+                _seasonAnime.value += page?.media.orEmpty().filter { it.id !in known }
+                hasNextPage = page?.pageInfo?.hasNextPage ?: false
+                currentPage++
+            } catch (e: Exception) {
+                println("Error fetching trending anime: ${e.localizedMessage}")
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
     fun loadMoreAnimeSeason(s: String) {
         when(s) {
             "this" -> if (!_isLoading.value && hasNextPage) { fetchThisSeasonalAnime() }
             "next" -> if (!_isLoading.value && hasNextPage) { fetchNextSeasonalAnime() }
+            "trending" -> if (!_isLoading.value && hasNextPage) { fetchTrendingAnime() }
         }
     }
 }

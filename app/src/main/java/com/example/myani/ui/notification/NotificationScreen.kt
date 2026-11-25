@@ -3,16 +3,20 @@ package com.example.myani.ui.notification
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -200,22 +204,76 @@ fun NotificationItem(
 
     Card(
         modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .height(120.dp)
+            .fillMaxWidth(),
         onClick = onClick,
         colors = CardDefaults.cardColors(
             containerColor = if (isUnread) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
+        val media = notification?.mediaNotificationInfo()
+        if (media != null) {
+            MediaNotificationContent(
+                coverImage = media.coverImage,
+                title = getNotificationTitle(notification),
+                timestamp = getNotificationTimestamp(notification),
+                mediaTitle = media.mediaTitle,
+                lines = media.lines
+            )
+            return@Card
+        }
+
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
+                .fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+
+            when {
+                notification?.onFollowingNotification != null -> {
+                    UserNotificationContent(notification.onFollowingNotification)
+                }
+                notification?.onActivityMessageNotification != null -> {
+                    ActivityMessageContent(notification.onActivityMessageNotification, navController)
+                }
+                notification?.onActivityLikeNotification != null -> {
+                    ActivityLikeContent(notification.onActivityLikeNotification, navController)
+                }
+                notification?.onThreadCommentReplyNotification != null -> {
+                    ThreadCommentReplyNotification(notification.onThreadCommentReplyNotification, navController)
+                }
+                notification?.onThreadCommentMentionNotification != null -> {
+                    ThreadCommentMentionNotification(notification.onThreadCommentMentionNotification, navController)
+                }
+                notification?.onThreadCommentLikeNotification != null -> {
+                    ThreadCommentLikeNotification(notification.onThreadCommentLikeNotification, navController)
+                }
+                notification?.onThreadLikeNotification != null -> {
+                    ThreadLikeNotification(notification.onThreadLikeNotification, navController)
+                }
+                notification?.onThreadCommentSubscribedNotification != null -> {
+                    ThreadCommentSubscribedNotification(notification.onThreadCommentSubscribedNotification, navController)
+                }
+                notification?.onMediaDeletionNotification != null -> {
+                    MediaDeletionContent(notification.onMediaDeletionNotification)
+                }
+                notification?.onActivityMentionNotification != null -> {
+                    ActivityMentionNotification(notification.onActivityMentionNotification, navController)
+                }
+                notification?.onActivityReplyNotification != null -> {
+                    ActivityReplyNotification(notification.onActivityReplyNotification, navController)
+                }
+                notification?.onActivityReplyLikeNotification != null -> {
+                    ActivityReplyLikeNotification(notification.onActivityReplyLikeNotification, navController)
+                }
+                notification?.onActivityReplySubscribedNotification != null -> {
+                    ActivityReplySubscribedNotification(notification.onActivityReplySubscribedNotification, navController)
+                }
+            }
+
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(0.8f)
             ) {
                 Text(
                     text = getNotificationTitle(notification),
@@ -224,109 +282,122 @@ fun NotificationItem(
                     color = MaterialTheme.colorScheme.onSurface
                 )
 
-                Spacer(modifier = Modifier.height(4.dp))
-
-                when {
-                    notification?.onAiringNotification != null -> {
-                        AiringNotificationContent(notification.onAiringNotification)
-                    }
-                    notification?.onFollowingNotification != null -> {
-                        UserNotificationContent(notification.onFollowingNotification)
-                    }
-                    notification?.onActivityMessageNotification != null -> {
-                        ActivityMessageContent(notification.onActivityMessageNotification, navController)
-                    }
-                    notification?.onActivityLikeNotification != null -> {
-                        ActivityLikeContent(notification.onActivityLikeNotification, navController)
-                    }
-                    notification?.onThreadCommentReplyNotification != null -> {
-                        ThreadCommentReplyNotification(notification.onThreadCommentReplyNotification, navController)
-                    }
-                    notification?.onThreadCommentMentionNotification != null -> {
-                        ThreadCommentMentionNotification(notification.onThreadCommentMentionNotification, navController)
-                    }
-                    notification?.onThreadCommentLikeNotification != null -> {
-                        ThreadCommentLikeNotification(notification.onThreadCommentLikeNotification, navController)
-                    }
-                    notification?.onThreadLikeNotification != null -> {
-                        ThreadLikeNotification(notification.onThreadLikeNotification, navController)
-                    }
-                    notification?.onThreadCommentSubscribedNotification != null -> {
-                        ThreadCommentSubscribedNotification(notification.onThreadCommentSubscribedNotification, navController)
-                    }
-                    notification?.onMediaDataChangeNotification != null -> {
-                        MediaChangeContent(notification.onMediaDataChangeNotification)
-                    }
-                    notification?.onMediaDeletionNotification != null -> {
-                        MediaDeletionContent(notification.onMediaDeletionNotification)
-                    }
-                    notification?.onRelatedMediaAdditionNotification != null -> {
-                        MediaAdditionContent(notification.onRelatedMediaAdditionNotification)
-                    }
-                    notification?.onActivityMentionNotification != null -> {
-                        ActivityMentionNotification(notification.onActivityMentionNotification, navController)
-                    }
-                    notification?.onActivityReplyNotification != null -> {
-                        ActivityReplyNotification(notification.onActivityReplyNotification, navController)
-                    }
-                    notification?.onActivityReplyLikeNotification != null -> {
-                        ActivityReplyLikeNotification(notification.onActivityReplyNotification, navController)
-                    }
-                    notification?.onActivityReplySubscribedNotification != null -> {
-                        ActivityReplySubscribedNotification(notification.onActivityReplySubscribedNotification, navController)
-                    }
-                    notification?.onMediaMergeNotification != null -> {
-                        MediaMergeNotification(notification.onRelatedMediaAdditionNotification, navController)
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = formatTimestamp(getNotificationTimestamp(notification)),
                     fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         }
     }
 }
 
-@Composable
-fun AiringNotificationContent(notification: NotificationsQuery.OnAiringNotification?) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp, 54.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(4.dp)
-                )
-        ) {
-            AsyncImage(
-                model = notification?.media?.coverImage?.medium,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
+/** Data shown by [MediaNotificationContent] for notifications that carry a media cover. */
+private data class MediaNotificationInfo(
+    val coverImage: String?,
+    val mediaTitle: String?,
+    val lines: List<String>
+)
 
-        Column {
+private fun NotificationsQuery.Notification.mediaNotificationInfo(): MediaNotificationInfo? = when {
+    onAiringNotification != null -> onAiringNotification.let {
+        MediaNotificationInfo(
+            coverImage = it.media?.coverImage?.large ?: it.media?.coverImage?.medium,
+            mediaTitle = it.media?.title?.userPreferred,
+            lines = listOf("Episode ${it.episode}")
+        )
+    }
+    onRelatedMediaAdditionNotification != null -> onRelatedMediaAdditionNotification.let {
+        MediaNotificationInfo(
+            coverImage = it.media?.coverImage?.large ?: it.media?.coverImage?.medium,
+            mediaTitle = it.media?.title?.userPreferred,
+            lines = listOf(it.context?.trim() ?: "was recently added to the site.")
+        )
+    }
+    onMediaDataChangeNotification != null -> onMediaDataChangeNotification.let {
+        MediaNotificationInfo(
+            coverImage = it.media?.coverImage?.large ?: it.media?.coverImage?.medium,
+            mediaTitle = it.media?.title?.userPreferred,
+            lines = listOfNotNull(it.context?.trim() ?: "Information updated", it.reason?.takeIf(String::isNotBlank))
+        )
+    }
+    onMediaMergeNotification != null -> onMediaMergeNotification.let {
+        MediaNotificationInfo(
+            coverImage = it.media?.coverImage?.large ?: it.media?.coverImage?.medium,
+            mediaTitle = it.media?.title?.userPreferred,
+            lines = listOfNotNull(it.context?.trim() ?: "Media merged", it.reason?.takeIf(String::isNotBlank))
+        )
+    }
+    else -> null
+}
+
+/**
+ * Cover-on-the-left layout shared by every anime/manga notification. The cover has a fixed
+ * 2:3 slot and is cropped into it, so covers with different aspect ratios still line up and
+ * the text column always starts at the same x position.
+ */
+@Composable
+private fun MediaNotificationContent(
+    coverImage: String?,
+    title: String,
+    timestamp: Int?,
+    mediaTitle: String?,
+    lines: List<String>
+) {
+    Row(Modifier.fillMaxSize()) {
+        AsyncImage(
+            model = coverImage,
+            contentDescription = mediaTitle,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxHeight()
+                .aspectRatio(2f / 3f)
+                .background(MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.Center
+        ) {
             Text(
-                text = notification?.media?.title?.userPreferred.toString(),
+                text = title,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp
+                overflow = TextOverflow.Ellipsis
             )
+            Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "Episode ${notification?.episode}",
+                text = formatTimestamp(timestamp),
                 fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1
             )
+            Spacer(modifier = Modifier.height(4.dp))
+            mediaTitle?.let {
+                Text(
+                    text = it,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    fontWeight = FontWeight.Medium,
+                    fontSize = 14.sp
+                )
+            }
+            lines.forEach {
+                Text(
+                    text = it,
+                    fontSize = 12.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
         }
     }
 }
@@ -368,45 +439,6 @@ fun UserNotificationContent(notification:  NotificationsQuery.OnFollowingNotific
             )
             Text(
                 text = notification?.context ?: "",
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-fun MediaAdditionContent(notification: NotificationsQuery.OnRelatedMediaAdditionNotification) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp, 54.dp)
-                .background(
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(4.dp)
-                )
-        ) {
-            AsyncImage(
-                model = notification.media?.coverImage?.medium,
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-
-        Column {
-            Text(
-                text = notification.media?.title?.userPreferred.toString(),
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                fontWeight = FontWeight.Medium,
-                fontSize = 14.sp
-            )
-            Text(
-                text = notification.context ?: "Was Recently Added to the Site",
                 fontSize = 12.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -615,7 +647,7 @@ fun ActivityReplySubscribedNotification(notification: NotificationsQuery.OnActiv
 }
 
 @Composable
-fun ActivityReplyLikeNotification(notification: NotificationsQuery.OnActivityReplyNotification?, navController: NavController) {
+fun ActivityReplyLikeNotification(notification: NotificationsQuery.OnActivityReplyLikeNotification?, navController: NavController) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1017,56 +1049,6 @@ fun ThreadCommentSubscribedNotification(notification: NotificationsQuery.OnThrea
 
 
 @Composable
-fun MediaMergeNotification(notification: NotificationsQuery.OnMediaMergeNotification?, navController: NavController) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = notification?.media?.title?.userPreferred.toString(),
-            fontWeight = FontWeight.Medium,
-            fontSize = 14.sp
-        )
-        Text(
-            text = notification?.context ?: "Media Merged",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        notification?.reason?.let { reason ->
-            Text(
-                text = reason,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
-        }
-    }
-}
-
-@Composable
-fun MediaChangeContent(notification: NotificationsQuery.OnMediaDataChangeNotification) {
-    Column(
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Text(
-            text = notification.media?.title?.userPreferred.toString(),
-            fontWeight = FontWeight.Medium,
-            fontSize = 14.sp
-        )
-        Text(
-            text = notification.context ?: "Information updated",
-            fontSize = 12.sp,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        notification.reason?.let { reason ->
-            Text(
-                text = reason,
-                fontSize = 12.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-            )
-        }
-    }
-}
-
-@Composable
 fun MediaDeletionContent(notification: NotificationsQuery.OnMediaDeletionNotification?) {
     Column(
         verticalArrangement = Arrangement.spacedBy(4.dp)
@@ -1139,24 +1121,27 @@ fun getNotificationColor(notification: NotificationsQuery.Notification?): Color 
 
 
 fun getNotificationClick(notification: NotificationsQuery.Notification?, navController: NavController) {
+    val threadId = when {
+        notification?.onThreadCommentReplyNotification != null -> notification.onThreadCommentReplyNotification.thread?.id
+        notification?.onThreadCommentMentionNotification != null -> notification.onThreadCommentMentionNotification.thread?.id
+        notification?.onThreadCommentLikeNotification != null -> notification.onThreadCommentLikeNotification.thread?.id
+        notification?.onThreadCommentSubscribedNotification != null -> notification.onThreadCommentSubscribedNotification.thread?.id
+        notification?.onThreadLikeNotification != null -> notification.onThreadLikeNotification.threadId
+        else -> null
+    }
+    if (threadId != null) {
+        navController.navigate("thread/$threadId")
+        return
+    }
+
     when {
         notification?.onAiringNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onAiringNotification.animeId)
         notification?.onFollowingNotification != null -> navController.navigate("profile2/${notification.onFollowingNotification.userId}")
-        notification?.onActivityMessageNotification != null -> notification.onActivityMessageNotification.createdAt
-        notification?.onActivityReplyNotification != null -> notification.onActivityReplyNotification.createdAt
-        notification?.onThreadCommentReplyNotification != null -> notification.onThreadCommentReplyNotification.createdAt
-        notification?.onThreadCommentMentionNotification != null -> notification.onThreadCommentMentionNotification.createdAt
-        notification?.onThreadCommentLikeNotification != null -> notification.onThreadCommentLikeNotification.createdAt
         notification?.onMediaDataChangeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaDataChangeNotification.mediaId)
         notification?.onMediaMergeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaMergeNotification.mediaId)
         notification?.onRelatedMediaAdditionNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onRelatedMediaAdditionNotification.mediaId)
-        notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.createdAt
-        notification?.onActivityMentionNotification != null -> notification.onActivityMentionNotification.createdAt
-        notification?.onThreadLikeNotification != null -> Icons.Default.ThumbUp
-        notification?.onThreadCommentSubscribedNotification != null -> Icons.Default.Notifications
-        notification?.onActivityReplySubscribedNotification != null -> Icons.Default.Notifications
-        notification?.onActivityReplyLikeNotification != null -> Icons.Default.ThumbUp
-        else -> null
+        // Activity notifications (messages, replies, likes, mentions) have no activity screen to open yet.
+        else -> Unit
     }
 }
 
@@ -1218,7 +1203,7 @@ fun getNotificationTimestamp(notification: NotificationsQuery.Notification?): In
         notification?.onMediaDataChangeNotification != null -> notification.onMediaDataChangeNotification.createdAt
         notification?.onMediaMergeNotification != null -> notification.onMediaMergeNotification.createdAt
         notification?.onMediaDeletionNotification != null -> notification.onMediaDeletionNotification.createdAt
-        notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.id
+        notification?.onActivityLikeNotification != null -> notification.onActivityLikeNotification.createdAt
         notification?.onRelatedMediaAdditionNotification != null -> notification.onRelatedMediaAdditionNotification.createdAt
         notification?.onActivityMentionNotification != null -> notification.onActivityMentionNotification.createdAt
         notification?.onThreadLikeNotification != null -> notification.onThreadLikeNotification.createdAt

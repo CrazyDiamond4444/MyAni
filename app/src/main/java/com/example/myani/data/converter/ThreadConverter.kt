@@ -12,6 +12,7 @@ fun ThreadQuery.Data.converter(): ThreadDetail {
         createdAt = this.Thread?.createdAt,
         isLiked = this.Thread?.isLiked,
         likesCount = this.Thread?.likeCount,
+        isLocked = this.Thread?.isLocked,
         user = User(
             id = this.Thread?.user?.id,
             name = this.Thread?.user?.name,

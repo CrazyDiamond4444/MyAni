@@ -35,6 +35,10 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
+            // Periodic work retries with backoff until the next period. Cap it so a persistent
+            // failure (e.g. API outage) doesn't keep waking the device every few minutes.
+            val giveUp = runAttemptCount >= MAX_RETRY_ATTEMPTS
+
             // The process may have been cold-started by WorkManager with no Activity ever
             // created, so make sure the channel exists before we try to post anything.
             NotificationChannels.ensureDefaultChannel(context)
@@ -53,7 +57,7 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
             if (response.hasErrors()) {
                 println("GraphQL errors: ${response.errors}")
-                return Result.retry()
+                return if (giveUp) Result.success() else Result.retry()
             }
 
             val viewer = response.data?.Viewer
@@ -75,19 +79,19 @@ class AnilistNotificationWorker @AssistedInject constructor(
             // so the stored watermark must also be in seconds to compare correctly.
             val storedSeconds = sharedPreferences.getLatestNotificationCheckTime()?.toLongOrNull()
 
-            var unreadNotificationCount = viewer.unreadNotificationCount ?: 0
+            val unreadNotificationCount = viewer.unreadNotificationCount ?: 0
 
             val currentTimeSeconds = System.currentTimeMillis() / 1000
 
             if (unreadNotificationCount != 0) {
                 if (storedSeconds == null) {
                     // First time: show the most recent unread notifications only.
-                    notifications.forEach { it ->
-                        if (it?.onAiringNotification != null)
-                            onAiringNotification(it.onAiringNotification)
-                        unreadNotificationCount--
-                        if (unreadNotificationCount == 0) return@forEach
-                    }
+                    // `notifications` is newest-first, so take just the unread ones off the top.
+                    notifications
+                        .take(unreadNotificationCount)
+                        .forEach { it ->
+                            it?.onAiringNotification?.let { airing -> onAiringNotification(airing) }
+                        }
                 } else {
                     // Subsequent runs: only show notifications newer than the watermark.
                     notifications.forEach { notification ->
@@ -107,8 +111,12 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
         } catch (e: Exception) {
             Log.e(TAG, "Error in notification worker", e)
-            Result.retry()
+            if (runAttemptCount >= MAX_RETRY_ATTEMPTS) Result.success() else Result.retry()
         }
+    }
+
+    private companion object {
+        const val MAX_RETRY_ATTEMPTS = 3
     }
 
 

@@ -178,11 +178,11 @@ fun ViewerInformationQuery.Data.converter(): ViewerDetails {
                     )
                 } ?: emptyList(),
                 pageInfo = com.example.myani.data.response.PageInfo(
-                    total = this.Viewer?.favourites?.anime?.pageInfo?.total ?: 0,
-                    perPage = this.Viewer?.favourites?.anime?.pageInfo?.perPage ?: 0,
-                    currentPage = this.Viewer?.favourites?.anime?.pageInfo?.currentPage ?: 0,
-                    lastPage = this.Viewer?.favourites?.anime?.pageInfo?.lastPage ?: 0,
-                    hasNextPage = this.Viewer?.favourites?.anime?.pageInfo?.hasNextPage == true
+                    total = this.Viewer?.favourites?.manga?.pageInfo?.total ?: 0,
+                    perPage = this.Viewer?.favourites?.manga?.pageInfo?.perPage ?: 0,
+                    currentPage = this.Viewer?.favourites?.manga?.pageInfo?.currentPage ?: 0,
+                    lastPage = this.Viewer?.favourites?.manga?.pageInfo?.lastPage ?: 0,
+                    hasNextPage = this.Viewer?.favourites?.manga?.pageInfo?.hasNextPage == true
                 )
             ),
             staffFavorites = StaffFavorites(

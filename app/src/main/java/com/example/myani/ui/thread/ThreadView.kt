@@ -1,21 +1,28 @@
 package com.example.myani.ui.thread
 
+import androidx.compose.material3.MaterialTheme
+import com.example.myani.ui.theme.appColors
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Reply
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,6 +78,9 @@ fun ThreadView(
     imageUrl?.let { FullscreenImageViewer(it) { imageUrl = null } }
     externalLink?.let { LinkDirectDialog(it) { externalLink = null } }
 
+    var commentText by rememberSaveable(threadId) { mutableStateOf("") }
+    var replyingTo by remember(threadId) { mutableStateOf<Comment?>(null) }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -91,6 +101,27 @@ fun ThreadView(
                     }
                 }
             )
+        },
+        bottomBar = {
+            if (uiState.thread != null && uiState.thread?.isLocked != true) {
+                CommentComposer(
+                    text = commentText,
+                    onTextChange = {
+                        commentText = it
+                        if (uiState.postCommentError != null) viewModel.clearPostCommentError()
+                    },
+                    replyingTo = replyingTo,
+                    onCancelReply = { replyingTo = null },
+                    isPosting = uiState.isPostingComment,
+                    error = uiState.postCommentError,
+                    onSend = {
+                        viewModel.postComment(threadId, commentText, replyingTo?.id) {
+                            commentText = ""
+                            replyingTo = null
+                        }
+                    }
+                )
+            }
         }
     ) { padding ->
         when {
@@ -101,12 +132,18 @@ fun ThreadView(
             else -> ThreadContent(
                 thread = uiState.thread!!,
                 comments = uiState.comments?.comments.orEmpty(),
+                totalComments = uiState.comments?.pageInfo?.total,
                 error = uiState.error,
+                hasMoreComments = uiState.hasMoreComments,
+                isLoadingMoreComments = uiState.isLoadingMoreComments,
+                loadMoreError = uiState.loadMoreCommentsError,
+                onLoadMore = { viewModel.loadMoreComments(threadId) },
                 navController = navController,
                 modifier = Modifier.padding(padding),
                 onSpoiler = { spoilerText = it },
                 onImage = { imageUrl = it },
                 onLink = { externalLink = it },
+                onReply = if (uiState.thread?.isLocked == true) null else { comment -> replyingTo = comment },
                 apolloClient = apolloClient
             )
         }
@@ -123,14 +160,36 @@ private fun ThreadContent(
     apolloClient: ApolloClient,
     thread: ThreadDetail,
     comments: List<Comment>,
+    totalComments: Int?,
     error: String?,
+    hasMoreComments: Boolean,
+    isLoadingMoreComments: Boolean,
+    loadMoreError: String?,
+    onLoadMore: () -> Unit,
     navController: NavController,
     modifier: Modifier,
     onSpoiler: (String) -> Unit,
     onImage: (String) -> Unit,
-    onLink: (String) -> Unit
+    onLink: (String) -> Unit,
+    onReply: ((Comment) -> Unit)?
 ) {
+    val listState = rememberLazyListState()
+
+    // Request the next page once the user scrolls within a few items of the end.
+    // A failed load isn't retried automatically; the footer offers a retry instead.
+    val nearEnd by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
+            lastVisible >= info.totalItemsCount - 3
+        }
+    }
+    LaunchedEffect(nearEnd, hasMoreComments, comments.size) {
+        if (nearEnd && hasMoreComments && loadMoreError == null) onLoadMore()
+    }
+
     LazyColumn(
+        state = listState,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -147,7 +206,7 @@ private fun ThreadContent(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "Comments (${comments.size})",
+                    "Comments (${totalComments?.takeIf { it > 0 } ?: comments.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -166,7 +225,30 @@ private fun ThreadContent(
             }
         } else {
             items(comments, key = Comment::id) { comment ->
-                CommentTree(apolloClient, comment, navController, onSpoiler = onSpoiler, onImage = onImage, onLink = onLink)
+                CommentTree(
+                    apolloClient, comment, navController,
+                    onSpoiler = onSpoiler, onImage = onImage, onLink = onLink, onReply = onReply
+                )
+            }
+        }
+        if (isLoadingMoreComments) {
+            item(key = "loading_more") {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp) }
+            }
+        } else if (loadMoreError != null && hasMoreComments) {
+            item(key = "load_more_error") {
+                Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(loadMoreError, color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = onLoadMore) { Text("Retry") }
+                }
             }
         }
     }
@@ -217,7 +299,8 @@ private fun CommentTree(
     depth: Int = 0,
     onSpoiler: (String) -> Unit,
     onImage: (String) -> Unit,
-    onLink: (String) -> Unit
+    onLink: (String) -> Unit,
+    onReply: ((Comment) -> Unit)?
 ) {
     Column(
         Modifier
@@ -253,6 +336,28 @@ private fun CommentTree(
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LikeInfoComment(apolloClient, comment.id, comment.likeCount ?: 0, comment.isLiked == true)
+                    if (onReply != null && comment.isLocked != true) {
+                        Spacer(Modifier.width(16.dp))
+                        Row(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .clickable { onReply(comment) }
+                                .padding(horizontal = 4.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.AutoMirrored.Filled.Reply, null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                "Reply",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
                     if (comment.isLocked == true) {
                         Spacer(Modifier.width(12.dp))
                         Icon(
@@ -272,12 +377,89 @@ private fun CommentTree(
         }
         comment.childComments.forEach { child ->
             Spacer(Modifier.height(8.dp))
-            CommentTree(apolloClient, child, navController, depth + 1, onSpoiler, onImage, onLink)
+            CommentTree(apolloClient, child, navController, depth + 1, onSpoiler, onImage, onLink, onReply)
         }
     }
 }
 
-
+@Composable
+private fun CommentComposer(
+    text: String,
+    onTextChange: (String) -> Unit,
+    replyingTo: Comment?,
+    onCancelReply: () -> Unit,
+    isPosting: Boolean,
+    error: String?,
+    onSend: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 2.dp
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        ) {
+            replyingTo?.let {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.Reply, null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "Replying to ${it.user.name}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onCancelReply, modifier = Modifier.size(28.dp)) {
+                        Icon(Icons.Default.Close, "Cancel reply", modifier = Modifier.size(16.dp))
+                    }
+                }
+            }
+            error?.let {
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    modifier = Modifier.weight(1f),
+                    placeholder = { Text(if (replyingTo != null) "Write a reply..." else "Write a comment...") },
+                    enabled = !isPosting,
+                    maxLines = 5,
+                    shape = RoundedCornerShape(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                if (isPosting) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                    }
+                } else {
+                    IconButton(onClick = onSend, enabled = text.isNotBlank()) {
+                        Icon(
+                            Icons.AutoMirrored.Filled.Send, "Send",
+                            tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
 
 @Composable
 private fun UserHeader(
@@ -371,7 +553,7 @@ private fun LikeInfoThread(apolloClient: ApolloClient, id: Int, count: Int, isLi
         ) {
             Icon(
                 Icons.Default.Favorite, null,
-                tint = if (isFavorite == true) Color.Red else MaterialTheme.colorScheme.onBackground,
+                tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(17.dp)
             )
         }
@@ -404,7 +586,7 @@ fun LikeInfoComment(apolloClient: ApolloClient, id: Int, count: Int, isLiked: Bo
         ) {
             Icon(
                 Icons.Default.Favorite, null,
-                tint = if (isFavorite == true) Color.Red else MaterialTheme.colorScheme.onBackground,
+                tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier.size(17.dp)
             )
         }

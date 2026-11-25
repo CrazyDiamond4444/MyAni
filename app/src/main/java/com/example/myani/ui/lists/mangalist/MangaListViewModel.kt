@@ -1116,43 +1116,29 @@ class MangaListViewModel @Inject constructor(
         }
     }
 
-    fun delete() { // TODO: Delete the anime from the user's list
+    fun delete() {
+        val index = _currentIndex ?: return
+        val entryId = _uiState.value.mangaList?.lists?.getOrNull(index.first)
+            ?.entries?.getOrNull(index.second)?.media?.mediaListEntry?.id ?: return
+
         viewModelScope.launch {
             try {
-                apolloClient.mutation(
-                    DeleteMediaMutation(
-                        deleteMediaListEntryId = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.id)
-                    )
-                ).execute().let { response ->
-                    if (response.data?.DeleteMediaListEntry?.deleted == true) {
-                        _uiState.update { currentState ->
-                            currentState.copy(
-                                mangaList = currentState.mangaList?.copy(
-                                    lists = currentState.mangaList.lists.toMutableList().apply {
-                                        if (_currentIndex?.first in indices) {
-                                            // Get the current list at listIndex
-                                            val currentList = this[_currentIndex?.first!!]
-                                            // Create new entries list with updated entry
-                                            val newEntries =
-                                                currentList.entries.toMutableList().apply {
-                                                    if (_currentIndex?.second in indices) {
-                                                        this[_currentIndex?.second!!] =
-                                                            this[_currentIndex?.second!!].copy(
-                                                                media = this[_currentIndex?.second!!].media.copy(
-                                                                    mediaListEntry = null
-                                                                )
-                                                            )
-                                                    }
-                                                }
-                                            // Update the list with new entries
-                                            this[_currentIndex?.first!!] =
-                                                currentList.copy(entries = newEntries)
-                                        }
-                                    }
-                                )
+                val response = apolloClient.mutation(
+                    DeleteMediaMutation(deleteMediaListEntryId = Optional.present(entryId))
+                ).execute()
+
+                if (response.data?.DeleteMediaListEntry?.deleted == true) {
+                    // The same entry can appear in its status list and in custom lists, so drop it everywhere.
+                    _uiState.update { currentState ->
+                        currentState.copy(
+                            mangaList = currentState.mangaList?.copy(
+                                lists = currentState.mangaList.lists.map { list ->
+                                    list.copy(entries = list.entries.filterNot { it.media.mediaListEntry?.id == entryId })
+                                }
                             )
-                        }
+                        )
                     }
+                    _currentIndex = null
                 }
             } catch (e: Exception) {
                 println(e.localizedMessage)

@@ -753,7 +753,7 @@ fun AdditionalFilterSections(
         Row(verticalAlignment = Alignment.CenterVertically){
             viewModel.selectedGenre.collectAsState().value?.forEach {
                 AssistChip(
-                    label = { Text(text = it, color = Color.White) },
+                    label = { Text(text = it, color = MaterialTheme.colorScheme.onBackground) },
                     colors = AssistChipDefaults.assistChipColors(containerColor = MaterialTheme.colorScheme.background),
                     onClick = {viewModel.deleteGenre(it)})
                 Spacer(modifier = Modifier.width(4.dp))

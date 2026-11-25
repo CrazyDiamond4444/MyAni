@@ -1,11 +1,15 @@
 package com.example.myani
 
 import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -67,6 +71,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         handleNotificationPermission()
+        maybeRequestBatteryOptimizationExemption()
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val windowInsetsController = WindowCompat.getInsetsController(window, window.decorView)
@@ -149,6 +154,40 @@ class MainActivity : ComponentActivity() {
 
     private fun createNotificationChannel() {
         NotificationChannels.ensureDefaultChannel(this)
+    }
+
+    /**
+     * Background notification polling ([com.example.myani.data.notification.AnilistNotificationWorker])
+     * is throttled hard by Doze and by OEM battery managers when the app is closed. Asking the user
+     * once to exempt the app from battery optimization is the single most effective way to make the
+     * 15-minute checks actually fire while the app is not open.
+     */
+    private fun maybeRequestBatteryOptimizationExemption() {
+        lifecycleScope.launch {
+            if (!userPreferencesRepository.isLoggedIn()) return@launch
+            if (userPreferencesRepository.wasBatteryOptimizationPromptShown()) return@launch
+
+            val powerManager = getSystemService(Context.POWER_SERVICE) as PowerManager
+            if (powerManager.isIgnoringBatteryOptimizations(packageName)) return@launch
+
+            // Only prompt once so we don't nag a user who deliberately declined.
+            userPreferencesRepository.setBatteryOptimizationPromptShown()
+
+            @SuppressLint("BatteryLife")
+            val requestIntent = Intent(
+                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                Uri.parse("package:$packageName")
+            )
+            try {
+                startActivity(requestIntent)
+            } catch (_: Exception) {
+                try {
+                    startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: Exception) {
+                    // No battery-optimization UI on this device; nothing else to do.
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {

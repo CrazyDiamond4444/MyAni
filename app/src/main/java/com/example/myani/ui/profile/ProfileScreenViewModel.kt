@@ -1,5 +1,6 @@
 package com.example.myani.ui.profile
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -32,7 +33,8 @@ import kotlinx.coroutines.launch
 data class ProfileUIState(
     val viewer: ViewerDetails? = null,
     val isLoading: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val loadingFavorites: Set<FavoriteCategory> = emptySet()
 )
 
 data class FollowersUIState(
@@ -221,11 +223,11 @@ class ProfileScreenViewModel(
                                                 )
                                             } ?: emptyList(),
                                             pageInfo = com.example.myani.data.response.PageInfo(
-                                                total = response.data?.Viewer?.favourites?.anime?.pageInfo?.total ?: 0,
-                                                perPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.perPage ?: 0,
-                                                currentPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.currentPage ?: 0,
-                                                lastPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.lastPage ?: 0,
-                                                hasNextPage = response.data?.Viewer?.favourites?.anime?.pageInfo?.hasNextPage == true
+                                                total = response.data?.Viewer?.favourites?.manga?.pageInfo?.total ?: 0,
+                                                perPage = response.data?.Viewer?.favourites?.manga?.pageInfo?.perPage ?: 0,
+                                                currentPage = response.data?.Viewer?.favourites?.manga?.pageInfo?.currentPage ?: 0,
+                                                lastPage = response.data?.Viewer?.favourites?.manga?.pageInfo?.lastPage ?: 0,
+                                                hasNextPage = response.data?.Viewer?.favourites?.manga?.pageInfo?.hasNextPage == true
                                             )
                                         ),
                                         staffFavorites = StaffFavorites(
@@ -279,6 +281,27 @@ class ProfileScreenViewModel(
                 }
             } finally {
                 _uiState.update { it.copy(isLoading = false) }
+            }
+        }
+    }
+
+    /** Appends the next page of [category] favorites while the user scrolls through them. */
+    fun loadMoreFavorites(category: FavoriteCategory) {
+        val state = _uiState.value
+        val viewer = state.viewer ?: return
+        val userId = viewer.id ?: return
+        val favorites = viewer.favourites ?: return
+        if (category in state.loadingFavorites || !favorites.hasMore(category)) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(loadingFavorites = it.loadingFavorites + category) }
+            try {
+                val updated = loadNextFavoritesPage(apolloClient, userId, favorites, category)
+                _uiState.update { it.copy(viewer = it.viewer?.copy(favourites = updated)) }
+            } catch (e: Exception) {
+                Log.e("Favorites", "Could not load more $category favorites", e)
+            } finally {
+                _uiState.update { it.copy(loadingFavorites = it.loadingFavorites - category) }
             }
         }
     }

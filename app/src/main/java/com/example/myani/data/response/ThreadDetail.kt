@@ -6,5 +6,6 @@ data class ThreadDetail(
     val createdAt: Int?,
     val isLiked: Boolean?,
     val likesCount: Int?,
+    val isLocked: Boolean? = null,
     val user: User?
 )
