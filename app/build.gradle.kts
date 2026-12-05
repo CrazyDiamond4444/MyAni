@@ -95,6 +95,7 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
 
     implementation(libs.apollo.runtime)
+    implementation(libs.apollo.normalized.cache)
 
     implementation (libs.rxjava)
     implementation (libs.glide)

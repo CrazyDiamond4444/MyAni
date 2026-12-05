@@ -1,6 +1,8 @@
 package com.example.myani.ui.media
 
 
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -64,7 +66,7 @@ class AnimeDetailsViewModel(
             viewModelScope.launch {
                 _uiState.update { it.copy(isLoading = true) }
                 try {
-                    apolloClient.query(GetAnimeDetailsQuery(id = animeId, version = Optional.present(2))).execute().let { response ->
+                    apolloClient.query(GetAnimeDetailsQuery(id = animeId, version = Optional.present(2))).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
                         _uiState.update {
                             it.copy(
                                 mediaDetails = response.data?.convert(),

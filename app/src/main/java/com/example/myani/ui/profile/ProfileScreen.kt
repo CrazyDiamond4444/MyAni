@@ -210,11 +210,14 @@ fun ProfileScreenContent(
             if (viewer.about != null)
                 item { Description(viewer.about) }
         }
+        LaunchedEffect(onFollowersClick) {
+            if (onFollowersClick) viewModel.fetchFollowers(userId = authUserId)
+        }
+        LaunchedEffect(onFollowingClick) {
+            if (onFollowingClick) viewModel.fetchFollowing(userId = authUserId)
+        }
         if (onFollowersClick) {
-            if (followersUIState.value.followers == null)
-                viewModel.fetchFollowers(userId = authUserId)
-
-            else {
+            if (followersUIState.value.followers != null) {
                 FollowersScreen(
                     onDismiss = { onFollowersClick = false },
                     followers = followersUIState.value,
@@ -224,10 +227,7 @@ fun ProfileScreenContent(
             }
         }
         if (onFollowingClick) {
-            if (followingUIState.value.followers == null)
-                viewModel.fetchFollowing(userId = authUserId)
-
-            else {
+            if (followingUIState.value.followers != null) {
                 FollowersScreen(
                     onDismiss = { onFollowingClick = false },
                     followers = followingUIState.value,

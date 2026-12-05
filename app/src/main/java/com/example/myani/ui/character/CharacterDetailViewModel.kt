@@ -1,5 +1,7 @@
 package com.example.myani.ui.character
 
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -28,7 +30,7 @@ class CharacterDetailViewModel(private val apolloClient: ApolloClient): ViewMode
             viewModelScope.launch {
                 _uiState.update { it.copy(isLoading = true) }
                 try {
-                    apolloClient.query(GetCharacterWithIdQuery(characterId = characterId)).execute()
+                    apolloClient.query(GetCharacterWithIdQuery(characterId = characterId)).fetchPolicy(FetchPolicy.CacheFirst).execute()
                         .let { response ->
                             _uiState.update {
                                 it.copy(

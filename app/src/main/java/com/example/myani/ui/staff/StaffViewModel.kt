@@ -1,5 +1,7 @@
 package com.example.myani.ui.staff
 
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -38,7 +40,7 @@ class StaffDetailViewModel(private val apolloClient: ApolloClient): ViewModel() 
             viewModelScope.launch {
                 _uiState.update { it.copy(isLoading = true) }
                 try {
-                    apolloClient.query(StaffDetailsQuery(staffId = Optional.presentIfNotNull(staffId))).execute()
+                    apolloClient.query(StaffDetailsQuery(staffId = Optional.presentIfNotNull(staffId))).fetchPolicy(FetchPolicy.CacheFirst).execute()
                         .let { response ->
                             _uiState.update {
                                 it.copy(
@@ -64,7 +66,7 @@ class StaffDetailViewModel(private val apolloClient: ApolloClient): ViewModel() 
                         page = Optional.presentIfNotNull(page),
                         perPage = Optional.presentIfNotNull(50)
                     )
-                ).execute()
+                ).fetchPolicy(FetchPolicy.CacheFirst).execute()
                     .let { response ->
 
                         val currentMedia = _uiState.value.staffMedia?.edges?.toMutableList() ?: mutableListOf()
@@ -104,7 +106,7 @@ class StaffDetailViewModel(private val apolloClient: ApolloClient): ViewModel() 
                         page = Optional.presentIfNotNull(page),
                         perPage = Optional.presentIfNotNull(50)
                     )
-                ).execute()
+                ).fetchPolicy(FetchPolicy.CacheFirst).execute()
                     .let { response ->
                         val currentMedia = _uiState.value.staffCharacters?.edges?.toMutableList() ?: mutableListOf()
                         val responseConverted = response.data?.convert()

@@ -50,6 +50,9 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var userPreferencesRepository: UserPreferencesRepository
 
+    @Inject
+    lateinit var apolloClient: ApolloClient
+
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
             if (isGranted) {
@@ -102,6 +105,7 @@ class MainActivity : ComponentActivity() {
                 val pendingDeepLinkRoute by viewModel.pendingDeepLinkRoute.collectAsState()
                 AppContent(
                     windowInsetsController = windowInsetsController,
+                    apolloClient = apolloClient,
                     settingsViewModel = settingsViewModel,
                     pendingDeepLinkRoute = pendingDeepLinkRoute,
                     onDeepLinkHandled = viewModel::onDeepLinkHandled

@@ -1,5 +1,7 @@
 package com.example.myani.ui.reviews
 
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -30,7 +32,7 @@ class ReviewsViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                 it.copy(isLoading = true)
             }
             try {
-                apolloClient.query(ReviewQuery(Optional.presentIfNotNull(reviewId))).execute().let { response ->
+                apolloClient.query(ReviewQuery(Optional.presentIfNotNull(reviewId))).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
                     _reviewsUiState.update {
                         it.copy(reviews = response.data?.converter())
                     }

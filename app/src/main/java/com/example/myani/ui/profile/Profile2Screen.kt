@@ -210,9 +210,13 @@ fun Profile2ScreenContent(
             if (viewer.about != null)
                 item { Description(viewer.about) }
         }
+        LaunchedEffect(onFollowersClick) {
+            if (onFollowersClick) viewModel.fetchFollowers(userId = userId)
+        }
+        LaunchedEffect(onFollowingClick) {
+            if (onFollowingClick) viewModel.fetchFollowing(userId = userId)
+        }
         if (onFollowersClick) {
-            if (followersUIState.value.followers == null)
-                viewModel.fetchFollowers(userId = userId)
             Followers2Screen(
                 onDismiss = { onFollowersClick = false },
                 followers = followersUIState.value,
@@ -222,8 +226,6 @@ fun Profile2ScreenContent(
             )
         }
         if (onFollowingClick) {
-            if (followingUIState.value.followers == null)
-                viewModel.fetchFollowing(userId = userId)
             Followers2Screen(
                 onDismiss = { onFollowingClick = false },
                 followers = followingUIState.value,

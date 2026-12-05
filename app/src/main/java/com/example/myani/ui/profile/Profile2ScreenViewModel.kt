@@ -1,5 +1,7 @@
 package com.example.myani.ui.profile
 
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -62,7 +64,7 @@ class Profile2ScreenViewModel(
             _uiState.update { it.copy(isLoading = true) }
             try {
                 viewModelScope.launch {
-                    apolloClient.query(UserInformationQuery(userId = Optional.presentIfNotNull(userId))).execute().let { response ->
+                    apolloClient.query(UserInformationQuery(userId = Optional.presentIfNotNull(userId))).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
                         _uiState.update {
                             it.copy(
                                 viewer = ViewerDetails(
@@ -336,61 +338,52 @@ class Profile2ScreenViewModel(
     }
 
     fun fetchFollowers(page: Int = 1, userId : Int) {
-        if (_followers.value.followers == null) {
+        // Called from a LaunchedEffect; skip if already loaded or a request is already in flight.
+        if (_followers.value.followers != null || _followers.value.isLoading) return
+        _followers.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
             try {
-                _followers.update { it.copy(isLoading = true) }
-                viewModelScope.launch {
-                    apolloClient.query(
-                        FollowerQuery(
-                            page = Optional.presentIfNotNull(page),
-                            perPage = Optional.presentIfNotNull(50),
-                            userId = userId
-                        )
-                    ).execute().let { response ->
-                        _followers.update {
-                            it.copy(
-                                followers = response.data?.convert(),
-                                isLoading = false
-                            )
-                        }
-                    }
-                }
-            } catch (e: Exception) {
+                val response = apolloClient.query(
+                    FollowerQuery(
+                        page = Optional.presentIfNotNull(page),
+                        perPage = Optional.presentIfNotNull(50),
+                        userId = userId
+                    )
+                ).execute()
                 _followers.update {
                     it.copy(
-                        error = e.localizedMessage
+                        followers = response.data?.convert(),
+                        error = response.exception?.localizedMessage
                     )
                 }
+            } catch (e: Exception) {
+                _followers.update { it.copy(error = e.localizedMessage) }
             } finally {
                 _followers.update { it.copy(isLoading = false) }
             }
         }
     }
     fun fetchFollowing(page: Int = 1, userId : Int) {
-        if(_following.value.followers == null) {
+        // Called from a LaunchedEffect; skip if already loaded or a request is already in flight.
+        if (_following.value.followers != null || _following.value.isLoading) return
+        _following.update { it.copy(isLoading = true, error = null) }
+        viewModelScope.launch {
             try {
-                _following.update { it.copy(isLoading = true) }
-                viewModelScope.launch {
-                    apolloClient.query(
-                        FollowingQuery(
-                            page = Optional.presentIfNotNull(page),
-                            perPage = Optional.presentIfNotNull(50), userId = userId
-                        )
-                    ).execute().let { response ->
-                        _following.update {
-                            it.copy(
-                                followers = response.data?.convert(),
-                                isLoading = false
-                            )
-                        }
-                    }
-                }
-            } catch (e: Exception) {
+                val response = apolloClient.query(
+                    FollowingQuery(
+                        page = Optional.presentIfNotNull(page),
+                        perPage = Optional.presentIfNotNull(50),
+                        userId = userId
+                    )
+                ).execute()
                 _following.update {
                     it.copy(
-                        error = e.localizedMessage
+                        followers = response.data?.convert(),
+                        error = response.exception?.localizedMessage
                     )
                 }
+            } catch (e: Exception) {
+                _following.update { it.copy(error = e.localizedMessage) }
             } finally {
                 _following.update { it.copy(isLoading = false) }
             }
