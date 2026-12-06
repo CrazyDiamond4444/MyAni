@@ -738,10 +738,6 @@ fun AdditionalFilterSections(
         Text("Genres", style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.horizontalScroll(rememberScrollState())) {
-            TextButton(onClick = { navController.navigate("genre") }) {
-                Text("Select Genre")
-            }
-            Spacer(modifier = Modifier.width(4.dp))
             if (viewModel.selectedGenre.collectAsState().value?.isNotEmpty() == true) {
                 TextButton(onClick = { viewModel.resetGenres() }) {
                     Text("Reset")

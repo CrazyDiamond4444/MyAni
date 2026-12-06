@@ -6,7 +6,6 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import com.example.myani.data.genrebanners.UpdateGenre
 import java.util.concurrent.TimeUnit
 
 /**
@@ -21,7 +20,8 @@ import java.util.concurrent.TimeUnit
 object NotificationScheduler {
 
     const val NOTIFICATION_WORK_NAME = "anilist_notification_worker"
-    private const val GENRE_WORK_NAME = "genre_worker"
+    /** Removed daily genre-banner job; still cancelled so installs that scheduled it drop it. */
+    private const val LEGACY_GENRE_WORK_NAME = "genre_worker"
 
     /** WorkManager's hard floor for periodic work is 15 minutes. */
     private const val NOTIFICATION_INTERVAL_MINUTES = 15L
@@ -37,10 +37,6 @@ object NotificationScheduler {
             .setConstraints(constraints)
             .build()
 
-        val genreWork = PeriodicWorkRequestBuilder<UpdateGenre>(1, TimeUnit.DAYS)
-            .setConstraints(constraints)
-            .build()
-
         val workManager = WorkManager.getInstance(context)
 
         // UPDATE (not KEEP) so a previously enqueued request with stale constraints or a broken
@@ -51,10 +47,6 @@ object NotificationScheduler {
             notificationWork
         )
 
-        workManager.enqueueUniquePeriodicWork(
-            GENRE_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
-            genreWork
-        )
+        workManager.cancelUniqueWork(LEGACY_GENRE_WORK_NAME)
     }
 }

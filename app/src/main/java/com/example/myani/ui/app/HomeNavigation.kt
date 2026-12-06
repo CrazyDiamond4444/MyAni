@@ -31,7 +31,7 @@ import androidx.navigation.navArgument
 import coil.ImageLoader
 import coil.request.CachePolicy
 import com.apollographql.apollo.ApolloClient
-import com.example.myani.data.genrebanners.updateGenre
+import com.apollographql.apollo.cache.normalized.apolloStore
 import com.example.myani.data.notification.NotificationPermissionScreen
 import com.example.myani.data.user.datastore.User
 import com.example.myani.data.user.datastore.UserInfoViewModel
@@ -69,7 +69,6 @@ import com.example.myani.ui.profile.ProfileScreenViewModelFactory
 import com.example.myani.ui.reviews.ReviewView
 import com.example.myani.ui.reviews.ReviewsViewModel
 import com.example.myani.ui.reviews.ReviewsViewModelFactory
-import com.example.myani.ui.search.GenreScreen
 import com.example.myani.ui.search.SearchScreenRewrite
 import com.example.myani.ui.search.SearchViewModel
 import com.example.myani.ui.seasonal.SeasonalView
@@ -89,9 +88,6 @@ import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
 import com.example.myani.ui.userlist.UserMangaListScreen
 import com.example.myani.ui.userlist.UserMangaListViewModel
 import com.example.myani.ui.userlist.UserMangaListViewModelFactory
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 
 // Route for the search/explore screen. Kept as a constant so the screen that needs
@@ -101,6 +97,7 @@ private const val EXPLORE_ROUTE = "explore?genre={genre}&tag={tag}&type={type}"
 @Composable
 fun AppContent(
     windowInsetsController: WindowInsetsControllerCompat,
+    apolloClient: ApolloClient,
     settingsViewModel: SettingsViewModel,
     pendingDeepLinkRoute: String?,
     onDeepLinkHandled: () -> Unit
@@ -123,6 +120,7 @@ fun AppContent(
     if (user != null)
         ProvideApolloClient(
             user,
+            apolloClient,
             imageLoader,
             userPreferencesRepository,
             settingsViewModel,
@@ -136,6 +134,7 @@ fun AppContent(
 @Composable
 fun ProvideApolloClient(
     user: User,
+    apolloClient: ApolloClient,
     imageLoader: ImageLoader,
     userPreferencesRepository: UserPreferencesRepository,
     settingsViewModel: SettingsViewModel,
@@ -161,24 +160,12 @@ fun ProvideApolloClient(
     }
 
 
-    val apolloClient: ApolloClient = remember(user.token) {
-        when (user.token) {
-            null -> ApolloClient.Builder()
-                .serverUrl("https://graphql.anilist.co")
-                .build()
-
-            else -> ApolloClient.Builder()
-                .serverUrl("https://graphql.anilist.co")
-                .addHttpHeader("Authorization", "Bearer ${user.token}")
-                .build()
-        }
+    // The shared client reads the token per request; drop cached responses when the account changes.
+    LaunchedEffect(user.token) {
+        apolloClient.apolloStore.clearAll()
     }
 
 
-    CoroutineScope(Dispatchers.IO).launch {
-        if (userPreferencesRepository.checkIfGenreNull())
-            updateGenre(context, apolloClient, userPreferencesRepository)
-    }
 
 
 
@@ -564,21 +551,6 @@ fun MyApp(
                     canShowAdultAiring = user.displayAdultContent.toString().toBoolean(),
                     viewerId = user.id?.toIntOrNull(),
                     viewerName = user.name
-                )
-            }
-
-            composable(route = "genre") { backStackEntry ->
-                // Share the SAME SearchViewModel instance as the explore screen so that
-                // genres picked here actually affect the search results.
-                val exploreEntry = remember(backStackEntry) {
-                    navController.getBackStackEntry(EXPLORE_ROUTE)
-                }
-                val searchViewModel: SearchViewModel = hiltViewModel(exploreEntry)
-
-                GenreScreen(
-                    userPreferencesRepository,
-                    searchViewModel,
-                    onNavigateBack = { navController.popBackStack() },
                 )
             }
 
