@@ -71,7 +71,7 @@ import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.RateReview
 import com.example.myani.helper.copyToClipboard
 import com.example.myani.helper.provideMarkDownTextStyle
-import com.example.myani.ui.character.ErrorScreen
+import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.character.SpoilerDialog
 import com.example.myani.ui.media.review.formatCount
 import com.example.myani.ui.media.review.formatCreatedAt
@@ -97,10 +97,6 @@ fun ReviewView(
 
     LaunchedEffect(reviewId) {
         viewModel.fetchReview(reviewId)
-    }
-
-    if (reviewsUiState.error.isNotEmpty()) {
-        Toast.makeText(context, reviewsUiState.error, Toast.LENGTH_SHORT).show()
     }
 
     var navigateToFullscreenImage by remember { mutableStateOf(false) }
@@ -133,7 +129,7 @@ fun ReviewView(
         false -> {
             when(reviewsUiState.reviews) {
                 null -> {
-                    ErrorScreen()
+                    ErrorScreen(reviewsUiState.error.ifEmpty { null }) { viewModel.fetchReview(reviewId) }
                 }
                 else -> {
                     Scaffold(

@@ -17,6 +17,19 @@ import javax.inject.Singleton
 @HiltViewModel
 class UserViewModel @Inject constructor(private val repository: UserPreferencesRepository) : ViewModel() {
 
+    /** Survives Activity recreation (rotation, theme change), so those don't refetch the viewer. */
+    var viewerRefreshed = false
+
+    private var hasSeenToken = false
+    private var lastToken: String? = null
+
+    /** True when [token] differs from the one passed last time; false on the first call. */
+    fun accountChanged(token: String?): Boolean {
+        val changed = hasSeenToken && token != lastToken
+        hasSeenToken = true
+        lastToken = token
+        return changed
+    }
 
     fun saveViewerData(
         jsonString: ViewerInformationQuery.Data?,

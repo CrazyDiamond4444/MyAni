@@ -16,6 +16,9 @@ import com.example.myani.data.response.Title
 /** AniList's default page size for favourites connections. */
 private const val DEFAULT_FAVORITES_PER_PAGE = 25
 
+/** Pause after a failed favourites page before scrolling may request it again. */
+internal const val FAVORITES_RETRY_DELAY_MILLIS = 15_000L
+
 enum class FavoriteCategory { ANIME, MANGA, CHARACTER, STAFF }
 
 fun Favorites.pageInfo(category: FavoriteCategory): PageInfo = when (category) {

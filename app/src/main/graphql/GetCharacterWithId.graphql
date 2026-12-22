@@ -1,5 +1,6 @@
 query GetCharacterWithIdQuery(
   $characterId: Int!,
+  $page: Int = 1,
 ) {
   Character(id: $characterId) {
     age
@@ -21,9 +22,11 @@ query GetCharacterWithIdQuery(
       medium
       large
     }
-    media {
+    media(sort: [POPULARITY_DESC], page: $page, perPage: 25) {
+      pageInfo { hasNextPage }
       nodes {
         id
+        isAdult
         format
         title {
           romaji

@@ -132,7 +132,7 @@ fun ProfileScreen(
             LoadingScreen()
         }
         state.value.error != null -> {
-            ErrorScreen(errorMessage = state.value.error)
+            ErrorScreen(errorMessage = state.value.error, onRetry = fetchUser)
         }
         state.value.viewer != null -> {
             ProfileScreenContent(

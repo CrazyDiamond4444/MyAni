@@ -41,8 +41,8 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 )
             ).execute()
 
-            if (response.hasErrors()) {
-                Log.w(TAG, "GraphQL errors: ${response.errors}")
+            if (response.hasErrors() || response.exception != null) {
+                Log.w(TAG, "Request failed: ${response.errors ?: response.exception}")
                 return if (giveUp) Result.success() else Result.retry()
             }
 

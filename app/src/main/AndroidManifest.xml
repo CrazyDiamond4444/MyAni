@@ -104,6 +104,11 @@
 
                 <data
                     android:host="anilist.co"
+                    android:pathPrefix="/studio/"
+                    android:scheme="https" />
+
+                <data
+                    android:host="anilist.co"
                     android:pathPrefix="/staff/"
                     android:scheme="https" />
 

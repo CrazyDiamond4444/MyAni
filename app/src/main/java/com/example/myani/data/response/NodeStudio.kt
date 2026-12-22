@@ -1,6 +1,7 @@
 package com.example.myani.data.response
 
 data class NodeStudio(
+    val id: Int,
     val name: String,
     val isAnimationStudio: Boolean
 ){

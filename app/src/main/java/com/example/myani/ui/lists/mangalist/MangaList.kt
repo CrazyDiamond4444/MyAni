@@ -133,7 +133,7 @@ fun MangaListContent(
                     contentColor = MaterialTheme.colorScheme.primary
                 )
             }
-        else -> com.example.myani.ui.ErrorScreen("Error loading anime list\n${uiState.error}")
+        else -> com.example.myani.ui.ErrorScreen("Error loading manga list\n${uiState.error}", viewModel::loadMangaListIfNeeded)
     }
 }
 

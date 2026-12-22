@@ -1,5 +1,6 @@
 package com.example.myani.ui.items
 
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
@@ -32,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -81,6 +83,10 @@ fun ListEditor(
         UserPreferencesRepository(context.dataStore).userScoreFormat.collectAsState(initial = "POINT_10").value
 
     val savingState = viewModel.isSaving.collectAsState(initial = true)
+
+    LaunchedEffect(viewModel) {
+        viewModel.saveErrors.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    }
 
     val isKeyboardVisible = WindowInsets.isImeVisible
     val keyboardController = LocalSoftwareKeyboardController.current

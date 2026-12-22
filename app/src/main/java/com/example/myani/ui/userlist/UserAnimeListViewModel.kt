@@ -7,6 +7,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.AnimeListCollectionQuery
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.ui.lists.animelist.AnimeList
 import com.example.type.MediaListSort
 import dagger.assisted.Assisted
@@ -26,8 +27,9 @@ class UserAnimeListViewModel(
     val uiState: StateFlow<AnimeList> = _uiState.asStateFlow()
 
     fun fetchAnimeList(userId: Int? = null, sort: List<MediaListSort> = listOf(MediaListSort.UPDATED_TIME_DESC)) {
+        if (_uiState.value.isLoading && _uiState.value.animeList == null) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 apolloClient.query(
                     AnimeListCollectionQuery(
@@ -38,9 +40,9 @@ class UserAnimeListViewModel(
                 ).execute().let { response ->
                     _uiState.update {
                         it.copy(
-                            animeList = response.data?.convert(),
+                            animeList = response.data?.convert() ?: it.animeList,
                             isLoading = false,
-                            error = response.errors?.toString()
+                            error = if (response.data == null) response.failureMessage() else null
                         )
                     }
                 }

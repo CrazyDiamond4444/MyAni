@@ -7,4 +7,5 @@ data class MediaNode (
     val averageScore : Int,
     val format : String?,
     val meanScore : Int,
+    val isAdult: Boolean = false,
 )

@@ -6,10 +6,13 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import com.example.FollowerQuery
 import com.example.FollowingQuery
 import com.example.ViewerInformationQuery
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.AnimeFavorites
 import com.example.myani.data.response.CharacterFavorites
 import com.example.myani.data.response.CharacterImage
@@ -24,6 +27,7 @@ import com.example.myani.data.response.StaffFavorites
 import com.example.myani.data.response.StaffFavoritesNode
 import com.example.myani.data.response.ViewerDetails
 import com.example.myani.helper.parseMultiplePairs
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,11 +60,15 @@ class ProfileScreenViewModel(
     val following: StateFlow<FollowersUIState> = _following.asStateFlow()
 
     fun fetchViewerInformation() {
-        if (_uiState.value.viewer == null) {
-            _uiState.update { it.copy(isLoading = true) }
+        if (_uiState.value.viewer == null && !_uiState.value.isLoading) {
+            _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 viewModelScope.launch {
-                    apolloClient.query(ViewerInformationQuery()).execute().let { response ->
+                    apolloClient.query(ViewerInformationQuery()).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
+                        if (response.data?.Viewer == null) {
+                            _uiState.update { it.copy(error = response.failureMessage(), isLoading = false) }
+                            return@launch
+                        }
                         _uiState.update {
                             it.copy(
                                 viewer = ViewerDetails(
@@ -279,8 +287,6 @@ class ProfileScreenViewModel(
                         isLoading = false
                     )
                 }
-            } finally {
-                _uiState.update { it.copy(isLoading = false) }
             }
         }
     }
@@ -300,6 +306,8 @@ class ProfileScreenViewModel(
                 _uiState.update { it.copy(viewer = it.viewer?.copy(favourites = updated)) }
             } catch (e: Exception) {
                 Log.e("Favorites", "Could not load more $category favorites", e)
+                // The row asks again as soon as this category stops loading; don't let it spin.
+                delay(FAVORITES_RETRY_DELAY_MILLIS)
             } finally {
                 _uiState.update { it.copy(loadingFavorites = it.loadingFavorites - category) }
             }

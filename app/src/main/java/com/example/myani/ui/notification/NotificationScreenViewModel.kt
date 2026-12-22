@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.NotificationsQuery
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.Notification
 import com.example.myani.helper.copyToClipboard
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -30,8 +31,8 @@ class NotificationScreenViewModel(private val apolloClient: ApolloClient): ViewM
     val uiState: StateFlow<NotificationUIState> = _uiState.asStateFlow()
 
     fun fetchNotifications() {
-        if (_uiState.value.notification == null) {
-            _uiState.update { it.copy(isLoading = true) }
+        if (_uiState.value.notification == null && !_uiState.value.isLoading) {
+            _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 viewModelScope.launch {
                     apolloClient.query(
@@ -44,6 +45,7 @@ class NotificationScreenViewModel(private val apolloClient: ApolloClient): ViewM
                         _uiState.update { it->
                             it.copy(
                                 notification = response.data,
+                                error = if (response.data == null) response.failureMessage() else null,
                                 isLoading = false
                             )
                         }

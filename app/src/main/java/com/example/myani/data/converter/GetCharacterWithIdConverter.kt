@@ -30,26 +30,27 @@ fun GetCharacterWithIdQuery.Data.convert(): com.example.myani.data.response.Char
             userPreferred = this.Character?.name?.userPreferred,
         ),
         image = CharacterImage(
-            medium = this.Character?.image?.medium.toString(),
-            large = this.Character?.image?.large.toString(),
+            medium = this.Character?.image?.medium,
+            large = this.Character?.image?.large,
         ),
         media = this.Character?.media?.nodes?.filterNotNull()?.map {
             MediaNode(
                 id = it.id,
                 Title(
-                    romaji = it.title?.romaji.toString(),
-                    english = it.title?.english.toString(),
-                    native = it.title?.native.toString(),
-                    userPreferred = it.title?.userPreferred.toString(),
+                    romaji = it.title?.romaji,
+                    english = it.title?.english,
+                    native = it.title?.native,
+                    userPreferred = it.title?.userPreferred,
                 ),
                 com.example.myani.data.response.CoverImage(
-                    extraLarge = it.coverImage?.extraLarge.toString(),
-                    large = it.coverImage?.large.toString(),
-                    medium = it.coverImage?.medium.toString(),
-                    color = it.coverImage?.color.toString(),
+                    extraLarge = it.coverImage?.extraLarge,
+                    large = it.coverImage?.large,
+                    medium = it.coverImage?.medium,
+                    color = it.coverImage?.color,
                 ),
                 averageScore = it.averageScore ?: 0,
-                format = it.format.toString(),
+                isAdult = it.isAdult == true,
+                format = it.format?.name,
                 meanScore = it.meanScore ?: 0,
             )
 

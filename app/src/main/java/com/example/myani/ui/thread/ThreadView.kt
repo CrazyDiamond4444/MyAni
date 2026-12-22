@@ -42,7 +42,7 @@ import com.example.myani.data.response.ThreadDetail
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LinkDirectDialog
 import com.example.myani.helper.provideMarkDownTextStyle
-import com.example.myani.ui.character.ErrorScreen
+import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.character.SpoilerDialog
 import com.example.myani.ui.media.HeaderInfo
 import com.example.myani.ui.media.review.formatCount
@@ -125,10 +125,10 @@ fun ThreadView(
         }
     ) { padding ->
         when {
-            uiState.isLoading && uiState.thread == null -> Loading(Modifier.padding(padding))
+            threadId > 0 && uiState.thread == null && uiState.error == null -> Loading(Modifier.padding(padding))
             uiState.thread == null -> Box(Modifier
                 .fillMaxSize()
-                .padding(padding)) { ErrorScreen() }
+                .padding(padding)) { ErrorScreen(uiState.error) { viewModel.fetchThread(threadId) } }
             else -> ThreadContent(
                 thread = uiState.thread!!,
                 comments = uiState.comments?.comments.orEmpty(),
