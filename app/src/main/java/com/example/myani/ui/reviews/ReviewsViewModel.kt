@@ -9,6 +9,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.ReviewQuery
 import com.example.myani.data.converter.converter
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.Review
 import com.example.myani.data.user.datastore.User
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,14 +28,18 @@ class ReviewsViewModel(private val apolloClient: ApolloClient) : ViewModel() {
     val reviewsUiState: MutableStateFlow<ReviewsUiState> = _reviewsUiState
 
     fun fetchReview(reviewId: Int) {
+        if (_reviewsUiState.value.reviews != null || _reviewsUiState.value.isLoading) return
         viewModelScope.launch {
             _reviewsUiState.update {
-                it.copy(isLoading = true)
+                it.copy(isLoading = true, error = "")
             }
             try {
                 apolloClient.query(ReviewQuery(Optional.presentIfNotNull(reviewId))).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
                     _reviewsUiState.update {
-                        it.copy(reviews = response.data?.converter())
+                        it.copy(
+                            reviews = response.data?.converter(),
+                            error = if (response.data == null) response.failureMessage() else ""
+                        )
                     }
                 }
             } catch (e: Exception) {

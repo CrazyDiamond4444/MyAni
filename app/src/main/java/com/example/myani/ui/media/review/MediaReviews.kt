@@ -77,6 +77,7 @@ import com.example.myani.data.response.MediaThread
 import com.example.myani.helper.LikeDiscussion
 import com.example.myani.helper.RateReview
 import com.example.myani.helper.detectPressAndNavigate
+import com.example.myani.ui.ErrorScreen
 import com.example.myani.ui.media.SegmentedButton
 import com.example.myani.ui.media.SegmentedButtonItem
 import com.example.myani.ui.profile.TopBar
@@ -120,108 +121,108 @@ fun ReviewsSection(
     val discussionsError by viewModel.discussionError.collectAsState()
     val discussionsHasNextPage by viewModel.hasNextDiscussionPage.collectAsState()
 
-    if (error != "") {
-        Toast.makeText(LocalContext.current, error, Toast.LENGTH_SHORT).show()
-    }
-    else {
-        Scaffold(
-            topBar = {
-                TopBar(onBackPress = { navController.popBackStack() }, title = when(selectedIndex) {
-                    0 -> "Reviews"
-                    else -> "Discussion"
-                })
-            },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(Modifier.padding(it)) {
-                SegmentedButton(
-                    modifier = Modifier.padding(16.dp),
-                    items = listOf(
-                        SegmentedButtonItem(R.drawable.ic_reviews, "Reviews"),
-                        SegmentedButtonItem(R.drawable.ic_profile, "Discussion")
-                    ),
-                    selectedItemIndex = selectedIndex,
-                    onItemSelected = { selectedIndex = it }
-                )
+    Scaffold(
+        topBar = {
+            TopBar(onBackPress = { navController.popBackStack() }, title = when(selectedIndex) {
+                0 -> "Reviews"
+                else -> "Discussion"
+            })
+        },
+        modifier = Modifier.fillMaxSize()
+    ) {
+        Column(Modifier.padding(it)) {
+            SegmentedButton(
+                modifier = Modifier.padding(16.dp),
+                items = listOf(
+                    SegmentedButtonItem(R.drawable.ic_reviews, "Reviews"),
+                    SegmentedButtonItem(R.drawable.ic_profile, "Discussion")
+                ),
+                selectedItemIndex = selectedIndex,
+                onItemSelected = { selectedIndex = it }
+            )
 
-                SortReviews(
-                    options =
-                        if (selectedIndex == 0) {
-                            listOf(
-                                "Newest",
-                                "Oldest",
-                                "Highest Score",
-                                "Lowest Score",
-                                "Highest Rated",
-                                "Lowest Rated"
-                            )
-                        } else {
-                            listOf(
-                                "Newest",
-                                "Oldest",
-                                "Replied Newest",
-                                "Replied Oldest",
-                                "View Count Desc.",
-                                "View Count Asc."
-                            )
-                        },
-                    selectedOption = if (selectedIndex == 0) selectedOption else selectedOption2,
-                    onOptionSelected = {
-                        if (selectedIndex == 0) {
-                            selectedOption = it
-                            reviewSortFunc(viewModel, animeId, selectedOption)
-                        }
-                        else {
-                            selectedOption2 = it
-                            discussionSortFunc(viewModel, animeId, selectedOption2)
+            SortReviews(
+                options =
+                    if (selectedIndex == 0) {
+                        listOf(
+                            "Newest",
+                            "Oldest",
+                            "Highest Score",
+                            "Lowest Score",
+                            "Highest Rated",
+                            "Lowest Rated"
+                        )
+                    } else {
+                        listOf(
+                            "Newest",
+                            "Oldest",
+                            "Replied Newest",
+                            "Replied Oldest",
+                            "View Count Desc.",
+                            "View Count Asc."
+                        )
+                    },
+                selectedOption = if (selectedIndex == 0) selectedOption else selectedOption2,
+                onOptionSelected = {
+                    if (selectedIndex == 0) {
+                        selectedOption = it
+                        reviewSortFunc(viewModel, animeId, selectedOption)
+                    }
+                    else {
+                        selectedOption2 = it
+                        discussionSortFunc(viewModel, animeId, selectedOption2)
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            if (selectedIndex == 0 && isLoading && reviews.isEmpty()) {
+                CircularProgressIndicator(
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                )
+            }
+            else if (selectedIndex == 0 && reviews.isEmpty() && error != "") {
+                ErrorScreen(error) { reviewSortFunc(viewModel, animeId, selectedOption) }
+            }
+            else if (selectedIndex == 0) {
+                LazyVerticalStaggeredGrid(
+                    columns = StaggeredGridCells.Fixed(2),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalItemSpacing = 12.dp,
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
+                    state = reviewScrollState
+                ) {
+                    items(reviews.size) {
+                        ReviewCard(review = reviews[it], apolloClient, navController)
+
+                        if (it == reviews.size - 4 && !isLoading && hasNextPage) {
+                            reviewSortFuncNextPages(viewModel, animeId, selectedOption)
                         }
                     }
-                )
+                }
+            }
+            else if (selectedIndex == 1) {
 
-                Spacer(modifier = Modifier.height(8.dp))
-
-                if (isLoading && reviews.isEmpty()) {
+                if (discussionsLoading && discussions.isEmpty()) {
                     CircularProgressIndicator(
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     )
-                }
-                else if (selectedIndex == 0) {
+                } else if (discussions.isEmpty() && discussionsError != "") {
+                    ErrorScreen(discussionsError) { discussionSortFunc(viewModel, animeId, selectedOption2) }
+                } else {
                     LazyVerticalStaggeredGrid(
                         columns = StaggeredGridCells.Fixed(2),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalItemSpacing = 12.dp,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                        state = reviewScrollState
+                        state = discussionScrollState
                     ) {
-                        items(reviews.size) {
-                            ReviewCard(review = reviews[it], apolloClient, navController)
+                        items(discussions.size) {
+                            DiscussionCard(discussion = discussions[it], apolloClient, navController)
 
-                            if (it == reviews.size - 4 && !isLoading && hasNextPage) {
-                                reviewSortFuncNextPages(viewModel, animeId, selectedOption)
-                            }
-                        }
-                    }
-                }
-                else if (selectedIndex == 1) {
-
-                    if (discussionsLoading && discussions.isEmpty()) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.align(Alignment.CenterHorizontally)
-                        )
-                    } else {
-                        LazyVerticalStaggeredGrid(
-                            columns = StaggeredGridCells.Fixed(2),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalItemSpacing = 12.dp,
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                            state = discussionScrollState
-                        ) {
-                            items(discussions.size) {
-                                DiscussionCard(discussion = discussions[it], apolloClient, navController)
-
-                                if (it == discussions.size - 4 && !discussionsLoading && discussionsHasNextPage) {
-                                    discussionSortFuncNextPages(viewModel, animeId, selectedOption2)
-                                }
+                            if (it == discussions.size - 4 && !discussionsLoading && discussionsHasNextPage) {
+                                discussionSortFuncNextPages(viewModel, animeId, selectedOption2)
                             }
                         }
                     }

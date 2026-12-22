@@ -55,6 +55,7 @@ import com.example.myani.data.response.Media
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.ui.ErrorScreen
+import com.example.myani.ui.items.PageAction
 import com.example.myani.ui.items.SeasonalCard
 import kotlinx.coroutines.delay
 import kotlin.random.Random
@@ -66,10 +67,14 @@ fun SeasonalView(
     viewModel: SeasonalViewModel,
 ) {
 
-    viewModel.loadMoreAnimeSeason(s)
+    // From an effect, not from composition: every loaded page recomposes this screen, so calling it
+    // directly would load all remaining pages one after another.
+    LaunchedEffect(viewModel) {
+        if (viewModel.seasonAnime.value.isEmpty()) viewModel.loadMoreAnimeSeason(s)
+    }
 
     val seasonalAnime by viewModel.seasonAnime.collectAsState()
-    val isLoading by viewModel.isLoading.collectAsState()
+    val error by viewModel.error.collectAsState()
 
     val listState = rememberLazyListState()
 
@@ -79,15 +84,13 @@ fun SeasonalView(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        if (seasonalAnime.isEmpty() && isLoading) {
-            LoadingScreen()
-        } else {
-            if(seasonalAnime.isEmpty())
-                ErrorScreen("Error loading seasonal section. Try again later.")
-            else {
+        when {
+            seasonalAnime.isNotEmpty() -> {
                 SeasonalHeader(navController, seasonalAnime, s)
-                SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s)
+                SeasonalAnimeList(seasonalAnime, navController, listState, viewModel, s, failed = error != null)
             }
+            error != null -> ErrorScreen(error) { viewModel.retry(s) }
+            else -> LoadingScreen()
         }
     }
 }
@@ -213,6 +216,7 @@ fun SeasonalAnimeList(
     listState: LazyListState,
     viewModel: SeasonalViewModel,
     s: String,
+    failed: Boolean,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         LazyColumn(
@@ -224,15 +228,19 @@ fun SeasonalAnimeList(
             items(animeList, key = { it.id!! }) { anime ->
                 SeasonalCard(anime, navController)
             }
+            if (failed) item(key = "retry") {
+                PageAction(loading = false, failed = true, onLoad = { viewModel.retry(s) }, Modifier.fillMaxWidth())
+            }
         }
     }
 
     LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { lastIndex ->
-                if (lastIndex != null && lastIndex >= animeList.size - 2) {
-                    viewModel.loadMoreAnimeSeason(s)
-                }
-            }
+        // Compare with the list's current size; `animeList` here would stay the first page forever.
+        snapshotFlow {
+            val info = listState.layoutInfo
+            info.visibleItemsInfo.lastOrNull()?.index to info.totalItemsCount
+        }.collect { (lastIndex, count) ->
+            if (lastIndex != null && lastIndex >= count - 2) viewModel.loadMoreAnimeSeason(s)
+        }
     }
 }

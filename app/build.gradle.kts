@@ -58,6 +58,10 @@ android {
         compose = true
         buildConfig = true
     }
+    testOptions {
+        // android.util.Log and friends do nothing in unit tests instead of throwing.
+        unitTests.isReturnDefaultValues = true
+    }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"

@@ -61,10 +61,11 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                 )
             } ?: listOf(),
             studios = Studios(
-                nodes = media?.studios?.nodes?.map { node ->
+                nodes = media?.studios?.nodes?.filterNotNull()?.map { node ->
                     com.example.myani.data.response.NodeStudio(
-                        name = node?.name ?: "",
-                        isAnimationStudio = node?.isAnimationStudio ?: false
+                        id = node.id,
+                        name = node.name,
+                        isAnimationStudio = node.isAnimationStudio
                     )
                 } ?: listOf()
             ),

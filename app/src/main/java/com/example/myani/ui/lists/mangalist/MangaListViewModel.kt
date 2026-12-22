@@ -9,6 +9,7 @@ import com.example.MangaListCollectionQuery
 import com.example.DeleteMediaMutation
 import com.example.SaveMediaListEntryMutation
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
@@ -16,10 +17,13 @@ import com.example.myani.helper.NameBooleanPair
 import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseMultiplePairs
+import com.example.myani.ui.lists.ListEdits
+import com.example.myani.ui.lists.ListFreshness
 import com.example.type.FuzzyDateInput
 import com.example.type.MediaListSort
 import com.example.type.MediaListStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,7 +73,11 @@ class MangaListViewModel @Inject constructor(
 
     private var _currentIndex: Pair<Int, Int>? = null
 
+    private val freshness = ListFreshness(ListEdits.manga)
+    private var lastSort: List<MediaListSort?>? = null
+
     fun currentIndex(list: Int, entry: Int) {
+        freshness.touched()
         _currentIndex = Pair(list, entry)
         status = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.status
         progress = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.progress
@@ -98,6 +106,7 @@ class MangaListViewModel @Inject constructor(
     private val _mutatedEntriesRepeat = mutableMapOf<Int, Int>()
 
     fun nextEpisodeButton(listIndex: Int, entryIndex: Int, mediaEntryId: Int) {
+        freshness.touched()
         val currentProgress =
             _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.progress
                 ?: 0
@@ -181,7 +190,7 @@ class MangaListViewModel @Inject constructor(
     fun saveButtonClicked() {
         viewModelScope.launch {
             try {
-                for ((id, progress) in _mutatedEntriesMap) {
+                for ((id, progress) in _mutatedEntriesMap.toMap()) {
                     apolloClient.mutation(
                         SaveMediaListEntryMutation(
                             saveMediaListEntryId = Optional.presentIfNotNull(
@@ -208,6 +217,10 @@ class MangaListViewModel @Inject constructor(
                     )
                 }
             } finally {
+                // Otherwise the next save would send these again, over any newer edit.
+                _mutatedEntriesMap.clear()
+                _mutatedEntriesMapStatus.clear()
+                _mutatedEntriesRepeat.clear()
                 _isSaveButtonEnabled.value = false
                 fetchMangaList()
             }
@@ -220,6 +233,8 @@ class MangaListViewModel @Inject constructor(
     fun fetchMangaListRefresh(sort: List<MediaListSort?>) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+            val snapshot = freshness.snapshot()
+            lastSort = sort
             try {
                 _isRefreshing.value = true
                 apolloClient.query(
@@ -228,11 +243,12 @@ class MangaListViewModel @Inject constructor(
                         sort = Optional.presentIfNotNull(sort)
                     )
                 ).execute().let { response ->
+                    if (response.data != null) freshness.loaded(snapshot)
                     _uiState.update {
                         it.copy(
-                            mangaList = response.data?.convert(),
+                            mangaList = response.data?.convert() ?: it.mangaList,
                             isLoading = false,
-                            error = response.exception?.toString()
+                            error = if (response.data == null) response.failureMessage() else null
                         )
                     }
                 }
@@ -252,23 +268,59 @@ class MangaListViewModel @Inject constructor(
     }
 
     fun loadMangaListIfNeeded() {
-        if (_uiState.value.mangaList != null || _uiState.value.isLoading) return
-        fetchMangaList()
+        if (_uiState.value.isLoading) return
+        if (_uiState.value.mangaList == null) fetchMangaList()
+        else if (freshness.isStale) reloadAfterEditElsewhere()
+    }
+
+    /**
+     * Quietly brings the list up to date. Gives way to anything the user is doing here: unsaved +1
+     * taps would be lost, and an open editor could end up pointing at another entry. The list then
+     * stays outdated and this is tried again the next time the tab is opened.
+     */
+    private fun reloadAfterEditElsewhere() {
+        if (_isSaveButtonEnabled.value) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoading = true) }
+            val snapshot = freshness.snapshot()
+            try {
+                val currentUser = user.filterNotNull().first()
+                val list = apolloClient.query(
+                    MangaListCollectionQuery(
+                        userId = Optional.presentIfNotNull(currentUser.id?.toInt()),
+                        sort = Optional.presentIfNotNull(lastSort)
+                    )
+                ).execute().data?.convert()
+                if (list != null && freshness.untouchedSince(snapshot)) {
+                    _uiState.update { it.copy(mangaList = list) }
+                    freshness.loaded(snapshot)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Keep showing the list we have.
+            } finally {
+                _uiState.update { it.copy(isLoading = false) }
+            }
+        }
     }
 
     fun fetchMangaList() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
+            val snapshot = freshness.snapshot()
+            lastSort = null
             try {
                 val currentUser = user.filterNotNull().first()
 
                 apolloClient.query(MangaListCollectionQuery(userId = Optional.presentIfNotNull(currentUser.id?.toInt())))
                     .execute().let { response ->
+                    if (response.data != null) freshness.loaded(snapshot)
                     _uiState.update {
                         it.copy(
-                            mangaList = response.data?.convert(),
+                            mangaList = response.data?.convert() ?: it.mangaList,
                             isLoading = false,
-                            error = response.exception?.toString()
+                            error = if (response.data == null) response.failureMessage() else null
                         )
                     }
                 }

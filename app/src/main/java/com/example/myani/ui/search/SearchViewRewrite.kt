@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -25,6 +27,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -71,6 +74,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
@@ -87,6 +92,8 @@ import com.example.myani.data.response.UserSearchCard
 import com.example.myani.ui.items.CharacterCard
 import com.example.myani.ui.items.StaffCard
 import com.example.myani.ui.items.UserCard
+import com.example.myani.ui.items.PageAction
+import com.example.myani.ui.studio.StudioResults
 
 private enum class SearchSheet { NONE, FILTER, SORT, GENRE, TAG }
 
@@ -107,6 +114,7 @@ fun SearchScreenRewrite(
     imageLoader: ImageLoader,
     viewModel: SearchViewModel
 ) {
+    val focus = LocalFocusManager.current
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var activeSheet by remember { mutableStateOf(SearchSheet.NONE) }
 
@@ -114,6 +122,7 @@ fun SearchScreenRewrite(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val hasNextPage by viewModel.hasNextPage.collectAsStateWithLifecycle()
+    val failed by viewModel.searchFailed.collectAsStateWithLifecycle()
 
     val selectedGenres by viewModel.selectedGenre.collectAsStateWithLifecycle()
     val selectedTags by viewModel.selectedTag.collectAsStateWithLifecycle()
@@ -137,28 +146,42 @@ fun SearchScreenRewrite(
             (if (isAdult) 1 else 0) + (if (isOnMyList) 1 else 0)
     }
 
-    LaunchedEffect(Unit) { viewModel.loadFilterOptions() }
+    // The tag list is only needed by its picker, so don't spend a request on every visit.
+    LaunchedEffect(activeSheet) {
+        if (activeSheet == SearchSheet.TAG) viewModel.loadFilterOptions()
+    }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
         ) {
             selectedType?.let { type ->
                 TypeSelector(
+                    types = viewModel.types,
                     selectedType = type,
                     onSelect = {
-                        viewModel.setType(it, searchQuery)
                         viewModel.resetFormat()
+                        viewModel.setType(it, searchQuery)
                     }
                 )
             }
 
             SearchHeader(
                 query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSearch = { viewModel.performSearchResetPage(searchQuery) },
+                placeholder = if (selectedType == "STUDIO") "Search studios" else "Search",
+                onQueryChange = {
+                    searchQuery = it
+                    if (selectedType == "STUDIO") {
+                        viewModel.performSearchResetPage(it, debounce = it.isNotBlank())
+                    }
+                },
+                onSearch = {
+                    focus.clearFocus()
+                    viewModel.performSearchResetPage(searchQuery)
+                },
                 showFilters = isMedia,
                 filterCount = activeFilterCount,
                 onFilterClick = { activeSheet = SearchSheet.FILTER },
@@ -169,13 +192,23 @@ fun SearchScreenRewrite(
                 ActiveFilterChips(viewModel)
             }
 
+            // Studios have their own retry button at the end of the list.
+            if (failed && !isLoading && !isLoadingMore && selectedType != "STUDIO") {
+                PageAction(
+                    loading = false, failed = true, onLoad = viewModel::retry,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)
+                )
+            }
+
             Box(modifier = Modifier.fillMaxSize()) {
                 SearchBody(
                     selectedType = selectedType,
                     query = searchQuery,
                     isLoading = isLoading,
                     isLoadingMore = isLoadingMore,
-                    hasNextPage = hasNextPage,
+                    // After a failure only the retry button loads more, not scrolling.
+                    hasNextPage = hasNextPage && (!failed || selectedType == "STUDIO"),
+                    failed = failed,
                     navController = navController,
                     apolloClient = apolloClient,
                     imageLoader = imageLoader,
@@ -223,6 +256,7 @@ private fun SearchBody(
     isLoading: Boolean,
     isLoadingMore: Boolean,
     hasNextPage: Boolean,
+    failed: Boolean,
     navController: NavController,
     apolloClient: ApolloClient,
     imageLoader: ImageLoader,
@@ -233,6 +267,7 @@ private fun SearchBody(
             val results by viewModel.mediaSearchResults.collectAsStateWithLifecycle()
             when {
                 isLoading && results.isEmpty() -> LoadingState()
+                results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
                     if (query.isBlank()) "Search for anime and manga"
                     else "No results for \"$query\""
@@ -247,6 +282,7 @@ private fun SearchBody(
             val results by viewModel.characterSearchResults.collectAsStateWithLifecycle()
             when {
                 isLoading && results.isEmpty() -> LoadingState()
+                results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
                     if (query.isBlank()) "Search for characters" else "No results for \"$query\""
                 )
@@ -260,6 +296,7 @@ private fun SearchBody(
             val results by viewModel.staffSearchResults.collectAsStateWithLifecycle()
             when {
                 isLoading && results.isEmpty() -> LoadingState()
+                results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
                     if (query.isBlank()) "Search for staff" else "No results for \"$query\""
                 )
@@ -269,10 +306,33 @@ private fun SearchBody(
             }
         }
 
+        "STUDIO" -> {
+            val studios by viewModel.studioResults.collectAsStateWithLifecycle()
+            when {
+                isLoading -> LoadingState()
+                studios.isEmpty() && !failed -> EmptyState(
+                    if (query.isBlank()) "No studios available" else "No studios found for “$query”"
+                )
+                else -> StudioResults(
+                    studios = studios,
+                    popular = query.isBlank(),
+                    loadingMore = isLoadingMore,
+                    hasMore = hasNextPage,
+                    failed = failed,
+                    onLoad = {
+                        if (studios.isEmpty()) viewModel.performSearchResetPage(query)
+                        else viewModel.loadNextPage()
+                    },
+                    onOpen = { navController.navigate("studio/$it") }
+                )
+            }
+        }
+
         "USER" -> {
             val results by viewModel.userSearchResults.collectAsStateWithLifecycle()
             when {
                 isLoading && results.isEmpty() -> LoadingState()
+                results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
                     if (query.isBlank()) "Search for users" else "No results for \"$query\""
                 )
@@ -313,6 +373,7 @@ private fun EmptyState(message: String) {
 @Composable
 private fun SearchHeader(
     query: String,
+    placeholder: String,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
     showFilters: Boolean,
@@ -330,8 +391,10 @@ private fun SearchHeader(
             value = query,
             onValueChange = onQueryChange,
             modifier = Modifier.weight(1f),
-            placeholder = { Text("Search") },
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            placeholder = { Text(placeholder) },
+            leadingIcon = {
+                IconButton(onClick = onSearch) { Icon(Icons.Default.Search, contentDescription = "Search") }
+            },
             trailingIcon = {
                 if (query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChange("") }) {
@@ -379,37 +442,35 @@ private fun SearchHeader(
 }
 
 @Composable
-private fun TypeSelector(selectedType: String, onSelect: (String) -> Unit) {
-    val types = listOf("ANIME", "MANGA", "CHARACTER", "STAFF", "STUDIO", "USER")
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        types.forEach { type ->
-            val selected = type == selectedType
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .then(
-                        if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer)
-                        else Modifier.border(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant,
-                            RoundedCornerShape(50)
+private fun TypeSelector(types: List<String>, selectedType: String, onSelect: (String) -> Unit) {
+    // All categories, including Studio, stay visible without a horizontal swipe.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        FlowRow(
+            maxItemsInEachRow = if (maxWidth >= 560.dp) 6 else 3,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            types.forEach { type ->
+                val selected = type == selectedType
+                val shape = RoundedCornerShape(50)
+                Box(
+                    modifier = Modifier.weight(1f).clip(shape)
+                        .then(
+                            if (selected) Modifier.background(MaterialTheme.colorScheme.primaryContainer)
+                            else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape)
                         )
+                        .selectable(selected, role = Role.Tab) { if (!selected) onSelect(type) }
+                        .heightIn(min = 42.dp).padding(horizontal = 4.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = type.lowercase().replaceFirstChar { it.uppercase() },
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    .clickable { if (!selected) onSelect(type) }
-                    .padding(horizontal = 14.dp, vertical = 7.dp)
-            ) {
-                Text(
-                    text = type,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                }
             }
         }
     }
@@ -872,7 +933,6 @@ private fun SheetSearchField(query: String, onQueryChange: (String) -> Unit) {
     )
 }
 
-
 @Composable
 fun SearchResults(
     results: List<Media>,
@@ -902,7 +962,6 @@ fun SearchResults(
         }
     }
 }
-
 
 @Composable
 fun SearchResultsCharacter(

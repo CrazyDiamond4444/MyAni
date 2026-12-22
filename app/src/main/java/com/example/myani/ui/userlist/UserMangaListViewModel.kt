@@ -7,6 +7,7 @@ import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.MangaListCollectionQuery
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.ui.lists.mangalist.MangaList
 import com.example.type.MediaListSort
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,8 +25,9 @@ class UserMangaListViewModel(
     val uiState: StateFlow<MangaList> = _uiState.asStateFlow()
 
     fun fetchMangaList(userId: Int? = null, sort: List<MediaListSort> = listOf(MediaListSort.UPDATED_TIME_DESC)) {
+        if (_uiState.value.isLoading && _uiState.value.mangaList == null) return
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true) }
+            _uiState.update { it.copy(isLoading = true, error = null) }
             try {
                 apolloClient.query(
                     MangaListCollectionQuery(
@@ -36,9 +38,9 @@ class UserMangaListViewModel(
                 ).execute().let { response ->
                     _uiState.update {
                         it.copy(
-                            mangaList = response.data?.convert(),
+                            mangaList = response.data?.convert() ?: it.mangaList,
                             isLoading = false,
-                            error = response.exception?.toString()
+                            error = if (response.data == null) response.failureMessage() else null
                         )
                     }
                 }

@@ -9,6 +9,7 @@ import com.example.ThreadCommentsQuery
 import com.example.ThreadLeaveCommentMutation
 import com.example.ThreadQuery
 import com.example.myani.data.converter.converter
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.ThreadComments
 import com.example.myani.data.response.ThreadDetail
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,7 +38,8 @@ class ThreadViewModel(private val apolloClient: ApolloClient) : ViewModel() {
     val uiState = _uiState.asStateFlow()
 
     fun fetchThread(threadId: Int) {
-        if (threadId <= 0) return
+        // Called from a LaunchedEffect, which runs again when coming back to this screen.
+        if (threadId <= 0 || _uiState.value.thread != null || _uiState.value.isLoading) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null, loadMoreCommentsError = null) }
@@ -45,12 +47,9 @@ class ThreadViewModel(private val apolloClient: ApolloClient) : ViewModel() {
                 val threadResponse = apolloClient
                     .query(ThreadQuery(Optional.presentIfNotNull(threadId)))
                     .execute()
-                val comments = fetchComments(threadId, page = 1)
-
-                val thread = threadResponse.data?.converter()
-                if (thread == null) {
-                    error("Thread could not be loaded")
-                }
+                // Checked first so a failed thread doesn't cost a second request.
+                val thread = threadResponse.data?.converter() ?: error(threadResponse.failureMessage())
+                val comments = fetchComments(threadId, page = 1) ?: error("Comments could not be loaded")
 
                 _uiState.update { it.copy(thread = thread, comments = comments) }
             } catch (exception: Exception) {

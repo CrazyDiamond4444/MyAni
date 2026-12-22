@@ -40,6 +40,7 @@ query GetAnimeDetailsQuery($id: Int!, $page: Int, $perPage: Int, $version: Int, 
 
     studios {
       nodes {
+        id
         name
         isAnimationStudio
       }

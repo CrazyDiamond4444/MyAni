@@ -5,9 +5,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
+import com.apollographql.apollo.cache.normalized.FetchPolicy
+import com.apollographql.apollo.cache.normalized.fetchPolicy
 import com.example.GetGenreAndTagsQuery
 import com.example.SearchAnimeQuery
 import com.example.SearchCharacterQuery
+import com.example.SearchStudioQuery
 import com.example.SearchStuffQuery
 import com.example.SearchUserQuery
 import com.example.myani.data.response.CharacterImage
@@ -23,14 +26,19 @@ import com.example.type.MediaSeason
 import com.example.type.MediaSort
 import com.example.type.MediaStatus
 import com.example.type.MediaType
+import com.example.type.StudioSort
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.Instant
+import java.time.ZoneId
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import java.time.Instant
-import java.time.ZoneId
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient) : ViewModel() {
@@ -46,6 +54,12 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     private val _staffSearchResults = MutableStateFlow<List<Staff>>(emptyList())
     val staffSearchResults: StateFlow<List<Staff>> = _staffSearchResults.asStateFlow()
 
+    private val _studioResults = MutableStateFlow<List<SearchStudioQuery.Studio>>(emptyList())
+    val studioResults = _studioResults.asStateFlow()
+    private val _searchFailed = MutableStateFlow(false)
+    val searchFailed = _searchFailed.asStateFlow()
+    private var searchJob: Job? = null
+
     private val _userSearchResults = MutableStateFlow<List<UserSearchCard>>(emptyList())
 
     val userSearchResults: StateFlow<List<UserSearchCard>> = _userSearchResults.asStateFlow()
@@ -54,7 +68,6 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
 
     val year = Instant.now().atZone(ZoneId.systemDefault()).year
-
 
     // Filter options
     val seasonYears = (year + 2 downTo 1917).map { it.toString() }
@@ -116,7 +129,6 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     private var searchQuery: String = ""
 
-
     private val _currentPage = MutableStateFlow(1)
     val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
 
@@ -134,7 +146,9 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         if (_availableTags.value.isNotEmpty()) return
         viewModelScope.launch {
             try {
-                val response = apolloClient.query(GetGenreAndTagsQuery()).execute()
+                val response = apolloClient.query(GetGenreAndTagsQuery())
+                    .fetchPolicy(FetchPolicy.CacheFirst)
+                    .execute()
                 val tags = response.data?.MediaTagCollection
                     ?.filterNotNull()
                     ?.map {
@@ -154,22 +168,45 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         }
     }
 
-    fun performSearchResetPage(search: String) {
+    fun performSearchResetPage(search: String, debounce: Boolean = false) {
+        searchJob?.cancel()
+        _hasNextPage.value = false
+        _searchFailed.value = false
+        _studioResults.value = emptyList()
         _currentPage.value = 1
         _mediaSearchResults.value = emptyList()
         _characterSearchResults.value = emptyList()
         _staffSearchResults.value = emptyList()
         _userSearchResults.value = emptyList()
-        performSearch(search)
+        searchQuery = search.trim()
+        performSearch(searchQuery, debounce)
     }
 
-
-    private fun performSearch(query: String) {
-
-        viewModelScope.launch {
+    private fun performSearch(query: String, debounce: Boolean = false) {
+        val page = _currentPage.value
+        _searchFailed.value = false
+        _isLoadingMore.value = page > 1
+        _isLoading.value = page == 1
+        searchJob = viewModelScope.launch {
+            if (debounce) delay(300)
             when (_selectedType.value) {
+                "STUDIO" -> {
+                    try {
+                        val response = apolloClient.query(studioSearchQuery(query, page)).execute()
+                        ensureActive()
+                        val result = checkNotNull(response.data?.Page)
+                        val studios = checkNotNull(result.studios).filterNotNull()
+                        _studioResults.value = (_studioResults.value + studios).distinctBy { it.id }
+                        _hasNextPage.value = result.pageInfo?.hasNextPage == true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        ensureActive()
+                        onPageFailed(page)
+                    }
+                }
+
                 "ANIME", "MANGA" -> {
-                    _isLoading.value = true
                     try {
                         lateinit var response: com.apollographql.apollo.api.ApolloResponse<SearchAnimeQuery.Data>
 
@@ -363,9 +400,8 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                             }
                         }
 
-                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage == true
-
-                        searchQuery = query
+                        ensureActive()
+                        _hasNextPage.value = checkNotNull(response.data?.Page).pageInfo?.hasNextPage == true
 
                         val animeList = response.data?.Page?.media?.filterNotNull()?.map { media ->
                             Media(
@@ -427,15 +463,15 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                         } ?: emptyList()
 
                         _mediaSearchResults.value += animeList
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
-                        _mediaSearchResults.value = emptyList()
-                    } finally {
-                        _isLoading.value = false
+                        ensureActive()
+                        onPageFailed(page)
                     }
                 }
 
                 "CHARACTER" -> {
-                    _isLoading.value = true
                     try {
                         val response: com.apollographql.apollo.api.ApolloResponse<SearchCharacterQuery.Data> =
                             apolloClient.query(
@@ -446,9 +482,8 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                 )
                             ).execute()
 
-                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
-
-                        searchQuery = query
+                        ensureActive()
+                        _hasNextPage.value = checkNotNull(response.data?.Page).pageInfo?.hasNextPage == true
 
                         val list = response.data?.Page?.characters?.filterNotNull()?.map {
                             CharacterNode(
@@ -471,15 +506,15 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                         } ?: emptyList()
 
                         _characterSearchResults.value += list
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
-                        _mediaSearchResults.value = emptyList()
-                    } finally {
-                        _isLoading.value = false
+                        ensureActive()
+                        onPageFailed(page)
                     }
                 }
 
                 "STAFF" -> {
-                    _isLoading.value = true
                     try {
                         val response: com.apollographql.apollo.api.ApolloResponse<SearchStuffQuery.Data> =
                             apolloClient.query(
@@ -490,9 +525,8 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                 )
                             ).execute()
 
-                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
-
-                        searchQuery = query
+                        ensureActive()
+                        _hasNextPage.value = checkNotNull(response.data?.Page).pageInfo?.hasNextPage == true
 
                         val list = response.data?.Page?.staff?.filterNotNull()?.map {
                             Staff(
@@ -517,15 +551,15 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
                         _staffSearchResults.value += list ?: emptyList()
 
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
-                        _mediaSearchResults.value = emptyList()
-                    } finally {
-                        _isLoading.value = false
+                        ensureActive()
+                        onPageFailed(page)
                     }
                 }
 
                 "USER" -> {
-                    _isLoading.value = true
                     try {
                         val response: com.apollographql.apollo.api.ApolloResponse<SearchUserQuery.Data> =
                             apolloClient.query(
@@ -536,10 +570,8 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                 )
                             ).execute()
 
-
-                        _hasNextPage.value = response.data?.Page?.pageInfo?.hasNextPage ?: false
-
-                        searchQuery = query
+                        ensureActive()
+                        _hasNextPage.value = checkNotNull(response.data?.Page).pageInfo?.hasNextPage == true
 
                         val list = response.data?.Page?.users?.filterNotNull()?.map {
                             UserSearchCard(
@@ -555,14 +587,30 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
                         _userSearchResults.value += list ?: emptyList()
 
+                    } catch (e: CancellationException) {
+                        throw e
                     } catch (_: Exception) {
-                        _mediaSearchResults.value = emptyList()
-                    } finally {
-                        _isLoading.value = false
+                        ensureActive()
+                        onPageFailed(page)
                     }
                 }
             }
+            ensureActive()
+            _isLoading.value = false
+            _isLoadingMore.value = false
         }
+    }
+
+    /** Keeps the loaded rows and steps back a page, so [loadNextPage] requests the same one again. */
+    private fun onPageFailed(page: Int) {
+        _searchFailed.value = true
+        if (page > 1) _currentPage.value = page - 1
+    }
+
+    fun retry() {
+        if (_isLoading.value || _isLoadingMore.value) return
+        // Loaded rows with a next page mean that page is what failed.
+        if (_hasNextPage.value) loadNextPage() else performSearchResetPage(searchQuery)
     }
 
     fun resetFilters(search: String = "") {
@@ -588,8 +636,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     fun setType(type: String, searchQuery: String = "") {
         _selectedType.value = type
-        if (type == "ANIME" || type == "MANGA") applyFilters()
-        else performSearch(searchQuery)
+        performSearchResetPage(searchQuery)
     }
 
     fun setFormat(format: String) {
@@ -661,7 +708,6 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     private fun MediaStatus.Companion.safeValue(value: String): MediaStatus? =
         MediaStatus.entries.find { it.name == value }
 
-
     private fun mapSortOption(option: String): MediaSort {
         return when (option) {
             "Matching" -> MediaSort.SEARCH_MATCH
@@ -698,11 +744,20 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     }
 
     fun loadNextPage() {
-        if (_hasNextPage.value && !_isLoadingMore.value) {
+        if (_hasNextPage.value && !_isLoadingMore.value && !_isLoading.value) {
             _currentPage.value++
             performSearch(searchQuery)
         }
     }
+}
+
+internal fun studioSearchQuery(input: String, page: Int): SearchStudioQuery {
+    val term = input.trim().ifBlank { null }
+    return SearchStudioQuery(
+        search = Optional.presentIfNotNull(term),
+        sort = listOf(if (term == null) StudioSort.FAVOURITES_DESC else StudioSort.SEARCH_MATCH),
+        page = page
+    )
 }
 
 data class FilterTag(

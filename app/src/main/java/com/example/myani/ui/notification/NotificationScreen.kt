@@ -70,7 +70,9 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
 import com.example.NotificationsQuery
+import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.ErrorScreen
 import com.example.type.ActivityReplyLikeNotification
 import com.example.type.ActivityReplyNotification
 import java.text.SimpleDateFormat
@@ -94,7 +96,8 @@ fun NotificationScreenFetch(viewModel: NotificationScreenViewModel, navControlle
     NotificationScreen(
         notifications = uiState,
         onBackPressed = { navController.popBackStack() },
-        navController = navController
+        navController = navController,
+        onRetry = fetchNotifications
     )
 }
 
@@ -105,7 +108,8 @@ fun NotificationScreen(
     notifications: NotificationUIState,
     navController: NavController,
     onMarkAsRead: (Int) -> Unit = {},
-    onBackPressed: () -> Unit = {}
+    onBackPressed: () -> Unit = {},
+    onRetry: () -> Unit = {}
 ) {
     var selectedFilter by rememberSaveable { mutableStateOf(NotificationFilter.ALL) }
 
@@ -131,6 +135,11 @@ fun NotificationScreen(
                 containerColor = MaterialTheme.colorScheme.surface
             )
         )
+
+        if (notifications.notification == null) {
+            if (notifications.error != null) ErrorScreen(notifications.error, onRetry) else LoadingScreen()
+            return@Column
+        }
 
         // Filter Chips
         LazyRow(

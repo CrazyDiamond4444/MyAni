@@ -11,16 +11,22 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
+import com.example.myani.data.network.RateLimitInterceptor
 import com.example.myani.data.notification.NotificationChannels
 import com.example.myani.data.notification.NotificationPoster
 import com.example.myani.data.notification.NotificationRoutes
@@ -32,6 +38,7 @@ import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
 import com.example.myani.navigation.AniListUrlRouter
 import com.example.myani.ui.app.AppContent
+import com.example.myani.ui.items.RateLimitBanner
 import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.theme.MyAniTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -52,6 +59,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var apolloClient: ApolloClient
+
+    @Inject
+    lateinit var rateLimitInterceptor: RateLimitInterceptor
 
     private val requestPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted: Boolean ->
@@ -103,13 +113,22 @@ class MainActivity : ComponentActivity() {
 
             MyAniTheme(settingsViewModel) {
                 val pendingDeepLinkRoute by viewModel.pendingDeepLinkRoute.collectAsState()
-                AppContent(
-                    windowInsetsController = windowInsetsController,
-                    apolloClient = apolloClient,
-                    settingsViewModel = settingsViewModel,
-                    pendingDeepLinkRoute = pendingDeepLinkRoute,
-                    onDeepLinkHandled = viewModel::onDeepLinkHandled
-                )
+                val blockedUntilMillis by rateLimitInterceptor.blockedUntilMillis.collectAsState()
+                Box(Modifier.fillMaxSize()) {
+                    AppContent(
+                        windowInsetsController = windowInsetsController,
+                        apolloClient = apolloClient,
+                        settingsViewModel = settingsViewModel,
+                        pendingDeepLinkRoute = pendingDeepLinkRoute,
+                        onDeepLinkHandled = viewModel::onDeepLinkHandled
+                    )
+                    // Sits just above the bottom navigation bar.
+                    RateLimitBanner(
+                        blockedUntilMillis,
+                        Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                            .padding(start = 16.dp, end = 16.dp, bottom = 92.dp)
+                    )
+                }
             }
         }
 

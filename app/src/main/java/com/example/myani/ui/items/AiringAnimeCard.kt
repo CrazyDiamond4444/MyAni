@@ -1,25 +1,7 @@
 package com.example.myani.ui.items
 
-
-import android.annotation.SuppressLint
-import android.content.Context
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -34,174 +16,113 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import com.example.myani.R
 import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.helper.airingAt
 import com.example.myani.helper.colorFromString
-import com.example.myani.helper.navigateToAnimeDetails
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
-@SuppressLint("DefaultLocale")
+internal val AiringCardHeight = 200.dp
+internal val AiringCardShape = RoundedCornerShape(16.dp)
+
+internal fun airingDay(time: LocalDateTime): String =
+    time.format(DateTimeFormatter.ofPattern("dd/MM", Locale.ENGLISH))
+
+internal fun airingClock(time: LocalDateTime): String =
+    time.format(DateTimeFormatter.ofPattern("HH:mm", Locale.ENGLISH))
+
+/** Cover on the left, title in the cover's own colour. Hold to edit the anime on your list. */
 @Composable
-fun AiringAnimeCard(
-    animeSchedule: AiringSchedule,
-    navController: NavHostController,
-    context: Context
+internal fun AiringAnimeCard(
+    schedule: AiringSchedule,
+    onLongClick: (() -> Unit)? = null,
+    onClick: () -> Unit
 ) {
-    val calendarIcon = painterResource(id = R.drawable.ic_calendar)
-    val clockIcon = painterResource(id = R.drawable.ic_clock)
-
-    val media = animeSchedule.media
-
-    val readableDate = animeSchedule.airingAt?.let {
-        airingAt(it)
+    val media = schedule.media
+    val title = media.title?.userPreferred.usable() ?: media.title?.romaji.usable()
+        ?: media.title?.english.usable() ?: "Untitled"
+    val time = schedule.airingAt?.let { airingAt(it) }
+    val score = media.meanScore?.takeIf { it > 0 } ?: media.averageScore?.takeIf { it > 0 }
+    val titleColor = remember(media.coverImage?.color) {
+        media.coverImage?.color.usable()?.let { colorFromString(it) } ?: Color.LightGray
     }
-
-    val animeColor = remember(media.coverImage?.color) {
-        val colorString = media.coverImage?.color?.takeIf { it.isNotBlank() && it != "null" } ?: ""
-        colorFromString(colorString).takeIf { colorString.isNotEmpty() } ?: Color.LightGray
-    }
-
-    val imageRequest = ImageRequest.Builder(context)
-        .data(media.coverImage?.large ?: media.coverImage?.medium)
-        .crossfade(true)
-        .build()
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .height(200.dp)
-            .padding(horizontal = 4.dp)
-            .clickable { media.id?.let { navigateToAnimeDetails(it, navController) } },
-        shape = RoundedCornerShape(16.dp),
+            .height(AiringCardHeight)
+            .clip(AiringCardShape)
+            .combinedClickable(
+                onLongClickLabel = "Edit on your list",
+                onLongClick = onLongClick,
+                onClick = onClick
+            ),
+        shape = AiringCardShape,
         elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
     ) {
-        Row(modifier = Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxSize()) {
             AsyncImage(
-                model = imageRequest,
-                contentDescription = "Anime Cover",
+                model = media.coverImage?.large.usable() ?: media.coverImage?.medium,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(140.dp)
-                    .fillMaxHeight(),
+                modifier = Modifier.width(140.dp).fillMaxHeight()
             )
-
             Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
+                Modifier.fillMaxSize().padding(16.dp),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Column {
                     Text(
-                        text = media.title?.userPreferred.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = animeColor,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(end = 32.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+                        title, Modifier.padding(end = 32.dp), color = titleColor,
+                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Episode: ${animeSchedule.episode}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(modifier = Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = calendarIcon,
-                            contentDescription = "Calendar Icon",
-                            modifier = Modifier
-                                .requiredSize(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    schedule.episode?.takeIf { it > 0 }?.let {
+                        Text(
+                            "Episode: $it", Modifier.padding(top = 4.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        if (readableDate != null) {
-                            Text(
-                                text = String.format(" : %02d/%02d ", readableDate.dayOfMonth, readableDate.monthValue),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
                     }
-                    Row(modifier = Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = clockIcon,
-                            contentDescription = "Calendar Icon",
-                            modifier = Modifier
-                                .requiredSize(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (readableDate != null) {
-                            Text(
-                                text = String.format(" : %02d:%02d", readableDate.hour, readableDate.minute),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    if (time != null) {
+                        AiringFact(painterResource(R.drawable.ic_calendar), "Date", airingDay(time))
+                        AiringFact(painterResource(R.drawable.ic_clock), "Time", airingClock(time))
                     }
                 }
-
-                if(media.meanScore != 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Filled.Star,
-                                contentDescription = "Rating",
-                                tint = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "${media.meanScore}%",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                if (score != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            Icons.Filled.Star, "Rating", Modifier.size(24.dp),
+                            tint = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            "$score%", Modifier.padding(start = 4.dp),
+                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
     }
 }
-@OptIn(ExperimentalFoundationApi::class)
+
 @Composable
-fun PageIndicator(
-    pagerState: PagerState,
-    modifier: Modifier = Modifier,
-    activeColor: Color = MaterialTheme.colorScheme.onSurface,
-    inactiveColor: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
-    indicatorWidth: Dp = 8.dp,
-    indicatorHeight: Dp = 8.dp,
-    spacing: Dp = 8.dp
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        // Fixed gaps, centered: with few pages the dots stay together instead of spreading edge to edge.
-        horizontalArrangement = Arrangement.spacedBy(spacing, Alignment.CenterHorizontally)
-    ) {
-        repeat(pagerState.pageCount) { index ->
-            val isSelected = index == pagerState.currentPage
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
-                    .background(if (isSelected) activeColor else inactiveColor)
-                    .width(if (isSelected) indicatorWidth * 3 else indicatorWidth)
-                    .height(indicatorHeight)
-            )
-        }
+private fun AiringFact(icon: Painter, label: String, value: String) {
+    Row(Modifier.padding(top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, label, Modifier.requiredSize(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            " : $value", style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

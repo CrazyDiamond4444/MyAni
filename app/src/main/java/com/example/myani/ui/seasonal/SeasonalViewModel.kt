@@ -11,11 +11,13 @@ import com.apollographql.apollo.api.Optional
 import com.example.SearchSeasonalQuery
 import com.example.myani.R
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.Media
 import com.example.myani.helper.getNextSeason
 import com.example.myani.helper.getSeason
 import com.example.myani.helper.getSeasonYear
 import com.example.type.MediaSeason
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,132 +27,74 @@ class SeasonalViewModel(private val apolloClient: ApolloClient, private val isAd
     private val _seasonAnime = MutableStateFlow<List<Media>>(emptyList())
     val seasonAnime: StateFlow<List<Media>> = _seasonAnime.asStateFlow()
 
-    private val _isLoading = MutableStateFlow(false)
-    val isLoading: StateFlow<Boolean> = _isLoading.asStateFlow()
+    /** Why the last page couldn't be loaded; no more pages load until [retry] is called. */
+    private val _error = MutableStateFlow<String?>(null)
+    val error: StateFlow<String?> = _error.asStateFlow()
 
+    private var isLoading = false
     private var currentPage = 1
     private var hasNextPage = true
 
-
-    private fun fetchThisSeasonalAnime() {
-        if (_isLoading.value || !hasNextPage) return
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                if (isAdultBool) {
-                    val season = getSeason()
-                    val seasonYear = getSeasonYear(season)
-                    val query = apolloClient.query(SearchSeasonalQuery(
-                        page = Optional.presentIfNotNull(currentPage),
-                        perPage = Optional.presentIfNotNull(25),
-                        season = season,
-                        seasonYear = seasonYear))
-                        .execute()
-                    _seasonAnime.value += query.data?.convert() ?: emptyList()
-                    hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
-                    currentPage++
-                }
-                else {
-                    val season = getSeason()
-                    val seasonYear = getSeasonYear(season)
-                    val query = apolloClient.query(SearchSeasonalQuery(
-                        page = Optional.presentIfNotNull(currentPage),
-                        perPage = Optional.presentIfNotNull(25),
-                        season = season,
-                        seasonYear = seasonYear,
-                        isAdult = Optional.presentIfNotNull(isAdultBool)))
-                        .execute()
-                    _seasonAnime.value += query.data?.convert() ?: emptyList()
-                    hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
-                    currentPage++
-                }
-
-            } catch (e: Exception) {
-                // Handle error
-                println("Error fetching seasonal anime: ${e.localizedMessage}")
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
-
-    private fun fetchNextSeasonalAnime() {
-        if (_isLoading.value || !hasNextPage) return
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                if (isAdultBool) {
-                    val season = getNextSeason()
-                    val seasonYear = getSeasonYear(season)
-                    val query = apolloClient.query(
-                        SearchSeasonalQuery(
-                            page = Optional.presentIfNotNull(currentPage),
-                            perPage = Optional.presentIfNotNull(25),
-                            season = season,
-                            seasonYear = seasonYear
-                        )
-                    ).execute()
-                    _seasonAnime.value += query.data?.convert() ?: emptyList()
-                    hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
-                    currentPage++
-                }
-                else {
-                    val season = getNextSeason()
-                    val seasonYear = getSeasonYear(season)
-                    val query = apolloClient.query(
-                        SearchSeasonalQuery(
-                            page = Optional.presentIfNotNull(currentPage),
-                            perPage = Optional.presentIfNotNull(25),
-                            season = season,
-                            seasonYear = seasonYear,
-                            isAdult = Optional.presentIfNotNull(isAdultBool)
-                        )
-                    ).execute()
-                    _seasonAnime.value += query.data?.convert() ?: emptyList()
-                    hasNextPage = query.data?.Page?.pageInfo?.hasNextPage ?: false
-                    currentPage++
-                }
-            } catch (e: Exception) {
-                println("Error fetching seasonal anime: ${e.localizedMessage}")
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
-
-    private fun fetchTrendingAnime() {
-        if (_isLoading.value || !hasNextPage) return
-        viewModelScope.launch {
-            _isLoading.value = true
-            try {
-                val query = apolloClient.query(
-                    SearchAnimeTrendQuery(
-                        page = Optional.presentIfNotNull(currentPage),
-                        perPage = Optional.presentIfNotNull(25),
-                        // Same rule as the seasonal lists: only filter adult titles out when not allowed.
-                        isAdult = if (isAdultBool) Optional.absent() else Optional.present(false)
-                    )
-                ).execute()
-                val page = query.data?.convert()
-                // Trending order can shift between page requests, so skip titles we already have.
-                val known = _seasonAnime.value.mapTo(HashSet()) { it.id }
-                _seasonAnime.value += page?.media.orEmpty().filter { it.id !in known }
-                hasNextPage = page?.pageInfo?.hasNextPage ?: false
-                currentPage++
-            } catch (e: Exception) {
-                println("Error fetching trending anime: ${e.localizedMessage}")
-            } finally {
-                _isLoading.value = false
-            }
-        }
-    }
-
     fun loadMoreAnimeSeason(s: String) {
-        when(s) {
-            "this" -> if (!_isLoading.value && hasNextPage) { fetchThisSeasonalAnime() }
-            "next" -> if (!_isLoading.value && hasNextPage) { fetchNextSeasonalAnime() }
-            "trending" -> if (!_isLoading.value && hasNextPage) { fetchTrendingAnime() }
+        if (isLoading || !hasNextPage || _error.value != null) return
+        isLoading = true
+        viewModelScope.launch {
+            try {
+                val page = if (s == "trending") fetchTrending() else fetchSeason(if (s == "next") getNextSeason() else getSeason())
+                // The order can shift between page requests, so skip titles we already have.
+                val known = _seasonAnime.value.mapTo(HashSet()) { it.id }
+                _seasonAnime.value += page.media.filter { it.id !in known }
+                hasNextPage = page.hasNextPage
+                currentPage++
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _error.value = e.message ?: "Couldn’t load this from AniList."
+            } finally {
+                isLoading = false
+            }
         }
+    }
+
+    fun retry(s: String) {
+        _error.value = null
+        loadMoreAnimeSeason(s)
+    }
+
+    private class AnimePage(val media: List<Media>, val hasNextPage: Boolean)
+
+    // Only filter adult titles out when they aren't allowed.
+    private fun adultFilter() = if (isAdultBool) Optional.absent() else Optional.present(false)
+
+    private suspend fun fetchSeason(season: MediaSeason): AnimePage {
+        val response = apolloClient.query(
+            SearchSeasonalQuery(
+                page = Optional.present(currentPage),
+                perPage = Optional.present(PAGE_SIZE),
+                season = season,
+                seasonYear = getSeasonYear(season),
+                isAdult = adultFilter()
+            )
+        ).execute()
+        val data = response.data ?: error(response.failureMessage())
+        return AnimePage(data.convert().orEmpty(), data.Page?.pageInfo?.hasNextPage == true)
+    }
+
+    private suspend fun fetchTrending(): AnimePage {
+        val response = apolloClient.query(
+            SearchAnimeTrendQuery(
+                page = Optional.present(currentPage),
+                perPage = Optional.present(PAGE_SIZE),
+                isAdult = adultFilter()
+            )
+        ).execute()
+        val page = (response.data ?: error(response.failureMessage())).convert()
+        return AnimePage(page?.media.orEmpty(), page?.pageInfo?.hasNextPage == true)
+    }
+
+    private companion object {
+        /** AniList's maximum; bigger pages mean fewer requests against the rate limit. */
+        const val PAGE_SIZE = 50
     }
 }
 

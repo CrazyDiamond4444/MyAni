@@ -8,6 +8,7 @@ import com.apollographql.apollo.api.Optional
 import com.example.MediaReviewsQuery
 import com.example.MediaThreadsQuery
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.response.MediaThread
 import com.example.type.ReviewSort
@@ -76,6 +77,7 @@ class MediaReviewViewModel(
             viewModelScope.launch {
                 _mediaReviews.value = emptyList()
                 _isReviewLoading.value = true
+                _ReviewError.value = ""
                 reviewPage = 1
                 try {
                     apolloClient.query(
@@ -85,6 +87,7 @@ class MediaReviewViewModel(
                             perPage = Optional.present(50)
                         )
                     ).execute().let { response ->
+                        if (response.data == null) _ReviewError.value = response.failureMessage()
                         _mediaReviews.value += response.data?.convert()?.edge ?: emptyList()
                         _hasNextPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
                     }
@@ -130,6 +133,7 @@ class MediaReviewViewModel(
             viewModelScope.launch {
                 _mediaDiscussions.value = emptyList()
                 _isDiscussionLoading.value = true
+                _discussionError.value = ""
                 discussionPage = 1
                 try {
                     apolloClient.query(
@@ -140,14 +144,15 @@ class MediaReviewViewModel(
                             perPage = Optional.present(50)
                         )
                     ).execute().let { response ->
+                        if (response.data == null) _discussionError.value = response.failureMessage()
                         _mediaDiscussions.value += response.data?.convert()?.threads ?: emptyList()
-                        _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: notNewSort
+                        _hasNextDiscussionPage.value = response.data?.convert()?.pageInfo?.hasNextPage ?: false
                     }
                 } catch (e: Exception) {
                     _discussionError.value = e.localizedMessage ?: "Unknown error"
                 } finally {
                     discussionPage++
-                    _isDiscussionLoading.value = notNewSort
+                    _isDiscussionLoading.value = false
                 }
             }
         }

@@ -19,6 +19,7 @@ object AniListUrlRouter {
             "anime", "manga" -> "animeDetails/$id"
             "character" -> "character/$id"
             "staff" -> "staff/$id"
+            "studio" -> "studio/$id"
             "thread" -> "thread/$id"
             else -> null
         }

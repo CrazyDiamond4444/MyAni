@@ -14,6 +14,7 @@ import com.example.MediaReviewsQuery
 import com.example.MediaThreadsQuery
 import com.example.SaveMediaListEntryMutation
 import com.example.myani.data.converter.convert
+import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaDetails
 import com.example.myani.data.response.MediaReviewEdge
@@ -24,12 +25,17 @@ import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseCustomListsFromDatastore
 import com.example.myani.helper.parseMultiplePairs
+import com.example.myani.ui.lists.ListEdits
 import com.example.type.FuzzyDateInput
 import com.example.type.MediaListStatus
 import com.example.type.ReviewSort
 import com.example.type.ThreadSort
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -61,16 +67,17 @@ class AnimeDetailsViewModel(
     private var updatedAt: Int? = null
 
 
-    fun fetchAnimeDetails(animeId: Int) {
-        if (_uiState.value.mediaDetails == null) {
+    /** [fresh] skips the cache, for editing: a save sends every field of the entry. */
+    fun fetchAnimeDetails(animeId: Int, fresh: Boolean = false) {
+        if (_uiState.value.mediaDetails == null && !_uiState.value.isLoading) {
             viewModelScope.launch {
                 _uiState.update { it.copy(isLoading = true) }
                 try {
-                    apolloClient.query(GetAnimeDetailsQuery(id = animeId, version = Optional.present(2))).fetchPolicy(FetchPolicy.CacheFirst).execute().let { response ->
+                    apolloClient.query(GetAnimeDetailsQuery(id = animeId, version = Optional.present(2))).fetchPolicy(if (fresh) FetchPolicy.NetworkOnly else FetchPolicy.CacheFirst).execute().let { response ->
                         _uiState.update {
                             it.copy(
                                 mediaDetails = response.data?.convert(),
-                                error = response.exception?.localizedMessage,
+                                error = if (response.data == null) response.failureMessage() else null,
                                 isLoading = false
                             )
                         }
@@ -375,6 +382,11 @@ class AnimeDetailsViewModel(
     private var savingState = MutableStateFlow(true)
     val isSaving = savingState.asStateFlow()
 
+    private val _saveErrors = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /** Emits when a save or delete didn't go through. The editor stays open with the edits intact. */
+    val saveErrors: SharedFlow<String> = _saveErrors.asSharedFlow()
+
     fun modalBottomSheetLaunched() {
         savingState.value = true
     }
@@ -439,6 +451,11 @@ class AnimeDetailsViewModel(
                             )
                         )
                     ).execute().let { response ->
+                        if (response.data?.SaveMediaListEntry == null) {
+                            _saveErrors.tryEmit(response.failureMessage())
+                            return@launch
+                        }
+                        ListEdits.changed(_uiState.value.mediaDetails?.type)
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
@@ -549,6 +566,11 @@ class AnimeDetailsViewModel(
                             )
                         )
                     ).execute().let { response ->
+                        if (response.data?.SaveMediaListEntry == null) {
+                            _saveErrors.tryEmit(response.failureMessage())
+                            return@launch
+                        }
+                        ListEdits.changed(_uiState.value.mediaDetails?.type)
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
@@ -608,11 +630,11 @@ class AnimeDetailsViewModel(
 
                     }
                 }
-
-            } catch (e: Exception) {
-                println(e.localizedMessage)
-            } finally {
                 savingState.value = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _saveErrors.tryEmit(e.localizedMessage ?: "Couldn’t save this to AniList.")
             }
         }
     }
@@ -640,6 +662,7 @@ class AnimeDetailsViewModel(
                     )
                 ).execute().let { response ->
                     if (response.data?.DeleteMediaListEntry?.deleted == true) {
+                        ListEdits.changed(_uiState.value.mediaDetails?.type)
                         _uiState.update {
                             it.copy(
                                 mediaDetails = it.mediaDetails?.copy(
@@ -647,12 +670,15 @@ class AnimeDetailsViewModel(
                                 )
                             )
                         }
+                        savingState.value = false
+                    } else {
+                        _saveErrors.tryEmit(response.failureMessage())
                     }
                 }
-            } catch(e: Exception) {
-                println(e.localizedMessage)
-            } finally {
-                savingState.value = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _saveErrors.tryEmit(e.localizedMessage ?: "Couldn’t delete this from AniList.")
             }
         }
     }

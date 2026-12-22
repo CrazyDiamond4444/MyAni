@@ -12,6 +12,9 @@ query StaffDetails($staffId: Int) {
       medium
     }
     isFavourite
+    isFavouriteBlocked
+    primaryOccupations
+    languageV2
     name {
       userPreferred
       alternative

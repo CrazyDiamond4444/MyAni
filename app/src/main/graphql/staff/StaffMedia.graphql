@@ -5,6 +5,7 @@ query StaffMedia($staffId: Int, $type: MediaType, $onList: Boolean, $page: Int, 
         id
         node {
           id
+          isAdult
           format
           title {
             romaji

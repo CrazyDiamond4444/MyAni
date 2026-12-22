@@ -1,5 +1,6 @@
 package com.example.myani.ui.media
 
+import com.example.myani.data.response.NodeStudio
 import com.example.myani.ui.theme.appColors
 import android.annotation.SuppressLint
 import android.content.Context
@@ -174,13 +175,15 @@ fun MediaDetailsScreen(
         navController = navController,
         apolloClient = apolloClient,
         viewModel = viewModel,
-        user = user
+        user = user,
+        onRetry = fetchAnimeDetails
     )
 }
 
 @Composable
 private fun MediaDetailsContent(
     uiState: AnimeDetailsUiState,
+    onRetry: () -> Unit,
     navController: NavHostController,
     apolloClient: ApolloClient,
     viewModel: AnimeDetailsViewModel,
@@ -198,7 +201,7 @@ private fun MediaDetailsContent(
             viewModel = viewModel,
             user = user
         )
-        else -> ErrorScreen(uiState.error)
+        else -> ErrorScreen(uiState.error, onRetry)
     }
 }
 
@@ -297,7 +300,7 @@ private fun MediaDetailsLayout(
             item { EpisodeInfo(media) }
             item { GenreChips(media.genres, media.type, navController) }
             item { Description(media.description) }
-            item { OverviewSection(media) }
+            item { OverviewSection(media, navController) }
             item { TagsSection(media.tags, media.type, navController) }
             item { CharactersSection(media, navController) }
             item { RelationsSection(media.relatedMedia, navController) }
@@ -1318,7 +1321,7 @@ private fun VoiceActorItem(voiceActor: VoiceActorNode, navController: NavControl
 
 
 @Composable
-private fun OverviewSection(anime: MediaDetails) {
+private fun OverviewSection(anime: MediaDetails, navController: NavController) {
 
     val preparedData = remember(anime) {
         PreparedAnimeData(
@@ -1329,7 +1332,7 @@ private fun OverviewSection(anime: MediaDetails) {
             season = "${anime.season} ${anime.seasonYear}",
             startDate = anime.startDate.let { "${it.day ?: "??"}/${it.month ?: "??"}/${it.year ?: "??"}" },
             studioList = anime.studios?.nodes?.filterNotNull()
-                ?.filter { it.isAnimationStudio }?.joinToString(", ") { it.name } ?: "",
+                ?.filter { it.isAnimationStudio }.orEmpty(),
             synonyms = anime.synonyms ?: emptyList()
         )
     }
@@ -1347,12 +1350,33 @@ private fun OverviewSection(anime: MediaDetails) {
             OverviewItem("Romaji", romaji)
             if (english != "N/A") OverviewItem("English", english)
             if (synonyms != null) OverviewItem("Synonyms", synonyms.joinToString("\n"))
-            OverviewItem("Duration", duration)
+            if (anime.type != "MANGA") OverviewItem("Duration", duration)
             OverviewItem("Status", status, showStatusDot = true, status = anime.status)
-            // Manga have no airing season, so the row would only show "null null".
             if (anime.type != "MANGA") OverviewItem("Season", season)
             OverviewItem("Start Date", startDate)
-            if (anime.type != "MANGA") OverviewItem("Studios", studioList)
+            if (anime.type != "MANGA" && studioList.isNotEmpty()) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        "Studios",
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        modifier = Modifier.weight(1f).padding(top = 12.dp)
+                    )
+                    Column(Modifier.weight(1f)) {
+                        studioList.forEach { studio ->
+                            Row(
+                                Modifier.fillMaxWidth().clickable {
+                                    navController.navigate("studio/${studio.id}")
+                                }.padding(vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(studio.name, Modifier.weight(1f), color = MaterialTheme.colorScheme.primary)
+                                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null,
+                                    tint = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -1366,7 +1390,7 @@ data class PreparedAnimeData(
     val status: String,
     val season: String,
     val startDate: String,
-    val studioList: String
+    val studioList: List<NodeStudio>
 )
 
 

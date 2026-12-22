@@ -1,658 +1,308 @@
 package com.example.myani.ui.home
 
-
-import com.example.myani.data.user.datastore.BannerTextColor
-import androidx.compose.ui.graphics.Shadow
-import com.example.myani.ui.theme.appColors
-import android.annotation.SuppressLint
-import android.content.Context
-import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.core.*
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredSize
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import coil.ImageLoader
 import coil.compose.AsyncImage
-import coil.compose.SubcomposeAsyncImage
-import coil.request.CachePolicy
-import coil.request.ImageRequest
-import com.example.myani.R
+import com.apollographql.apollo.ApolloClient
 import com.example.myani.data.converter.AiringSchedule
 import com.example.myani.data.response.Media
+import com.example.myani.data.user.datastore.BannerTextColor
 import com.example.myani.data.user.datastore.User
-import com.example.myani.helper.FullscreenImageViewer
-import com.example.myani.helper.airingAt
-import com.example.myani.helper.colorFromString
-import com.example.myani.helper.getColorHex
-import com.example.myani.helper.navigateToAnimeDetails
-import com.example.myani.ui.exploretab.IconGrid
-import com.example.myani.ui.items.AiringAnimeCard
-import com.example.myani.ui.items.AnimeCard
-import com.example.myani.ui.items.PageIndicator
+import com.example.myani.helper.*
+import com.example.myani.ui.items.*
 import com.example.myani.ui.navbar.BottomNavBar
+import com.example.myani.utils.mediaCoverImageHeight
+import com.example.myani.utils.mediaCoverImageWidth
+import com.example.type.MediaSeason
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun HomeView(
     navController: NavHostController,
     imageLoader: ImageLoader,
-    isAdult: Boolean = false,
     user: User,
+    apolloClient: ApolloClient,
     viewModel: HomeViewModel
 ) {
+    val trending by viewModel.trendingAnime.collectAsStateWithLifecycle()
+    val seasonal by viewModel.seasonAnime.collectAsStateWithLifecycle()
+    val upcoming by viewModel.nextSeason.collectAsStateWithLifecycle()
+    val airing by viewModel.airingAnime.collectAsStateWithLifecycle()
+    val listEmpty by viewModel.airingMyListEmpty.collectAsStateWithLifecycle()
+    val loading by viewModel.isLoading.collectAsStateWithLifecycle()
+    val failed by viewModel.loadFailed.collectAsStateWithLifecycle()
+    val textColor by viewModel.bannerTextColor.collectAsStateWithLifecycle()
+    val list = rememberLazyListState()
+    val showBar by remember { derivedStateOf { !list.lastScrolledForward || !list.canScrollBackward } }
+    val bottomBarHeight = 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val openMedia: (Int) -> Unit = { navigateToAnimeDetails(it, navController) }
 
-    val bannerImage = user.bannerImage
-    val avatarImage = user.avatar
-    val userName = user.name
-    val animeEpisodesWatched = user.animeEpisodesWatched
-    val mangaChaptersRead = user.mangaChaptersRead
-    val profileColor = user.profileColor
-    val userId = user.id?.toInt() ?: 0
-
-    val trendingAnime by viewModel.trendingAnime.collectAsStateWithLifecycle()
-    val seasonAnime by viewModel.seasonAnime.collectAsStateWithLifecycle()
-    val airingAnime by viewModel.airingAnime.collectAsStateWithLifecycle()
-    val airingMyListEmpty by viewModel.airingMyListEmpty.collectAsStateWithLifecycle()
-    val nextSeasonAnime by viewModel.nextSeason.collectAsStateWithLifecycle()
-    val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
-    val bannerTextColor by viewModel.bannerTextColor.collectAsStateWithLifecycle()
-
-    val context = LocalContext.current
-
-
-    val listState = rememberLazyListState()
-    val isVisible = remember { mutableStateOf(true) }
-
-    LaunchedEffect(listState) {
-        var previousFirstVisibleItem = 0
-        var previousScrollOffset = 0
-
-        snapshotFlow {
-            Pair(
-                listState.firstVisibleItemIndex,
-                listState.firstVisibleItemScrollOffset
-            )
-        }.collect { (firstVisibleItem, scrollOffset) ->
-            val isScrollingDown = when {
-                firstVisibleItem > previousFirstVisibleItem -> true
-                firstVisibleItem < previousFirstVisibleItem -> false
-                scrollOffset > previousScrollOffset -> true
-                scrollOffset < previousScrollOffset -> false
-                else -> !isVisible.value
-            }
-
-            isVisible.value = !isScrollingDown
-            previousFirstVisibleItem = firstVisibleItem
-            previousScrollOffset = scrollOffset
-        }
+    var editingId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var editSession by rememberSaveable { mutableIntStateOf(0) }
+    val editMedia: (Int) -> Unit = {
+        if (user.isLoggedIn == true) {
+            editSession++
+            editingId = it
+        } else navController.navigate("login")
     }
-
-    val configuration = LocalConfiguration.current
-    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    editingId?.let { id -> HomeListEditor(id, editSession, apolloClient, user) { editingId = null } }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         bottomBar = {
             AnimatedVisibility(
-                visible = isVisible.value,
-                enter = slideInVertically { it } + fadeIn(),
-                exit = slideOutVertically { it } + fadeOut(),
-            ) {
-                BottomNavBar(navController, user.isLoggedIn)
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) {
+                visible = showBar,
+                enter = slideInVertically { it },
+                exit = slideOutVertically { it }
+            ) { BottomNavBar(navController, user.isLoggedIn) }
+        }
+    ) { insets ->
         LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = 8.dp)
+            state = list,
+            // Draw behind the bottom bar: padding the list by the bar's height would leave an empty
+            // panel in its place until it has finished sliding away.
+            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
+            // Room to scroll the last shelf clear of the bar. Constant, so the list doesn't jump
+            // when the bar comes and goes.
+            contentPadding = PaddingValues(bottom = bottomBarHeight + 28.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-
-            if(userName != null) {
-                item {
-                    Profile(
-                        navController,
-                        bannerImage,
-                        avatarImage!!,
-                        imageLoader,
-                        context,
-                        userName,
-                        userId = userId,
-                        animeEpisodesWatched,
-                        mangaChaptersRead,
-                        profileColor,
-                        bannerTextColor
-                    )
-                }
+            item(key = "header") {
+                HomeHeader(user, textColor, imageLoader) { navController.navigate(it) }
             }
-
-
-            item {
-                if (isLandscape) {
-                    AiringSectionLandscape(
-                        airingAnime = airingAnime,
-                        navController = navController,
-                        context = context,
-                        showMyListEmpty = airingMyListEmpty
-                    )
-                } else {
-                    AiringSection(
-                        airingAnime = airingAnime,
-                        navController = navController,
-                        context = context,
-                        showMyListEmpty = airingMyListEmpty
-                    )
-                }
+            if (failed && !loading) item(key = "error") {
+                PageAction(false, true, viewModel::retry, Modifier.fillMaxWidth())
             }
-
-            item {
-                SimpleSearchBar(navController)
-            }
-
-            item {
-                AnimeListSection(
-                    title = "Seasonal Anime",
-                    animeList = seasonAnime,
-                    isLoading = isLoading,
-                    navController = navController,
-                    { navController.navigate("seasonal") },
-                    context
+            if (loading || airing.isNotEmpty() || listEmpty) item(key = "airing") {
+                AiringSection(
+                    airing, listEmpty,
+                    onSettings = { navController.navigate("settings") },
+                    onOpen = openMedia, onEdit = editMedia
                 )
             }
-
-            item {
-                AnimeListSection(
-                    title = "Trending Now",
-                    animeList = trendingAnime,
-                    isLoading = isLoading,
-                    navController = navController,
-                    { navController.navigate("trending") },
-                    context
+            if (loading || seasonal.isNotEmpty()) item(key = "season") {
+                AnimeShelf(
+                    title = "This season", subtitle = seasonLabel(getSeason()),
+                    media = seasonal, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                    onAll = { navController.navigate("seasonal") }
                 )
             }
-
-            item {
-                AnimeListSection(
-                    title = "Next Season",
-                    animeList = nextSeasonAnime,
-                    isLoading = isLoading,
-                    navController = navController,
-                    { navController.navigate("nextSeasonal") },
-                    context = context
+            if (loading || trending.isNotEmpty()) item(key = "trending") {
+                AnimeShelf(
+                    title = "Trending now",
+                    media = trending, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                    onAll = { navController.navigate("trending") }
+                )
+            }
+            if (loading || upcoming.isNotEmpty()) item(key = "next") {
+                AnimeShelf(
+                    title = "Next season", subtitle = seasonLabel(getNextSeason()),
+                    media = upcoming, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                    onAll = { navController.navigate("nextSeasonal") }
                 )
             }
         }
     }
-
 }
 
+private fun seasonLabel(season: MediaSeason) =
+    "${season.name.lowercase().replaceFirstChar { it.uppercase() }} ${getSeasonYear(season)}"
+
 @Composable
-fun Profile(
-    navController: NavController,
-    bannerImage: String?,
-    avatarImage: String,
+private fun HomeHeader(
+    user: User,
+    textColor: BannerTextColor,
     imageLoader: ImageLoader,
-    context: Context,
-    userName: String?,
-    userId: Int,
-    animeEpisodesWatched: String?,
-    mangaChaptersRead: String?,
-    profileColor: String?,
-    bannerTextColor: BannerTextColor = BannerTextColor.AUTO
+    navigate: (String) -> Unit
 ) {
-
-    val profileColorHex = remember(profileColor) {
-        profileColor.let { color ->
-            color?.let { getColorHex(it) }
-        }
-    }
-
-    var showFullscreenBanner by remember { mutableStateOf(false) }
-
-    // The banner is picked by the user, so instead of covering it we draw the text with a soft
-    // shadow in the opposite color; that keeps it readable on both bright and dark images.
-    val (headerTextColor, headerShadowColor) = when (bannerTextColor) {
-        BannerTextColor.WHITE -> Color.White to Color.Black
-        BannerTextColor.BLACK -> Color.Black to Color.White
-        BannerTextColor.AUTO -> MaterialTheme.colorScheme.onBackground to MaterialTheme.colorScheme.background
-    }
-    val headerShadow = Shadow(color = headerShadowColor.copy(alpha = 0.85f), offset = Offset(0f, 1f), blurRadius = 8f)
-    val fadeStart = MaterialTheme.appColors.bannerFadeStart
-
-
-    Box(
-        modifier = Modifier
-            .height(150.dp)
-            .fillMaxWidth()
-    ) {
-        if(bannerImage != null) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(bannerImage)
-                    .memoryCachePolicy(CachePolicy.ENABLED)
-                    .diskCachePolicy(CachePolicy.ENABLED)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Banner Image",
-                imageLoader = imageLoader,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .clickable {
-                        showFullscreenBanner = true
-                    },
-                loading = {
-                    ShimmerAnimationBanner()
-                }
-            )
-        }
-
-        AsyncImage(
-            model = ImageRequest.Builder(context)
-                .data(avatarImage)
-                .memoryCachePolicy(CachePolicy.ENABLED)
-                .diskCachePolicy(CachePolicy.ENABLED)
-                .crossfade(true)
-                .build(),
-            contentDescription = "Avatar",
-            imageLoader = imageLoader,
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .padding(top = 32.dp, end = 24.dp)
-                .background(Color.White, CircleShape)
-                .border(2.dp, MaterialTheme.colorScheme.onBackground, CircleShape)
-                .clip(CircleShape)
-                .size(50.dp)
-                .clickable { navController.navigate("profile") }
-        )
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        fadeStart to Color.Transparent,
-                        1f to MaterialTheme.colorScheme.background
-                    )
-                )
-        )
-        Text(
-            text = "$userName",
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 32.dp, start = 12.dp),
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontWeight = FontWeight.Bold,
-                shadow = headerShadow
-            ),
-            color = headerTextColor
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(top = 60.dp, start = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            ProfileStatRow(
-                label = "Anime Episodes Watched:",
-                value = animeEpisodesWatched,
-                valueColor = profileColorHex ?: headerTextColor,
-                labelColor = headerTextColor,
-                shadow = headerShadow,
-            )
-            ProfileStatRow(
-                label = "Manga Chapters Read:",
-                value = mangaChaptersRead,
-                valueColor = profileColorHex ?: headerTextColor,
-                labelColor = headerTextColor,
-                shadow = headerShadow,
-            )
-        }
-    }
-
-    if (showFullscreenBanner)
-        bannerImage?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenBanner = false}) }
-
-}
-
-@Composable
-private fun ProfileStatRow(
-    label: String,
-    value: String?,
-    valueColor: Color,
-    labelColor: Color,
-    shadow: Shadow?,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal, shadow = shadow),
-            color = labelColor,
-        )
-        Spacer(Modifier.width(6.dp))
-        Text(
-            text = value ?: "-",
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium, shadow = shadow),
-            color = valueColor,
-        )
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun AiringSection(
-    airingAnime: List<AiringSchedule>,
-    navController: NavHostController,
-    context: Context,
-    showMyListEmpty: Boolean = false
-) {
-
-    val pagerState = rememberPagerState(pageCount = { airingAnime.size })
-
+    val theme = MaterialTheme.colorScheme
+    val banner = user.bannerImage.usable()
+    var fullscreen by rememberSaveable { mutableStateOf(false) }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
+        Modifier.fillMaxWidth().padding(horizontal = CatalogGutter).padding(top = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            text = "Airing Soon",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        if (showMyListEmpty) {
-            AiringMyListEmptyMessage()
-            return@Column
-        }
-
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier.fillMaxWidth()
-        ) { page ->
-            key(page) {
-                AiringAnimeCard(airingAnime[page], navController, context)
+        if (user.isLoggedIn == true) {
+            val ink = when {
+                banner == null -> theme.onBackground
+                textColor == BannerTextColor.WHITE -> Color.White
+                textColor == BannerTextColor.BLACK -> Color.Black
+                else -> theme.onBackground
             }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Box(
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.Center
-        ) {
-            PageIndicator(pagerState = pagerState)
-        }
-
-    }
-}
-
-@Composable
-fun AiringSectionLandscape(
-    airingAnime: List<AiringSchedule>,
-    navController: NavHostController,
-    context: Context,
-    showMyListEmpty: Boolean = false
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-    ) {
-        Text(
-            text = "Airing Soon",
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp),
-            color = MaterialTheme.colorScheme.onBackground
-        )
-
-        if (showMyListEmpty) {
-            AiringMyListEmptyMessage()
-            return@Column
-        }
-
-        LazyRow(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp)
-        ) {
-            items(airingAnime.size) { index ->
-                AiringAnimeCardLandscape(
-                    animeSchedule = airingAnime[index],
-                    navController = navController,
-                    context = context
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun AiringMyListEmptyMessage() {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .padding(horizontal = 16.dp, vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = "Nothing from your list is airing soon",
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "Turn off \"only from my list\" in Settings to see all upcoming episodes.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@SuppressLint("DefaultLocale")
-@Composable
-fun AiringAnimeCardLandscape(
-    animeSchedule: AiringSchedule,
-    navController: NavHostController,
-    context: Context
-) {
-    val media = animeSchedule.media
-    val imageRequest = ImageRequest.Builder(context)
-        .data(media.coverImage?.large)
-        .memoryCachePolicy(CachePolicy.ENABLED)
-        .diskCachePolicy(CachePolicy.ENABLED)
-        .crossfade(true)
-        .build()
-
-    val calendarIcon = painterResource(id = R.drawable.ic_calendar)
-    val clockIcon = painterResource(id = R.drawable.ic_clock)
-
-    val animeColor = remember(media.coverImage?.color) {
-        val colorString = media.coverImage?.color?.takeIf { it.isNotBlank() && it != "null" } ?: ""
-        colorFromString(colorString).takeIf { colorString.isNotEmpty() } ?: Color.LightGray
-    }
-
-    val readableDate = animeSchedule.airingAt?.let {
-        airingAt(it)
-    }
-
-    Card(
-        modifier = Modifier
-            .width(300.dp)
-            .height(180.dp)
-            .clickable { media.id?.let { navigateToAnimeDetails(it, navController) } },
-        shape = RoundedCornerShape(12.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-    ) {
-        Row(modifier = Modifier.fillMaxSize()) {
-            AsyncImage(
-                model = imageRequest,
-                contentDescription = "Anime Cover",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .width(140.dp)
-                    .fillMaxHeight()
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                Column {
-                    Text(
-                        text = media.title?.userPreferred.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = animeColor,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(end = 32.dp),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
+            val wash = if (ink.luminance() > 0.5f) Color.Black else Color.White
+            Box(Modifier.fillMaxWidth().clip(FeatureShape).background(theme.surfaceContainerLow)) {
+                if (banner != null) {
+                    AsyncImage(
+                        model = banner, contentDescription = "View profile banner", imageLoader = imageLoader,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize().clickable { fullscreen = true }
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Episode: ${animeSchedule.episode}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Row(modifier = Modifier.padding(top = 3.dp)) {
-                        Icon(
-                            painter = calendarIcon,
-                            contentDescription = "Calendar Icon",
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .requiredSize(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (readableDate != null) {
-                            Text(
-                                text = String.format(" : %02d/%02d ", readableDate.dayOfMonth, readableDate.monthValue),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    Row(modifier = Modifier.padding(top = 3.dp)) {
-                        Icon(
-                            painter = clockIcon,
-                            contentDescription = "Calendar Icon",
-                            modifier = Modifier
-                                .padding(top = 2.dp)
-                                .requiredSize(16.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        if (readableDate != null) {
-                            Text(
-                                text = String.format(" : %02d:%02d", readableDate.hour, readableDate.minute),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
+                    Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
+                        listOf(wash.copy(alpha = 0.82f), wash.copy(alpha = 0.58f), wash.copy(alpha = 0.22f))
+                    )))
                 }
-
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
+                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 22.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Filled.Star,
-                            contentDescription = "Rating",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
+                    Artwork(
+                        user.avatar, user.name.usable() ?: "Me",
+                        Modifier.size(54.dp).clip(CircleShape)
+                            .border(2.dp, getColorHex(user.profileColor.orEmpty(), theme.primary), CircleShape)
+                            .clickable(onClickLabel = "Open profile") { navigate("profile") }
+                    )
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(
-                            text = "${media.averageScore}%",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            user.name.usable() ?: "MyAni", color = ink, fontWeight = FontWeight.ExtraBold,
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis
                         )
+                        val stats = listOfNotNull(
+                            user.animeEpisodesWatched.usable()?.let { "${formatNumber(it)} episodes" },
+                            user.mangaChaptersRead.usable()?.let { "${formatNumber(it)} chapters" }
+                        )
+                        if (stats.isNotEmpty()) Text(
+                            stats.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = ink
+                        )
+                    }
+                    IconButton(
+                        onClick = { navigate("notifications") },
+                        modifier = Modifier.background(wash.copy(alpha = 0.66f), CircleShape)
+                    ) { Icon(Icons.Outlined.Notifications, "Notifications", tint = ink) }
+                }
+            }
+        } else {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    buildAnnotatedString {
+                        append("My")
+                        withStyle(SpanStyle(color = theme.primary)) { append("Ani") }
+                    },
+                    Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge,
+                    color = theme.onBackground, letterSpacing = (-1.6).sp, fontWeight = FontWeight.Black
+                )
+                TextButton(onClick = { navigate("login") }) { Text("Sign in") }
+                IconButton(onClick = { navigate("settings") }) {
+                    Icon(Icons.Outlined.Settings, "Settings", tint = theme.onBackground)
+                }
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(CircleShape)
+                .background(theme.surfaceContainer)
+                .clickable(role = Role.Button) { navigate("explore") }
+                .padding(horizontal = 18.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Search, null, tint = theme.primary)
+            Text(
+                "Search anime, manga, studios…", Modifier.weight(1f), color = theme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(18.dp), tint = theme.primary)
+        }
+    }
+    if (fullscreen && banner != null) FullscreenImageViewer(banner) { fullscreen = false }
+}
+
+@Composable
+private fun AiringSection(
+    schedule: List<AiringSchedule>,
+    listEmpty: Boolean,
+    onSettings: () -> Unit,
+    onOpen: (Int) -> Unit,
+    onEdit: (Int) -> Unit
+) {
+    val pager = rememberPagerState { schedule.size }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = CatalogGutter),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            CatalogHeading("Airing soon", Modifier.weight(1f))
+            if (schedule.size > 1) {
+                val position = (pager.currentPage + 1).coerceAtMost(schedule.size)
+                Box(Modifier.width(56.dp).height(4.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                    Box(Modifier.fillMaxHeight().fillMaxWidth(position.toFloat() / schedule.size)
+                        .background(MaterialTheme.colorScheme.primary))
+                }
+                Text(
+                    "$position / ${schedule.size}", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+        when {
+            listEmpty -> Column(
+                Modifier.padding(horizontal = CatalogGutter).fillMaxWidth().clip(FeatureShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(18.dp)
+            ) {
+                Text("Nothing from your list is airing soon.", color = MaterialTheme.colorScheme.onBackground,
+                    style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onSettings) { Text("Change airing preferences") }
+            }
+            schedule.isEmpty() -> Box(
+                Modifier.fillMaxWidth().height(AiringCardHeight).padding(horizontal = CatalogGutter).clip(AiringCardShape)
+            ) { ShimmerAnimationBanner() }
+            else -> BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val available = maxWidth - CatalogGutter * 2
+                val count = if (available >= 640.dp && schedule.size > 1) 2 else 1
+                HorizontalPager(
+                    state = pager,
+                    pageSize = PageSize.Fixed((available - 12.dp * (count - 1)) / count),
+                    pageSpacing = 12.dp,
+                    contentPadding = PaddingValues(horizontal = CatalogGutter)
+                ) { index ->
+                    val entry = schedule[index]
+                    AiringAnimeCard(entry, onLongClick = { entry.media.id?.let(onEdit) }) {
+                        entry.media.id?.let(onOpen)
                     }
                 }
             }
@@ -661,168 +311,63 @@ fun AiringAnimeCardLandscape(
 }
 
 @Composable
-fun SimpleSearchBar(navController: NavController) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-            .height(52.dp)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
-            .clickable { navController.navigate("explore") }
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = Icons.Default.Search,
-                contentDescription = "Search Icon",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = "Search for everything",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-            )
-        }
-    }
-}
-
-
-@Composable
-fun AnimeListSection(
+private fun AnimeShelf(
     title: String,
-    animeList: List<Media>,
-    isLoading: Boolean,
-    navController: NavHostController,
-    seeAllClick: () -> Unit,
-    context: Context
+    media: List<Media>,
+    loading: Boolean,
+    subtitle: String? = null,
+    onAll: () -> Unit,
+    onOpen: (Int) -> Unit,
+    onEdit: (Int) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 12.dp)
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold
-                ),
-                color = MaterialTheme.colorScheme.onBackground
-            )
-            TextButton(onClick = seeAllClick) {
-                Text("See All", color = MaterialTheme.colorScheme.onSurface)
+            Column(Modifier.weight(1f)) {
+                CatalogHeading(title)
+                subtitle?.let {
+                    Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            TextButton(onClick = onAll) {
+                Text("See all")
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(19.dp))
             }
         }
-        Spacer(modifier = Modifier.height(8.dp))
-        if (isLoading) {
-            ShimmerAnimeLoadingList()
-        } else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(
-                    count = animeList.size,
-                    key = { index -> animeList[index].id!! }
-                ) { index ->
+        LazyRow(
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = CatalogGutter)
+        ) {
+            if (loading && media.isEmpty()) {
+                items(4) {
+                    Box(
+                        Modifier.size(mediaCoverImageWidth, mediaCoverImageHeight).clip(RoundedCornerShape(12.dp))
+                    ) { ShimmerAnimationBanner() }
+                }
+            } else {
+                items(media) { anime ->
                     AnimeCard(
-                        title = animeList[index].title?.userPreferred,
-                        navController = navController,
-                        context = context,
-                        id = animeList[index].id!!,
-                        coverImage = animeList[index].coverImage?.large,
-                        score = animeList[index].meanScore
-                    )
+                        coverImage = anime.coverImage?.large.usable() ?: anime.coverImage?.medium,
+                        title = anime.title.displayTitle(),
+                        score = anime.meanScore?.takeIf { it > 0 } ?: anime.averageScore,
+                        onLongClick = { anime.id?.let(onEdit) }
+                    ) { anime.id?.let(onOpen) }
                 }
             }
         }
     }
-}
-
-@Composable
-fun ShimmerAnimeLoadingList() {
-    LazyRow(
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        items(5) {
-            ShimmerAnimeLoadingCard()
-        }
-    }
-}
-
-@Composable
-fun ShimmerAnimeLoadingCard() {
-    Card(
-        modifier = Modifier
-            .width(140.dp)
-            .height(220.dp),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        ShimmerAnimation(modifier = Modifier.fillMaxSize())
-    }
-}
-
-@Composable
-fun ShimmerAnimation(
-    modifier: Modifier = Modifier,
-    durationMillis: Int = 1000,
-    minAlpha: Float = 0.2f,
-    maxAlpha: Float = 0.9f
-) {
-    val transition = rememberInfiniteTransition(label = "")
-    val alpha by transition.animateFloat(
-        initialValue = minAlpha,
-        targetValue = maxAlpha,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis),
-            repeatMode = RepeatMode.Reverse
-        ), label = ""
-    )
-    Box(
-        modifier = modifier
-            .background(Color.LightGray.copy(alpha = alpha))
-    )
 }
 
 @Composable
 fun ShimmerAnimationBanner() {
-    val shimmerColors = listOf(
-        Color.LightGray.copy(alpha = 0.6f),
-        Color.LightGray.copy(alpha = 0.2f),
-        Color.LightGray.copy(alpha = 0.6f),
+    val transition = rememberInfiniteTransition(label = "Loading")
+    val alpha by transition.animateFloat(
+        initialValue = 0.35f, targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(tween(850), RepeatMode.Reverse),
+        label = "Placeholder opacity"
     )
-
-    val transition = rememberInfiniteTransition(label = "")
-    val translateAnim = transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1000f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 1200, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ), label = ""
-    )
-
-    val brush = Brush.linearGradient(
-        colors = shimmerColors,
-        start = Offset.Zero,
-        end = Offset(x = translateAnim.value, y = translateAnim.value)
-    )
-
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(brush)
-    )
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = alpha)))
 }

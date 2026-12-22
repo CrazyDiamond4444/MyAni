@@ -34,6 +34,9 @@ fun StaffDetailsQuery.Data.convert() : com.example.myani.data.response.StaffDeta
             alternative = (this.Staff?.name?.alternative ?: "").toString()
         ),
         isFavourite = this.Staff?.isFavourite == true,
+        isFavouriteBlocked = this.Staff?.isFavouriteBlocked == true,
+        occupations = this.Staff?.primaryOccupations?.filterNotNull().orEmpty(),
+        language = this.Staff?.languageV2,
         favourites = this.Staff?.favourites ?: 0,
         age = this.Staff?.age ?: 0,
         bloodType = this.Staff?.bloodType ?: "Unknown",
@@ -151,6 +154,7 @@ fun StaffMediaQuery.Data.convert() : StaffMedia {
                 id = it.id ?: 0,
                 node = StaffMediaNode(
                     id = it.node?.id ?: 0,
+                    isAdult = it.node?.isAdult == true,
                     title = Title(
                         romaji = it.node?.title?.romaji ?: "",
                         english = it.node?.title?.english ?: "",

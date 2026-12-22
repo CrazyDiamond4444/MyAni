@@ -21,8 +21,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.view.WindowInsetsControllerCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -79,6 +80,7 @@ import com.example.myani.ui.settings.SettingsViewModel
 import com.example.myani.ui.staff.StaffDetailViewModel
 import com.example.myani.ui.staff.StaffDetailViewModelFactory
 import com.example.myani.ui.staff.StaffScreenRewrite
+import com.example.myani.ui.studio.StudioScreen
 import com.example.myani.ui.thread.ThreadView
 import com.example.myani.ui.thread.ThreadViewModel
 import com.example.myani.ui.thread.ThreadViewModelFactory
@@ -162,7 +164,7 @@ fun ProvideApolloClient(
 
     // The shared client reads the token per request; drop cached responses when the account changes.
     LaunchedEffect(user.token) {
-        apolloClient.apolloStore.clearAll()
+        if (userViewModel.accountChanged(user.token)) apolloClient.apolloStore.clearAll()
     }
 
 
@@ -170,7 +172,8 @@ fun ProvideApolloClient(
 
 
     LaunchedEffect(Unit) {
-        if (user.token != null) {
+        if (user.token != null && !userViewModel.viewerRefreshed) {
+            userViewModel.viewerRefreshed = true
             updateViewer(userViewModel, apolloClient)
         }
     }
@@ -188,6 +191,21 @@ fun ProvideApolloClient(
     )
 }
 
+/**
+ * Opens a page from a notification or link. `launchSingleTop` doesn't work for this: it treats
+ * "animeDetails/1" and "animeDetails/2" as the same screen and keeps showing the first one.
+ * If exactly this page is already open it is replaced, so it shows what the notification is about.
+ */
+private fun NavHostController.openPage(route: String) {
+    val current = currentBackStackEntry
+    // Every page that takes an argument here takes a single integer id.
+    val currentRoute = current?.destination?.route?.replace(Regex("\\{(\\w+)\\}")) {
+        current.arguments?.getInt(it.groupValues[1]).toString()
+    }
+    navigate(route) {
+        if (current != null && currentRoute == route) popUpTo(current.destination.id) { inclusive = true }
+    }
+}
 
 @Composable
 fun MyApp(
@@ -203,7 +221,7 @@ fun MyApp(
 
     LaunchedEffect(pendingDeepLinkRoute) {
         pendingDeepLinkRoute?.let { route ->
-            navController.navigate(route) { launchSingleTop = true }
+            navController.openPage(route)
             onDeepLinkHandled()
         }
     }
@@ -267,8 +285,8 @@ fun MyApp(
                 HomeView(
                     navController = navController,
                     imageLoader = imageLoader,
-                    isAdult = isAdult,
                     user = user,
+                    apolloClient = apolloClient,
                     viewModel = homeViewModel
                 )
             }
@@ -287,8 +305,8 @@ fun MyApp(
                 HomeView(
                     navController = navController,
                     imageLoader = imageLoader,
-                    isAdult = isAdult,
                     user = user,
+                    apolloClient = apolloClient,
                     viewModel = homeViewModel
                 )
             }
@@ -381,6 +399,7 @@ fun MyApp(
                 CharacterDetailScreenRewrite(
                     viewModel = viewModel,
                     characterId = characterId,
+                    showAdult = isAdult,
                     onBackPress = { navController.popBackStack() },
                     navController = navController,
                     apolloClient = apolloClient,
@@ -399,8 +418,21 @@ fun MyApp(
                     viewModel = viewModel,
                     apolloClient = apolloClient,
                     staffId = staffId,
+                    showAdult = isAdult,
                     onBack = { navController.popBackStack() },
                     navController = navController
+                )
+            }
+
+            composable(
+                route = "studio/{studioId}",
+                arguments = listOf(navArgument("studioId") { type = NavType.IntType })
+            ) {
+                StudioScreen(
+                    viewModel = hiltViewModel(),
+                    apolloClient = apolloClient,
+                    navController = navController,
+                    showAdult = isAdult
                 )
             }
 

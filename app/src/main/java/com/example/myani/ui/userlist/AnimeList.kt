@@ -48,8 +48,9 @@ fun UserAnimeListScreen(
 
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    if (uiState.animeList == null) {
-        viewModel.fetchAnimeList(userId = userId)
+    // From an effect, not from composition: a failed load recomposes, which would refetch forever.
+    LaunchedEffect(viewModel, userId) {
+        if (viewModel.uiState.value.animeList == null) viewModel.fetchAnimeList(userId = userId)
     }
 
     AnimeListContent(
@@ -77,7 +78,7 @@ fun AnimeListContent(
     }
 
     when {
-        uiState.isLoading && uiState.animeList == null -> {
+        uiState.animeList == null && uiState.error == null -> {
             LoadingScreen()
         }
         uiState.animeList != null ->
@@ -93,7 +94,9 @@ fun AnimeListContent(
                     userId = userId
                 )
             }
-        else -> com.example.myani.ui.ErrorScreen("Error loading anime list\n${uiState.error}")
+        else -> com.example.myani.ui.ErrorScreen("Error loading anime list\n${uiState.error}") {
+            viewModel.fetchAnimeList(userId = userId)
+        }
     }
 }
 
