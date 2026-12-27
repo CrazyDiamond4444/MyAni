@@ -70,9 +70,11 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.CircleCropTransformation
 import com.example.NotificationsQuery
+import com.example.myani.data.notification.toAppNotification
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.ui.ErrorScreen
+import com.example.myani.ui.moderation.LocalModeration
 import com.example.type.ActivityReplyLikeNotification
 import com.example.type.ActivityReplyNotification
 import java.text.SimpleDateFormat
@@ -159,6 +161,7 @@ fun NotificationScreen(
                 )
             }
         }
+        val moderation = LocalModeration.current
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),
@@ -166,7 +169,7 @@ fun NotificationScreen(
         ) {
             val allNotifications = notifications.notification?.Page?.notifications ?: emptyList()
 
-            val filteredNotifications = allNotifications.filter { notification ->
+            val filteredNotifications = allNotifications.filterNot { moderation.hides(it?.toAppNotification()?.userId) }.filter { notification ->
                 when (selectedFilter) {
                     NotificationFilter.ALL -> true
                     NotificationFilter.AIRING -> notification?.onAiringNotification != null
@@ -1143,13 +1146,22 @@ fun getNotificationClick(notification: NotificationsQuery.Notification?, navCont
         return
     }
 
+    val activityId = notification?.run {
+        onActivityMessageNotification?.activityId ?: onActivityMentionNotification?.activityId
+            ?: onActivityReplyNotification?.activityId ?: onActivityReplySubscribedNotification?.activityId
+            ?: onActivityLikeNotification?.activityId ?: onActivityReplyLikeNotification?.activityId
+    }
+    if (activityId != null) {
+        navController.navigate("activity/$activityId")
+        return
+    }
+
     when {
         notification?.onAiringNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onAiringNotification.animeId)
         notification?.onFollowingNotification != null -> navController.navigate("profile2/${notification.onFollowingNotification.userId}")
         notification?.onMediaDataChangeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaDataChangeNotification.mediaId)
         notification?.onMediaMergeNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onMediaMergeNotification.mediaId)
         notification?.onRelatedMediaAdditionNotification != null -> navigateToAnimeDetails(navController = navController, mediaId = notification.onRelatedMediaAdditionNotification.mediaId)
-        // Activity notifications (messages, replies, likes, mentions) have no activity screen to open yet.
         else -> Unit
     }
 }

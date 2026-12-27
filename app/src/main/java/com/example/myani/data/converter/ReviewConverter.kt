@@ -24,6 +24,9 @@ fun ReviewQuery.Data.converter(): Review {
                 medium = this.Review?.user?.avatar?.medium ?: ""
             )
         ),
-        ratingAmount = this.Review?.ratingAmount ?: 0
+        ratingAmount = this.Review?.ratingAmount ?: 0,
+        mediaId = this.Review?.media?.id,
+        mediaTitle = this.Review?.media?.title?.userPreferred,
+        mediaCover = this.Review?.media?.coverImage?.large
     )
 }

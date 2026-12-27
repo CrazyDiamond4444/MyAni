@@ -1,6 +1,7 @@
 package com.example.myani.data.converter
 
 import com.example.AnimeListCollectionQuery
+import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.Entry
 import com.example.myani.data.response.Lists
 import com.example.myani.data.response.Media
@@ -37,11 +38,14 @@ fun AnimeListCollectionQuery.Data.convert(): MediaList? {
                             genres = it?.media?.genres?.filterNotNull() ?: listOf(),
                             format = it?.media?.format?.toString() ?: "",
                             episodes = it?.media?.episodes ?: 0,
-                            nextAiringEpisode = com.example.myani.data.response.NextAiringEpisode(
-                                airingAt = it?.media?.nextAiringEpisode?.airingAt ?: 0,
-                                episode = it?.media?.nextAiringEpisode?.episode,
-                                timeUntilAiring = it?.media?.nextAiringEpisode?.timeUntilAiring ?: 0
-                            ),
+                            // Airing shows don't always have a next episode scheduled.
+                            nextAiringEpisode = it?.media?.nextAiringEpisode?.let { next ->
+                                com.example.myani.data.response.NextAiringEpisode(
+                                    airingAt = next.airingAt,
+                                    episode = next.episode,
+                                    timeUntilAiring = next.timeUntilAiring
+                                )
+                            },
                             isFavourite = it?.media?.isFavourite ?: false,
                             isFavouriteBlocked = it?.media?.isFavouriteBlocked ?: false,
                             mediaListEntry = com.example.myani.data.response.MediaListEntry(
@@ -68,10 +72,15 @@ fun AnimeListCollectionQuery.Data.convert(): MediaList? {
                                 ),
                                 updatedAt = it?.media?.mediaListEntry?.updatedAt,
                                 createdAt = it?.media?.mediaListEntry?.createdAt,
+                                notes = it?.media?.mediaListEntry?.notes,
                             ),
                             meanScore = it?.media?.meanScore ?: 0
                         ),
                         repeat = it?.repeat ?: 0,
+                        updatedAt = it?.updatedAt,
+                        createdAt = it?.createdAt,
+                        startedAt = it?.startedAt?.let { date -> DateNullable(date.day, date.month, date.year) },
+                        completedAt = it?.completedAt?.let { date -> DateNullable(date.day, date.month, date.year) },
                     )
 
                 } ?: emptyList(),

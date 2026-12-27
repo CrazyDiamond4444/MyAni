@@ -1,97 +1,61 @@
 package com.example.myani.ui.media.review
 
-import com.example.myani.ui.theme.appColors
-import android.widget.Toast
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.ripple
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
-import com.example.myani.R
 import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.response.MediaThread
 import com.example.myani.helper.LikeDiscussion
-import com.example.myani.helper.RateReview
-import com.example.myani.helper.detectPressAndNavigate
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.media.SegmentedButton
-import com.example.myani.ui.media.SegmentedButtonItem
-import com.example.myani.ui.profile.TopBar
-import com.example.type.ReviewRating
+import com.example.myani.ui.items.*
+import com.example.myani.ui.moderation.LocalModeration
+import com.example.myani.ui.moderation.ModerationMenu
+import com.example.myani.ui.moderation.Reportable
+import com.example.myani.utils.ANILIST_REVIEW_URL
+import com.example.myani.utils.ANILIST_THREAD_URL
 import com.example.type.ReviewSort
 import com.example.type.ThreadSort
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val reviewSorts = listOf(
+    "Newest" to ReviewSort.CREATED_AT_DESC,
+    "Oldest" to ReviewSort.CREATED_AT,
+    "Highest score" to ReviewSort.SCORE_DESC,
+    "Lowest score" to ReviewSort.SCORE,
+    "Most helpful" to ReviewSort.RATING_DESC,
+    "Least helpful" to ReviewSort.RATING
+)
+
+private val threadSorts = listOf(
+    "Newest" to ThreadSort.CREATED_AT_DESC,
+    "Oldest" to ThreadSort.CREATED_AT,
+    "Latest reply" to ThreadSort.REPLIED_AT_DESC,
+    "Oldest reply" to ThreadSort.REPLIED_AT,
+    "Most viewed" to ThreadSort.VIEW_COUNT_DESC,
+    "Least viewed" to ThreadSort.VIEW_COUNT
+)
+
 @Composable
 fun ReviewsSection(
     viewModel: MediaReviewViewModel,
@@ -99,706 +63,210 @@ fun ReviewsSection(
     apolloClient: ApolloClient,
     navController: NavController
 ) {
+    var showReviews by rememberSaveable { mutableStateOf(true) }
+    var reviewSort by rememberSaveable { mutableIntStateOf(0) }
+    var threadSort by rememberSaveable { mutableIntStateOf(0) }
 
-    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-    var selectedOption by rememberSaveable { mutableStateOf("Newest") }
-    var selectedOption2 by rememberSaveable { mutableStateOf("Newest") }
-    val reviewScrollState = rememberLazyStaggeredGridState()
-    val discussionScrollState = rememberLazyStaggeredGridState()
+    LaunchedEffect(animeId) { viewModel.loadMediaIfNeeded(animeId) }
 
-    LaunchedEffect(animeId) {
-        viewModel.loadMediaIfNeeded(animeId)
-    }
+    val reviews by viewModel.mediaReviews.collectAsStateWithLifecycle()
+    val reviewsLoading by viewModel.isReviewLoading.collectAsStateWithLifecycle()
+    val reviewsError by viewModel.ReviewError.collectAsStateWithLifecycle()
+    val moreReviews by viewModel.hasNextPage.collectAsStateWithLifecycle()
 
+    val threads by viewModel.mediaDiscussions.collectAsStateWithLifecycle()
+    val threadsLoading by viewModel.isDiscussionLoading.collectAsStateWithLifecycle()
+    val threadsError by viewModel.discussionError.collectAsStateWithLifecycle()
+    val moreThreads by viewModel.hasNextDiscussionPage.collectAsStateWithLifecycle()
 
-    val reviews by viewModel.mediaReviews.collectAsState()
-    val isLoading by viewModel.isReviewLoading.collectAsState()
-    val error by viewModel.ReviewError.collectAsState()
-    val hasNextPage by viewModel.hasNextPage.collectAsState()
+    val openProfile: (Int) -> Unit = { navController.navigate("profile2/$it") }
 
-    val discussions by viewModel.mediaDiscussions.collectAsState()
-    val discussionsLoading by viewModel.isDiscussionLoading.collectAsState()
-    val discussionsError by viewModel.discussionError.collectAsState()
-    val discussionsHasNextPage by viewModel.hasNextDiscussionPage.collectAsState()
-
-    Scaffold(
-        topBar = {
-            TopBar(onBackPress = { navController.popBackStack() }, title = when(selectedIndex) {
-                0 -> "Reviews"
-                else -> "Discussion"
-            })
-        },
-        modifier = Modifier.fillMaxSize()
-    ) {
-        Column(Modifier.padding(it)) {
-            SegmentedButton(
-                modifier = Modifier.padding(16.dp),
-                items = listOf(
-                    SegmentedButtonItem(R.drawable.ic_reviews, "Reviews"),
-                    SegmentedButtonItem(R.drawable.ic_profile, "Discussion")
-                ),
-                selectedItemIndex = selectedIndex,
-                onItemSelected = { selectedIndex = it }
-            )
-
-            SortReviews(
-                options =
-                    if (selectedIndex == 0) {
-                        listOf(
-                            "Newest",
-                            "Oldest",
-                            "Highest Score",
-                            "Lowest Score",
-                            "Highest Rated",
-                            "Lowest Rated"
-                        )
-                    } else {
-                        listOf(
-                            "Newest",
-                            "Oldest",
-                            "Replied Newest",
-                            "Replied Oldest",
-                            "View Count Desc.",
-                            "View Count Asc."
-                        )
-                    },
-                selectedOption = if (selectedIndex == 0) selectedOption else selectedOption2,
-                onOptionSelected = {
-                    if (selectedIndex == 0) {
-                        selectedOption = it
-                        reviewSortFunc(viewModel, animeId, selectedOption)
-                    }
-                    else {
-                        selectedOption2 = it
-                        discussionSortFunc(viewModel, animeId, selectedOption2)
-                    }
-                }
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            if (selectedIndex == 0 && isLoading && reviews.isEmpty()) {
-                CircularProgressIndicator(
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                )
-            }
-            else if (selectedIndex == 0 && reviews.isEmpty() && error != "") {
-                ErrorScreen(error) { reviewSortFunc(viewModel, animeId, selectedOption) }
-            }
-            else if (selectedIndex == 0) {
-                LazyVerticalStaggeredGrid(
-                    columns = StaggeredGridCells.Fixed(2),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalItemSpacing = 12.dp,
-                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                    state = reviewScrollState
-                ) {
-                    items(reviews.size) {
-                        ReviewCard(review = reviews[it], apolloClient, navController)
-
-                        if (it == reviews.size - 4 && !isLoading && hasNextPage) {
-                            reviewSortFuncNextPages(viewModel, animeId, selectedOption)
-                        }
-                    }
-                }
-            }
-            else if (selectedIndex == 1) {
-
-                if (discussionsLoading && discussions.isEmpty()) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.align(Alignment.CenterHorizontally)
-                    )
-                } else if (discussions.isEmpty() && discussionsError != "") {
-                    ErrorScreen(discussionsError) { discussionSortFunc(viewModel, animeId, selectedOption2) }
-                } else {
-                    LazyVerticalStaggeredGrid(
-                        columns = StaggeredGridCells.Fixed(2),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalItemSpacing = 12.dp,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-                        state = discussionScrollState
-                    ) {
-                        items(discussions.size) {
-                            DiscussionCard(discussion = discussions[it], apolloClient, navController)
-
-                            if (it == discussions.size - 4 && !discussionsLoading && discussionsHasNextPage) {
-                                discussionSortFuncNextPages(viewModel, animeId, selectedOption2)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-@Composable
-fun SortReviews(options: List<String>, selectedOption: String, onOptionSelected: (String) -> Unit) {
-
-    var expanded by remember { mutableStateOf(false) }
-
-
-    Column(modifier = Modifier
-        .wrapContentWidth()
-        .padding(vertical = 4.dp, horizontal = 16.dp)) {
-        Text(text = "Sort By", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-        Box(modifier = Modifier.wrapContentWidth()) {
-            OutlinedButton(
-                onClick = { expanded = true },
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .height(40.dp)
-            ) {
-                Text(
-                    selectedOption,
-                    textAlign = TextAlign.Start,
-                    fontSize = 14.sp
-                )
-                Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(20.dp))
-            }
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier
-                    .wrapContentWidth()
-                    .heightIn(max = 200.dp)
-            ) {
-                options.forEach { option ->
-                    DropdownMenuItem(
-                        text = { Text(option, fontSize = 14.sp) },
-                        onClick = {
-                            onOptionSelected(option)
-                            expanded = false
-                        }
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ReviewCard(review: MediaReviewEdge, apolloClient: ApolloClient, navController: NavController) {
-
-    val isPressed = remember { mutableStateOf(false) }
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed.value) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
-        label = "card_scale"
-    )
-
-    val elevation by animateDpAsState(
-        targetValue = if (isPressed.value) 2.dp else 8.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
-        label = "card_elevation"
-    )
-
-    val reviewId = remember { review.id }
-
-    var userRating by remember {
-        mutableStateOf(review.userRating)
-    }
-
-    var upVotes by remember {
-        mutableIntStateOf(review.rating)
-    }
-
-    var downVotes by remember {
-        mutableIntStateOf(review.ratingAmount - review.rating)
-    }
-
-    val appColors = MaterialTheme.appColors
-    val getScoreColor: (Int) -> Color = { score ->
-        when(score) {
-            in 90..100 -> appColors.scoreExcellent
-            in 76..89 -> appColors.scoreGood
-            in 70..75 -> appColors.scoreAverage
-            in 60..69 -> appColors.scoreMixed
-            else -> appColors.scorePoor
-        }
-    }
-
-    Card(
-        modifier = Modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .detectPressAndNavigate(
-                onPress = { isPressed.value = true },
-                onRelease = { isPressed.value = false }
-            ) {
-                navController.navigate("review_detail/${reviewId}")
-            },
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.appColors.cardContainer
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.appColors.cardBorder)
-    ) {
-        Column(
-            Modifier
-                .padding(horizontal = 16.dp, vertical = 12.dp)
-                .fillMaxSize()
+    PageFrame("Community", onBack = { navController.popBackStack() }) {
+        Row(
+            Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .clickable(
-                        indication = ripple(color = MaterialTheme.appColors.cardHighlight),
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) {
-                        navController.navigate("profile2/${review.user.id}")
-                    },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AsyncImage(
-                    model = review.user.avatar?.medium,
-                    contentDescription = "user avatar",
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, MaterialTheme.appColors.cardHighlight, CircleShape)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    review.user.name?.let {
-                        Text(
-                            text = it,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.appColors.textStrong,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Text(
-                        text = formatCreatedAt(review.createdAt),
-                        color = MaterialTheme.appColors.textMuted,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
+            FilterChip(showReviews, { showReviews = true }, { Text("Reviews") })
+            FilterChip(!showReviews, { showReviews = false }, { Text("Discussions") })
+            Spacer(Modifier.weight(1f))
+            if (showReviews) SortMenu(reviewSorts.map { it.first }, reviewSort) {
+                reviewSort = it
+                viewModel.fetchMediaReviews(animeId, reviewSorts[it].second, notNewSort = false)
+            } else SortMenu(threadSorts.map { it.first }, threadSort) {
+                threadSort = it
+                viewModel.fetchMediaDiscussions(animeId, threadSorts[it].second, notNewSort = false)
             }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            Text(
-                text = review.summary,
-                color = MaterialTheme.appColors.textNormal,
-                style = MaterialTheme.typography.bodyMedium,
-                lineHeight = 20.sp,
-                maxLines = 4,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Voting section
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // Voting buttons
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    // Upvote section
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .background(
-                                if (userRating?.rawValue == "UP_VOTE")
-                                    MaterialTheme.appColors.positiveContainer
-                                else
-                                    Color.Transparent,
-                                RoundedCornerShape(20.dp)
-                            )
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable(
-                                indication = ripple(
-                                    bounded = false,
-                                    radius = 20.dp,
-                                    color = MaterialTheme.appColors.positive
-                                ),
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    if (userRating?.rawValue != "UP_VOTE") {
-                                        if (RateReview(
-                                                review.id,
-                                                ReviewRating.UP_VOTE,
-                                                apolloClient
-                                            )
-                                        ) {
-                                            if (userRating?.rawValue == "DOWN_VOTE") {
-                                                downVotes--
-                                            }
-                                            userRating = ReviewRating.UP_VOTE
-                                            upVotes++
-                                        }
-                                    } else {
-                                        if (RateReview(
-                                                review.id,
-                                                ReviewRating.NO_VOTE,
-                                                apolloClient
-                                            )
-                                        ) {
-                                            userRating = ReviewRating.NO_VOTE
-                                            upVotes--
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ThumbUp,
-                            contentDescription = "Helpful",
-                            tint = if (userRating?.rawValue == "UP_VOTE")
-                                MaterialTheme.appColors.positive
-                            else
-                                MaterialTheme.appColors.textMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = formatCount(upVotes),
-                            color = if (userRating?.rawValue == "UP_VOTE")
-                                MaterialTheme.appColors.positive
-                            else
-                                MaterialTheme.appColors.textMuted,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (userRating?.rawValue == "UP_VOTE")
-                                FontWeight.Medium
-                            else
-                                FontWeight.Normal
-                        )
-                    }
-
-                    // Downvote section
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .background(
-                                if (userRating?.rawValue == "DOWN_VOTE")
-                                    MaterialTheme.appColors.negativeContainer
-                                else
-                                    Color.Transparent,
-                                RoundedCornerShape(20.dp)
-                            )
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable(
-                                indication = ripple(
-                                    bounded = false,
-                                    radius = 20.dp,
-                                    color = MaterialTheme.appColors.negative
-                                ),
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    if (userRating?.rawValue != "DOWN_VOTE") {
-                                        if (RateReview(
-                                                review.id,
-                                                ReviewRating.DOWN_VOTE,
-                                                apolloClient
-                                            )
-                                        ) {
-                                            if (userRating?.rawValue == "UP_VOTE") {
-                                                upVotes--
-                                            }
-                                            userRating = ReviewRating.DOWN_VOTE
-                                            downVotes++
-                                        }
-                                    } else {
-                                        if (RateReview(
-                                                review.id,
-                                                ReviewRating.NO_VOTE,
-                                                apolloClient
-                                            )
-                                        ) {
-                                            userRating = ReviewRating.NO_VOTE
-                                            downVotes--
-                                        }
-                                    }
-                                }
-                            }
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_thumb_down),
-                            contentDescription = "Not helpful",
-                            tint = if (userRating?.rawValue == "DOWN_VOTE")
-                                MaterialTheme.appColors.negative
-                            else
-                                MaterialTheme.appColors.textMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = formatCount(downVotes),
-                            color = if (userRating?.rawValue == "DOWN_VOTE")
-                                MaterialTheme.appColors.negative
-                            else
-                                MaterialTheme.appColors.textMuted,
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = if (userRating?.rawValue == "DOWN_VOTE")
-                                FontWeight.Medium
-                            else
-                                FontWeight.Normal
-                        )
-                    }
-                }
-                // Score badge
-                Box(
-                    modifier = Modifier
-                        .background(
-                            getScoreColor(review.score).copy(alpha = 0.15f),
-                            RoundedCornerShape(20.dp)
-                        )
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = "${review.score}",
-                            style = MaterialTheme.typography.labelMedium.copy(
-                                color = getScoreColor(review.score),
-                                fontWeight = FontWeight.Bold
-                            )
-                        )
-                    }
-                }
+        }
+        // Keyed so each list keeps its own scroll position.
+        val saved = rememberSaveableStateHolder()
+        val moderation = LocalModeration.current
+        saved.SaveableStateProvider(showReviews) {
+            if (showReviews) PostList(
+                posts = reviews, id = { it.id }, hidden = { moderation.hides(it.user.id) },
+                loading = reviewsLoading, error = reviewsError, hasMore = moreReviews,
+                empty = "No reviews yet.",
+                onRetry = { viewModel.fetchMediaReviews(animeId, reviewSorts[reviewSort].second, notNewSort = false) },
+                onMore = { viewModel.fetchMediaReviewsNextPages(animeId, reviewSorts[reviewSort].second) }
+            ) { review ->
+                ReviewCard(review, apolloClient, openProfile) { navController.navigate("review_detail/${review.id}") }
+            } else PostList(
+                posts = threads, id = { it.id }, hidden = { moderation.hides(it.user.id) },
+                loading = threadsLoading, error = threadsError, hasMore = moreThreads,
+                empty = "No discussions yet.",
+                onRetry = { viewModel.fetchMediaDiscussions(animeId, threadSorts[threadSort].second, notNewSort = false) },
+                onMore = { viewModel.fetchMediaDiscussionsNextPages(animeId, threadSorts[threadSort].second) }
+            ) { thread ->
+                ThreadCard(thread, apolloClient, openProfile) { navController.navigate("thread/${thread.id}") }
             }
         }
     }
 }
 
 @Composable
-fun DiscussionCard(
-    discussion: MediaThread,
-    apolloClient: ApolloClient,
-    navController: NavController
+private fun <T> PostList(
+    posts: List<T>,
+    id: (T) -> Int,
+    /** By someone you blocked. */
+    hidden: (T) -> Boolean,
+    loading: Boolean,
+    error: String?,
+    hasMore: Boolean,
+    empty: String,
+    onRetry: () -> Unit,
+    onMore: () -> Unit,
+    card: @Composable (T) -> Unit
 ) {
-    val isPressed = remember { mutableStateOf(false) }
-
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed.value) 0.95f else 1f,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
-        label = "card_scale"
-    )
-
-    val elevation by animateDpAsState(
-        targetValue = if (isPressed.value) 2.dp else 8.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 300f),
-        label = "card_elevation"
-    )
-
-    var likeCount by remember {
-        mutableStateOf(discussion.likeCount)
+    val grid = rememberLazyStaggeredGridState()
+    // A post can move to the next page while you scroll and arrive twice.
+    val unique = remember(posts) { posts.distinctBy(id) }.filterNot(hidden)
+    val nearEnd by remember {
+        derivedStateOf {
+            val info = grid.layoutInfo
+            val last = info.visibleItemsInfo.maxOfOrNull { it.index }
+            last != null && last >= info.totalItemsCount - 4
+        }
     }
-    var commentCount by remember {
-        mutableStateOf(discussion.totalReplies)
-    }
-    var isLiked by remember {
-        mutableStateOf(discussion.isLiked)
+    // With everything hidden there is no end to scroll to.
+    val wantsMore = nearEnd || unique.isEmpty()
+    LaunchedEffect(wantsMore, posts.size, hasMore) {
+        if (wantsMore && hasMore && posts.isNotEmpty() && !loading) onMore()
     }
 
-    Card(
-        modifier = Modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .fillMaxWidth()
-            .wrapContentHeight()
-            .detectPressAndNavigate(
-                onPress = { isPressed.value = true },
-                onRelease = { isPressed.value = false }
-            ) {
-                navController.navigate("thread/${discussion.id}")
-            },
-        elevation = CardDefaults.cardElevation(defaultElevation = elevation),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.appColors.cardContainer // Dark background
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.appColors.cardBorder)
-    ) {
-        Column(
-            Modifier
-                .padding(16.dp)
-                .fillMaxSize()
-        ) {
-            // User info section
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .wrapContentHeight()
-                    .clickable {
-                        navController.navigate("profile2/${discussion.user.id}")
-                    },
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AsyncImage(
-                    model = discussion.user.avatar?.medium,
-                    contentDescription = "user avatar",
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(CircleShape)
-                        .border(2.dp, MaterialTheme.appColors.cardHighlight, CircleShape)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    discussion.user.name?.let {
+    when {
+        posts.isEmpty() && loading ->
+            PageAction(loading = true, failed = false, onLoad = {}, modifier = Modifier.fillMaxSize())
+        posts.isEmpty() && !error.isNullOrEmpty() -> ErrorScreen(error, onRetry)
+        unique.isEmpty() && !hasMore -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(empty, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        else -> LazyVerticalStaggeredGrid(
+            // One column on phones, more where there's room.
+            columns = StaggeredGridCells.Adaptive(320.dp),
+            modifier = Modifier.fillMaxSize(),
+            state = grid,
+            contentPadding = PaddingValues(start = CatalogGutter, end = CatalogGutter, top = 8.dp, bottom = 28.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalItemSpacing = 12.dp
+        ) { items(unique, key = { id(it) }) { card(it) } }
+    }
+}
+
+@Composable
+private fun SortMenu(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        TextButton(onClick = { expanded = true }) {
+            Text(options[selected])
+            Icon(Icons.Filled.ArrowDropDown, "Change sorting", Modifier.size(20.dp))
+        }
+        DropdownMenu(expanded, { expanded = false }) {
+            options.forEachIndexed { index, option ->
+                DropdownMenuItem(
+                    text = {
                         Text(
-                            text = it,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.appColors.textStrong,
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            option, fontWeight = if (index == selected) FontWeight.Bold else null,
+                            color = if (index == selected) MaterialTheme.colorScheme.primary
+                            else MaterialTheme.colorScheme.onBackground
                         )
+                    },
+                    onClick = {
+                        expanded = false
+                        if (index != selected) onSelect(index)
                     }
-                    Text(
-                        text = formatCreatedAt(discussion.createdAt),
-                        color = MaterialTheme.appColors.textMuted,
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Title and body section
-            Text(
-                text = discussion.title,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.appColors.textStrong,
-                style = MaterialTheme.typography.titleMedium,
-                lineHeight = 20.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = discussion.body,
-                color = MaterialTheme.appColors.textNormal,
-                style = MaterialTheme.typography.bodySmall,
-                lineHeight = 16.sp,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Stats and actions section
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                // View and reply counts
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_visibility),
-                        contentDescription = "Views",
-                        tint = MaterialTheme.appColors.textMuted,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = formatCount(discussion.viewCount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.appColors.textMuted
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Icon(
-                        painter = painterResource(R.drawable.ic_reply),
-                        contentDescription = "Replies",
-                        tint = MaterialTheme.appColors.textMuted,
-                        modifier = Modifier.size(14.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = formatCount(commentCount),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.appColors.textMuted
-                    )
-                }
-
-                // Like section
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.End
-                ) {
-                    Text(
-                        text = formatCount(likeCount),
-                        color = if (isLiked) MaterialTheme.appColors.liked else MaterialTheme.appColors.textMuted,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = if (isLiked) FontWeight.Medium else FontWeight.Normal
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(32.dp)
-                            .clip(CircleShape)
-                            .clickable(
-                                indication = ripple(
-                                    bounded = false,
-                                    radius = 16.dp,
-                                    color = MaterialTheme.appColors.liked
-                                ),
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) {
-                                CoroutineScope(Dispatchers.IO).launch {
-                                    if (LikeDiscussion(discussion.id, apolloClient)) {
-                                        if (isLiked) {
-                                            likeCount--
-                                        } else {
-                                            likeCount++
-                                        }
-                                        isLiked = !isLiked
-                                    }
-                                }
-                            }
-                            .background(
-                                if (isLiked) MaterialTheme.appColors.likedContainer else Color.Transparent,
-                                CircleShape
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = "Like",
-                            tint = if (isLiked) MaterialTheme.appColors.liked else MaterialTheme.appColors.textMuted,
-                            modifier = Modifier.size(16.dp)
-                        )
-                    }
-                }
+                )
             }
         }
     }
 }
 
-fun formatCreatedAt(timestamp: Int): String {
-    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-    val netDate = Date(timestamp.toLong() * 1000)
-    return sdf.format(netDate)
+@Composable
+private fun PostCard(onOpen: () -> Unit, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().clip(FeatureShape).background(MaterialTheme.colorScheme.surfaceContainerLow)
+        .clickable(onClick = onOpen).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp),
+    verticalArrangement = Arrangement.spacedBy(10.dp),
+    content = content
+)
+
+@Composable
+private fun ReviewCard(
+    review: MediaReviewEdge,
+    apolloClient: ApolloClient,
+    onProfile: (Int) -> Unit,
+    onOpen: () -> Unit
+) = PostCard(onOpen) {
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        AuthorLine(review.user, postedOn(review.createdAt), Modifier.weight(1f), onOpen = onProfile)
+        ScorePill(review.score)
+        ModerationMenu(
+            review.user, Reportable("review", "$ANILIST_REVIEW_URL${review.id}"), Modifier.offset(x = 12.dp)
+        )
+    }
+    Text(
+        remember(review.summary) { review.summary.plainPreview() },
+        color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.bodyLarge,
+        maxLines = 4, overflow = TextOverflow.Ellipsis
+    )
+    VoteButtons(review.id, review.userRating, review.rating, review.ratingAmount, apolloClient)
+}
+
+@Composable
+private fun ThreadCard(
+    thread: MediaThread,
+    apolloClient: ApolloClient,
+    onProfile: (Int) -> Unit,
+    onOpen: () -> Unit
+) = PostCard(onOpen) {
+    AuthorLine(
+        thread.user, postedOn(thread.createdAt), Modifier.fillMaxWidth(),
+        Reportable("thread", "$ANILIST_THREAD_URL${thread.id}"), onProfile
+    )
+    Text(
+        thread.title, color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis
+    )
+    remember(thread.body) { thread.body.plainPreview() }.usable()?.let {
+        Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+            maxLines = 3, overflow = TextOverflow.Ellipsis)
+    }
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LikePill(thread.id, thread.isLiked, thread.likeCount) { LikeDiscussion(thread.id, apolloClient) }
+        Stat(Icons.Outlined.ChatBubbleOutline, "Replies", thread.totalReplies)
+        Stat(Icons.Outlined.Visibility, "Views", thread.viewCount)
+    }
+}
+
+@Composable
+private fun Stat(icon: ImageVector, label: String, count: Int) {
+    Row(horizontalArrangement = Arrangement.spacedBy(5.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(icon, label, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(formatCount(count), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.labelLarge)
+    }
 }
 
 // Helper function to format large numbers
@@ -808,55 +276,4 @@ fun formatCount(count: Int): String {
         count >= 1000 -> "${count / 1000}K"
         else -> count.toString()
     }
-}
-
-
-fun reviewSortFunc(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
-    when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC, notNewSort = false)}
-        "Oldest" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT, notNewSort = false)}
-        "Highest Rated" ->  { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING_DESC, notNewSort = false)}
-        "Lowest Rated" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.RATING, notNewSort = false)}
-        "Highest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE_DESC, notNewSort = false)}
-        "Lowest Score" -> { viewModel.fetchMediaReviews(animeId, ReviewSort.SCORE, notNewSort = false) }
-        else -> { viewModel.fetchMediaReviews(animeId, ReviewSort.CREATED_AT_DESC, notNewSort = false)}
-    }
-}
-
-fun reviewSortFuncNextPages(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
-    when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.CREATED_AT_DESC)}
-        "Oldest" -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.CREATED_AT)}
-        "Highest Rated" ->  { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.RATING_DESC)}
-        "Lowest Rated" -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.RATING)}
-        "Highest Score" -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.SCORE_DESC)}
-        "Lowest Score" -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.SCORE) }
-        else -> { viewModel.fetchMediaReviewsNextPages(animeId, ReviewSort.CREATED_AT_DESC)}
-    }
-}
-
-fun discussionSortFunc(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
-    when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC, notNewSort = false)}
-        "Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT, notNewSort = false)}
-        "Replied Newest" ->  { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT_DESC, notNewSort = false)}
-        "Replied Oldest" -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.REPLIED_AT, notNewSort = false)}
-        "View Count Desc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT_DESC, notNewSort = false)}
-        "View Count Asc." -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.VIEW_COUNT, notNewSort = false)}
-        else -> { viewModel.fetchMediaDiscussions(animeId, ThreadSort.CREATED_AT_DESC, notNewSort = false)}
-    }
-
-}
-
-fun discussionSortFuncNextPages(viewModel: MediaReviewViewModel, animeId: Int, selectedOption : String) {
-    when(selectedOption) {
-        "Newest" -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.CREATED_AT_DESC)}
-        "Oldest" -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.CREATED_AT)}
-        "Replied Newest" ->  { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.REPLIED_AT_DESC)}
-        "Replied Oldest" -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.REPLIED_AT)}
-        "View Count Desc." -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.VIEW_COUNT_DESC)}
-        "View Count Asc." -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.VIEW_COUNT)}
-        else -> { viewModel.fetchMediaDiscussionsNextPages(animeId, ThreadSort.CREATED_AT_DESC)}
-    }
-
 }

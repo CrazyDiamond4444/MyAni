@@ -32,6 +32,7 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
     private val USER_BANNER_IMAGE = stringPreferencesKey("user_banner_image")
     private val USER_SCORE_FORMAT = stringPreferencesKey("user_score_format")
     private val USER_DISPLAY_ADULT_CONTENT = stringPreferencesKey("user_display_adult_content")
+    private val AGE_CHECKED = booleanPreferencesKey("age_checked")
     private val USER_TITLE_LANGUAGE = stringPreferencesKey("user_title_language")
     private val USER_PROFILE_COLOR = stringPreferencesKey("user_profile_color")
     private val USER_UPDATED_AT = stringPreferencesKey("user_updated_at")
@@ -182,6 +183,16 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         }
     }
 
+    private fun Preferences.adultAccess() = adultAccess(
+        loggedIn = this[isLoggedIn] == true,
+        onAniList = this[USER_DISPLAY_ADULT_CONTENT].toBoolean(),
+        ageChecked = this[AGE_CHECKED]
+    )
+
+    suspend fun setAgeChecked(isAdult: Boolean) {
+        dataStore.edit { it[AGE_CHECKED] = isAdult }
+    }
+
     fun getUser(): Flow<User?> = dataStore.data.map { preferences ->
         User(
             id = preferences[USER_ID],
@@ -189,7 +200,8 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             avatar = preferences[USER_AVATAR],
             bannerImage = preferences[USER_BANNER_IMAGE],
             scoreFormat = preferences[USER_SCORE_FORMAT],
-            displayAdultContent = preferences[USER_DISPLAY_ADULT_CONTENT],
+            displayAdultContent = (preferences.adultAccess() == AdultAccess.ALLOWED).toString(),
+            adultAccess = preferences.adultAccess(),
             titleLanguage = preferences[USER_TITLE_LANGUAGE],
             profileColor = preferences[USER_PROFILE_COLOR],
             updatedAt = preferences[USER_UPDATED_AT]?.toLong(),
@@ -210,7 +222,8 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
             avatar = preferences[USER_AVATAR],
             bannerImage = preferences[USER_BANNER_IMAGE],
             scoreFormat = preferences[USER_SCORE_FORMAT],
-            displayAdultContent = preferences[USER_DISPLAY_ADULT_CONTENT],
+            displayAdultContent = (preferences.adultAccess() == AdultAccess.ALLOWED).toString(),
+            adultAccess = preferences.adultAccess(),
             titleLanguage = preferences[USER_TITLE_LANGUAGE],
             profileColor = preferences[USER_PROFILE_COLOR],
             updatedAt = preferences[USER_UPDATED_AT]?.toLongOrNull(),
@@ -224,9 +237,15 @@ class UserPreferencesRepository @Inject constructor(private val dataStore: DataS
         )
     }
 
+    /** Signs out. App settings live in the same store and are kept. */
     suspend fun clearViewer() {
         dataStore.edit { preferences ->
-            preferences.clear()
+            listOf(
+                last_time_notification_check, USER_ID, USER_NAME, USER_AVATAR, USER_BANNER_IMAGE,
+                USER_SCORE_FORMAT, USER_DISPLAY_ADULT_CONTENT, AGE_CHECKED, USER_TITLE_LANGUAGE, USER_PROFILE_COLOR,
+                USER_UPDATED_AT, ANIME_EPISODES_WATCHED, MANGA_CHAPTERS_READ, ANIME_CUSTOM_LISTS,
+                MANGA_CUSTOM_LISTS, lastExecutionKey, LAST_SAVED_DATE_KEY, isLoggedIn, token
+            ).forEach { preferences.remove(it) }
         }
     }
 }
@@ -237,6 +256,7 @@ data class User(
     val avatar: String?,
     val bannerImage: String?,
     val scoreFormat: String?,
+    /** "true" only when [adultAccess] is allowed, not just when AniList's setting is on. */
     val displayAdultContent: String?,
     val titleLanguage: String?,
     val profileColor: String?,
@@ -247,5 +267,6 @@ data class User(
     val token: String?,
     val lastSaved: Long?,
     val animeCustomLists: String?,
-    val mangaCustomLists: String?
+    val mangaCustomLists: String?,
+    val adultAccess: AdultAccess = AdultAccess.LOGGED_OUT
 )

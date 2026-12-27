@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.compose.compiler)
@@ -7,19 +9,38 @@ plugins {
     id ("kotlinx-serialization")
 }
 
+// The key for Google Play. See keystore.properties.example; the real file is never committed.
+val keystoreFile = rootProject.file("keystore.properties")
+val keystore = Properties().apply {
+    if (keystoreFile.exists()) keystoreFile.inputStream().use(::load)
+}
+
 android {
     namespace = "com.example.myani"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.example.myani"
+        // What Google Play and Android know the app by. It can't change once the app is published.
+        // The code itself stays in the namespace above.
+        applicationId = "io.github.crazydiamond4444.myani"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    signingConfigs {
+        if (keystoreFile.exists()) create("upload") {
+            fun value(name: String) = keystore.getProperty(name)
+                ?: error("keystore.properties has no $name. See keystore.properties.example.")
+            storeFile = rootProject.file(value("storeFile"))
+            storePassword = value("storePassword")
+            keyAlias = value("keyAlias")
+            keyPassword = value("keyPassword")
         }
     }
 
@@ -47,7 +68,9 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("int", "CLIENT_ID", clientId)
-            signingConfig = signingConfigs.getByName("debug")
+            // Without the upload key a release build still runs on your own device, but Google Play
+            // refuses it.
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

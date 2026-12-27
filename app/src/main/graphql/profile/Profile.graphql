@@ -1,0 +1,11 @@
+query ViewerProfile {
+  Viewer {
+    ...ProfileFields
+  }
+}
+
+query UserProfile($userId: Int!) {
+  User(id: $userId) {
+    ...ProfileFields
+  }
+}

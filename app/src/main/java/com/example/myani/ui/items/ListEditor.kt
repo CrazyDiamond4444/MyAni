@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material3.Button
@@ -96,7 +98,7 @@ fun ListEditor(
     ModalBottomSheet(
         onDismissed = { onDismiss() },
         windowInsets = WindowInsets(0, 0, 0, 0),
-        sheetState = rememberModalBottomSheetState(),
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         properties = ModalBottomSheetProperties(shouldDismissOnBackPress = false),
     ) { dismiss ->
 
@@ -135,7 +137,10 @@ fun ListEditor(
             }
 
             1 -> {
-                ListStatusSection(media = media, viewModel = viewModel)
+                // Scrolls where the screen is too short for it, such as in landscape.
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+                    ListStatusSection(media = media, viewModel = viewModel)
+                }
             }
 
             2 -> {
@@ -390,6 +395,12 @@ fun ListStatusSection(
             Text(text = "Custom lists",color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
+        EntryDatesAndNotes(
+            entry = media.mediaListEntry,
+            onStartedAt = viewModel::setStartedAt,
+            onCompletedAt = viewModel::setCompletedAt,
+            onNotes = viewModel::setNotes
+        )
 
         if (isDialogOpen) {
             StatusSelectionDialog(

@@ -5,6 +5,15 @@ query Review($reviewId: Int) {
     createdAt
     rating
     ratingAmount
+    media {
+      id
+      title {
+        userPreferred
+      }
+      coverImage {
+        large
+      }
+    }
     score
     siteUrl
     summary

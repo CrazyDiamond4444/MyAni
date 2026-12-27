@@ -18,7 +18,8 @@ data class MediaListEntry(
     val startedAt: DateNullable?,
     val completedAt: DateNullable?,
     val updatedAt: Int?,
-    val createdAt: Int?
+    val createdAt: Int?,
+    val notes: String? = null
 )
 
 data class DateNullable(

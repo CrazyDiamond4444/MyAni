@@ -5,7 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
-import com.example.ThreadCommentsQuery
+import com.example.CommentTreeQuery
 import com.example.ThreadLeaveCommentMutation
 import com.example.ThreadQuery
 import com.example.myani.data.converter.converter
@@ -159,7 +159,7 @@ class ThreadViewModel(private val apolloClient: ApolloClient) : ViewModel() {
 
     private suspend fun fetchComments(threadId: Int, page: Int): ThreadComments? = apolloClient
         .query(
-            ThreadCommentsQuery(
+            CommentTreeQuery(
                 threadId = Optional.presentIfNotNull(threadId),
                 page = Optional.presentIfNotNull(page),
                 perPage = Optional.presentIfNotNull(COMMENTS_PER_PAGE)

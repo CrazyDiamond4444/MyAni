@@ -22,7 +22,10 @@ class BootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 Log.d(TAG, "Re-scheduling workers after ${intent.action}")
                 NotificationChannels.ensureDefaultChannel(context)
-                NotificationScheduler.schedule(context)
+                NotificationScheduler.schedule(
+                    context,
+                    replace = intent.action == Intent.ACTION_MY_PACKAGE_REPLACED
+                )
             }
         }
     }

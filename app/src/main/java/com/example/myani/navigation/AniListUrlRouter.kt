@@ -11,7 +11,8 @@ object AniListUrlRouter {
         val uri = runCatching { URI(url) }.getOrNull() ?: return null
         if (uri.scheme != "https" || uri.host != "anilist.co") return null
 
-        val segments = uri.path.orEmpty().split('/').filter(String::isNotEmpty)
+        // AniList's own thread links are /forum/thread/{id}.
+        val segments = uri.path.orEmpty().removePrefix("/forum").split('/').filter(String::isNotEmpty)
         if (segments.size < 2) return null
 
         val id = segments[1].toIntOrNull()?.takeIf { it > 0 } ?: return null
@@ -21,6 +22,7 @@ object AniListUrlRouter {
             "staff" -> "staff/$id"
             "studio" -> "studio/$id"
             "thread" -> "thread/$id"
+            "activity" -> "activity/$id"
             else -> null
         }
     }

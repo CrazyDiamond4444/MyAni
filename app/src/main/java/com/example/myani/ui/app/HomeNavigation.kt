@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -41,6 +43,12 @@ import com.example.myani.data.user.datastore.UserPreferencesRepository
 import com.example.myani.data.user.datastore.UserViewModel
 import com.example.myani.data.user.datastore.dataStore
 import com.example.myani.data.user.query.updateViewer
+import com.example.myani.ui.activity.ActivityFeedScreen
+import com.example.myani.ui.activity.ActivityScreen
+import com.example.myani.ui.activity.HOME_ACTIVITY
+import com.example.myani.ui.activity.OWN_ACTIVITY
+import com.example.myani.ui.adult.AdultContent
+import com.example.myani.ui.adult.LocalAdultContent
 import com.example.myani.ui.calendar.CalendarView
 import com.example.myani.ui.character.CharacterDetailScreenRewrite
 import com.example.myani.ui.character.CharacterDetailViewModel
@@ -58,15 +66,11 @@ import com.example.myani.ui.media.MediaDetailsScreen
 import com.example.myani.ui.media.review.MediaReviewViewModel
 import com.example.myani.ui.media.review.MediaReviewsViewModelFactory
 import com.example.myani.ui.media.review.ReviewsSection
+import com.example.myani.ui.moderation.ProvideModeration
 import com.example.myani.ui.notification.NotificationScreenFetch
 import com.example.myani.ui.notification.NotificationScreenViewModel
 import com.example.myani.ui.notification.NotificationScreenViewModelFactory
-import com.example.myani.ui.profile.Profile2Screen
-import com.example.myani.ui.profile.Profile2ScreenViewModel
-import com.example.myani.ui.profile.Profile2ScreenViewModelFactory
 import com.example.myani.ui.profile.ProfileScreen
-import com.example.myani.ui.profile.ProfileScreenViewModel
-import com.example.myani.ui.profile.ProfileScreenViewModelFactory
 import com.example.myani.ui.reviews.ReviewView
 import com.example.myani.ui.reviews.ReviewsViewModel
 import com.example.myani.ui.reviews.ReviewsViewModelFactory
@@ -90,6 +94,9 @@ import com.example.myani.ui.userlist.UserAnimeListViewModelFactory
 import com.example.myani.ui.userlist.UserMangaListScreen
 import com.example.myani.ui.userlist.UserMangaListViewModel
 import com.example.myani.ui.userlist.UserMangaListViewModelFactory
+import androidx.core.app.NotificationManagerCompat
+import kotlinx.coroutines.launch
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 
 // Route for the search/explore screen. Kept as a constant so the screen that needs
@@ -180,15 +187,23 @@ fun ProvideApolloClient(
 
 
 
-    MyApp(
-        imageLoader = imageLoader,
-        user = user,
-        apolloClient = apolloClient,
-        userPreferencesRepository = userPreferencesRepository,
-        settingsViewModel = settingsViewModel,
-        pendingDeepLinkRoute = pendingDeepLinkRoute,
-        onDeepLinkHandled = onDeepLinkHandled
-    )
+    val scope = rememberCoroutineScope()
+    val adultContent = remember(user.adultAccess) {
+        AdultContent(user.adultAccess) { scope.launch { userPreferencesRepository.setAgeChecked(it) } }
+    }
+    CompositionLocalProvider(LocalAdultContent provides adultContent) {
+        ProvideModeration(viewerId = user.id?.toIntOrNull().takeIf { user.isLoggedIn == true }) {
+            MyApp(
+                imageLoader = imageLoader,
+                user = user,
+                apolloClient = apolloClient,
+                userPreferencesRepository = userPreferencesRepository,
+                settingsViewModel = settingsViewModel,
+                pendingDeepLinkRoute = pendingDeepLinkRoute,
+                onDeepLinkHandled = onDeepLinkHandled
+            )
+        }
+    }
 }
 
 /**
@@ -207,6 +222,12 @@ private fun NavHostController.openPage(route: String) {
     }
 }
 
+/** Back to a fresh Home, dropping every open screen and the tabs saved in the background. */
+private fun NavHostController.startOver() {
+    listOf("anime", "manga", "profile").forEach { clearBackStack(it) }
+    navigate("home") { popUpTo(graph.id) { inclusive = true } }
+}
+
 @Composable
 fun MyApp(
     imageLoader: ImageLoader,
@@ -219,6 +240,15 @@ fun MyApp(
 ) {
     val navController = rememberNavController()
 
+    // Open screens keep what they loaded in memory, so start over when the account changes.
+    var shownAccount by rememberSaveable { mutableStateOf(user.id) }
+    LaunchedEffect(user.id) {
+        if (user.id != shownAccount) {
+            shownAccount = user.id
+            navController.startOver()
+        }
+    }
+
     LaunchedEffect(pendingDeepLinkRoute) {
         pendingDeepLinkRoute?.let { route ->
             navController.openPage(route)
@@ -229,9 +259,8 @@ fun MyApp(
     val isAdult = user.displayAdultContent.toString().toBoolean()
 
 
-    val authUserId = user.id?.toInt() ?: 0
-
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
 
 
     Box(
@@ -278,6 +307,10 @@ fun MyApp(
                 exitTransition = { fadeOut() },
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
+                arguments = listOf(navArgument(HOME_ACTIVITY) {
+                    type = NavType.BoolType
+                    defaultValue = true
+                })
             ) {
 
                 val homeViewModel: HomeViewModel = hiltViewModel()
@@ -287,27 +320,8 @@ fun MyApp(
                     imageLoader = imageLoader,
                     user = user,
                     apolloClient = apolloClient,
-                    viewModel = homeViewModel
-                )
-            }
-            composable(// Only for after log in so that Toast will appear
-                route = "home1",
-                enterTransition = { fadeIn() },
-                exitTransition = { fadeOut() },
-                popEnterTransition = { fadeIn() },
-                popExitTransition = { fadeOut() },
-            ) {
-
-                Toast.makeText(context, "Please restart the app after log in", Toast.LENGTH_SHORT).show()
-
-                val homeViewModel: HomeViewModel = hiltViewModel()
-
-                HomeView(
-                    navController = navController,
-                    imageLoader = imageLoader,
-                    user = user,
-                    apolloClient = apolloClient,
-                    viewModel = homeViewModel
+                    viewModel = homeViewModel,
+                    activityViewModel = hiltViewModel()
                 )
             }
             composable(
@@ -521,7 +535,14 @@ fun MyApp(
                 )
             }
 
-            composable("calendar") { CalendarView(navController) }
+            composable("calendar") { CalendarView(navController, hiltViewModel()) }
+
+            composable("activities") { ActivityFeedScreen(navController, hiltViewModel()) }
+
+            composable(
+                route = "activity/{activityId}",
+                arguments = listOf(navArgument("activityId") { type = NavType.IntType })
+            ) { ActivityScreen(navController, apolloClient, hiltViewModel()) }
 
             composable(
                 route = "animeDetails/{animeId}",
@@ -549,14 +570,11 @@ fun MyApp(
                 exitTransition = { fadeOut() },
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
-            ) { backStackEntry ->
-
-                val viewModel: ProfileScreenViewModel = viewModel(
-                    factory = ProfileScreenViewModelFactory(apolloClient)
-                )
-
-                ProfileScreen(viewModel, navController, authUserId, true )
-            }
+                arguments = listOf(navArgument(OWN_ACTIVITY) {
+                    type = NavType.BoolType
+                    defaultValue = true
+                })
+            ) { ProfileScreen(navController, hiltViewModel(), hiltViewModel()) }
 
             composable(
                 route = "profile2/{userId}",
@@ -565,24 +583,20 @@ fun MyApp(
                 popEnterTransition = { fadeIn() },
                 popExitTransition = { fadeOut() },
                 arguments = listOf(navArgument("userId") { type = NavType.IntType })
-            ) { backStackEntry ->
-
-                val viewModel: Profile2ScreenViewModel = viewModel(
-                    factory = Profile2ScreenViewModelFactory(apolloClient)
-                )
-
-                val userId = remember { backStackEntry.arguments?.getInt("userId") ?: 0}
-
-                Profile2Screen(viewModel, navController, userId, false, authUserId)
-            }
+            ) { ProfileScreen(navController, hiltViewModel(), hiltViewModel()) }
 
             composable(route = "settings") {
                 SettingsView(
                     navController,
                     settingsViewModel,
-                    canShowAdultAiring = user.displayAdultContent.toString().toBoolean(),
                     viewerId = user.id?.toIntOrNull(),
-                    viewerName = user.name
+                    viewerName = user.name,
+                    onLogOut = if (user.isLoggedIn != true) null else ({
+                        scope.launch {
+                            NotificationManagerCompat.from(context).cancelAll()
+                            userPreferencesRepository.clearViewer()
+                        }
+                    })
                 )
             }
 

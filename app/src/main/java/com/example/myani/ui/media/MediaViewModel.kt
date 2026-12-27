@@ -17,6 +17,7 @@ import com.example.myani.data.converter.convert
 import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaDetails
+import com.example.myani.data.response.MediaListEntry
 import com.example.myani.data.response.MediaReviewEdge
 import com.example.myani.data.response.MediaThread
 import com.example.myani.data.user.datastore.User
@@ -25,8 +26,8 @@ import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseCustomListsFromDatastore
 import com.example.myani.helper.parseMultiplePairs
+import com.example.myani.ui.items.dateToSave
 import com.example.myani.ui.lists.ListEdits
-import com.example.type.FuzzyDateInput
 import com.example.type.MediaListStatus
 import com.example.type.ReviewSort
 import com.example.type.ThreadSort
@@ -61,10 +62,11 @@ class AnimeDetailsViewModel(
     private var private: Boolean? = null
     private var hiddenFromStatusLists: Boolean?= null
     private var customLists : List<NameBooleanPair>? = listOf(NameBooleanPair(null, null))
-    private var startedAt: GetAnimeDetailsQuery.StartedAt? = null
-    private var completedAt : GetAnimeDetailsQuery.CompletedAt? = null
+    private var startedAt: DateNullable? = null
+    private var completedAt : DateNullable? = null
     private var createdAt: Int? = null
     private var updatedAt: Int? = null
+    private var notes: String? = null
 
 
     /** [fresh] skips the cache, for editing: a save sends every field of the entry. */
@@ -120,14 +122,14 @@ class AnimeDetailsViewModel(
                         hiddenFromStatusLists = response.data?.Media?.mediaListEntry?.hiddenFromStatusLists
                         customLists = response.data?.Media?.mediaListEntry?.customLists?.let { parseMultiplePairs(it) }
                         startedAt = response.data?.Media?.mediaListEntry?.startedAt.let {
-                            GetAnimeDetailsQuery.StartedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
                             )
                         }
                         completedAt = response.data?.Media?.mediaListEntry?.completedAt.let {
-                            GetAnimeDetailsQuery.CompletedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
@@ -135,6 +137,7 @@ class AnimeDetailsViewModel(
                         }
                         createdAt = response.data?.Media?.mediaListEntry?.createdAt
                         updatedAt = response.data?.Media?.mediaListEntry?.updatedAt
+                        notes = response.data?.Media?.mediaListEntry?.notes
 
                     }
 
@@ -348,6 +351,22 @@ class AnimeDetailsViewModel(
         }
     }
 
+    fun setStartedAt(date: DateNullable) = editEntry { it.copy(startedAt = date) }
+
+    fun setCompletedAt(date: DateNullable) = editEntry { it.copy(completedAt = date) }
+
+    fun setNotes(notes: String) = editEntry { it.copy(notes = notes) }
+
+    private fun editEntry(change: (MediaListEntry) -> MediaListEntry) {
+        _uiState.update {
+            it.copy(
+                mediaDetails = it.mediaDetails?.copy(
+                    mediaListEntry = it.mediaDetails.mediaListEntry?.let(change)
+                )
+            )
+        }
+    }
+
     fun cancel() {
         _uiState.update {
             it.copy(
@@ -373,6 +392,7 @@ class AnimeDetailsViewModel(
                         hiddenFromStatusLists = hiddenFromStatusLists,
                         createdAt = createdAt,
                         updatedAt = updatedAt,
+                        notes = notes,
                     )
                 )
             )
@@ -434,21 +454,9 @@ class AnimeDetailsViewModel(
                                     )
                                 }
                             ),
-                            startedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.year)
-                                )
-
-                            ),
-                            completedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.year)
-                                )
-                            )
+                            startedAt = dateToSave(_uiState.value.mediaDetails?.mediaListEntry?.startedAt, startedAt),
+                            completedAt = dateToSave(_uiState.value.mediaDetails?.mediaListEntry?.completedAt, completedAt),
+                            notes = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.notes)
                         )
                     ).execute().let { response ->
                         if (response.data?.SaveMediaListEntry == null) {
@@ -481,6 +489,7 @@ class AnimeDetailsViewModel(
                                         ),
                                         createdAt = response.data?.SaveMediaListEntry?.createdAt,
                                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                        notes = response.data?.SaveMediaListEntry?.notes,
                                         userId = response.data?.SaveMediaListEntry?.userId,
                                         mediaId = response.data?.SaveMediaListEntry?.mediaId
                                     )
@@ -497,14 +506,14 @@ class AnimeDetailsViewModel(
                         hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists
                         customLists = response.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
                         startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
-                            GetAnimeDetailsQuery.StartedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
                             )
                         }
                         completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
-                            GetAnimeDetailsQuery.CompletedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
@@ -512,6 +521,7 @@ class AnimeDetailsViewModel(
                         }
                         createdAt = response.data?.SaveMediaListEntry?.createdAt
                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                        notes = response.data?.SaveMediaListEntry?.notes
 
                     }
                 }
@@ -549,21 +559,9 @@ class AnimeDetailsViewModel(
                                     )
                                 }
                             ),
-                            startedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.startedAt?.year)
-                                )
-
-                            ),
-                            completedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.completedAt?.year)
-                                )
-                            )
+                            startedAt = dateToSave(_uiState.value.mediaDetails?.mediaListEntry?.startedAt, startedAt),
+                            completedAt = dateToSave(_uiState.value.mediaDetails?.mediaListEntry?.completedAt, completedAt),
+                            notes = Optional.presentIfNotNull(_uiState.value.mediaDetails?.mediaListEntry?.notes)
                         )
                     ).execute().let { response ->
                         if (response.data?.SaveMediaListEntry == null) {
@@ -596,6 +594,7 @@ class AnimeDetailsViewModel(
                                         ),
                                         createdAt = response.data?.SaveMediaListEntry?.createdAt,
                                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                        notes = response.data?.SaveMediaListEntry?.notes,
                                         userId = response.data?.SaveMediaListEntry?.userId,
                                         mediaId = response.data?.SaveMediaListEntry?.mediaId
                                     )
@@ -612,14 +611,14 @@ class AnimeDetailsViewModel(
                         hiddenFromStatusLists = response.data?.SaveMediaListEntry?.hiddenFromStatusLists
                         customLists = response.data?.SaveMediaListEntry?.customLists?.let { parseMultiplePairs(it) }
                         startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
-                            GetAnimeDetailsQuery.StartedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
                             )
                         }
                         completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
-                            GetAnimeDetailsQuery.CompletedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
@@ -627,6 +626,7 @@ class AnimeDetailsViewModel(
                         }
                         createdAt = response.data?.SaveMediaListEntry?.createdAt
                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                        notes = response.data?.SaveMediaListEntry?.notes
 
                     }
                 }

@@ -32,13 +32,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,11 +50,15 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.LoadingScreen
-import com.example.myani.helper.sortBy
+import com.example.myani.ui.EmptyListMessage
 import com.example.myani.ui.items.AnimeListCard
-import com.example.myani.ui.items.AnimeListTopBar
+import com.example.myani.ui.items.CatalogHeading
 import com.example.myani.ui.items.ListSelectionDialog
+import com.example.myani.ui.lists.ListSort
+import com.example.myani.ui.lists.MyListTopBar
+import com.example.myani.ui.lists.rows
 import com.example.myani.ui.navbar.BottomNavBar
+import kotlinx.coroutines.flow.drop
 
 @Composable
 fun AnimeListScreen(
@@ -68,6 +71,11 @@ fun AnimeListScreen(
 
     LaunchedEffect(viewModel) {
         viewModel.loadAnimeListIfNeeded()
+    }
+
+    val context = LocalContext.current
+    LaunchedEffect(viewModel) {
+        viewModel.messages.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
     }
 
     AnimeListContent(
@@ -91,10 +99,6 @@ fun AnimeListContent(
     val isRefreshing = viewModel.isRefreshing.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    val onSortByUpdated = rememberSaveable {
-        mutableStateOf(true)
-    }
-
 
     val pullRefreshState = rememberPullRefreshState(
         refreshing = refreshing.value,
@@ -103,7 +107,7 @@ fun AnimeListContent(
 
             Toast.makeText(context, "Refreshing.", Toast.LENGTH_SHORT).show()
 
-            viewModel.fetchAnimeListRefresh(sortBy(onSortByUpdated.value))
+            viewModel.fetchAnimeListRefresh()
 
             if(!isRefreshing.value)
                 refreshing.value = false
@@ -122,8 +126,7 @@ fun AnimeListContent(
                     navController = navController,
                     onBackClick = { navController.popBackStack() },
                     user = user,
-                    viewModel = viewModel,
-                    onSortByUpdated = onSortByUpdated
+                    viewModel = viewModel
                 )
 
                 PullRefreshIndicator(
@@ -147,14 +150,10 @@ fun AnimeListLayout(
     navController: NavHostController,
     onBackClick: () -> Unit,
     user: User,
-    viewModel: AnimeListViewModel,
-    onSortByUpdated: MutableState<Boolean>
+    viewModel: AnimeListViewModel
 ) {
 
     val backgroundColor = MaterialTheme.colorScheme.background
-    val isAtTop by remember { derivedStateOf {
-        lazyListState.firstVisibleItemIndex == 0 && lazyListState.firstVisibleItemScrollOffset < 380
-    }}
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -195,6 +194,19 @@ fun AnimeListLayout(
         mutableIntStateOf(0)
     }
 
+    // There may be no lists at all, or the selected one may have disappeared in a refresh.
+    val listIndex = rememberListIndex.intValue.takeIf { it in animeList.lists.indices } ?: 0
+    var query by rememberSaveable { mutableStateOf("") }
+    var sort by rememberSaveable { mutableStateOf(ListSort.UPDATED) }
+    val searching = query.isNotBlank()
+    val rows = remember(animeList, listIndex, query, sort) { animeList.rows(listIndex, query, sort) }
+
+    LaunchedEffect(lazyListState) {
+        snapshotFlow { Triple(rememberListIndex.intValue, query, sort) }
+            .drop(1) // Keeps the scroll position when coming back to this screen.
+            .collect { lazyListState.scrollToItem(0) }
+    }
+
     val isListsPressed = remember {
         mutableStateOf(false)
     }
@@ -209,7 +221,7 @@ fun AnimeListLayout(
                 rememberListIndex.intValue = it
                 isListsPressed.value = false
             },
-            selected = rememberListIndex.intValue
+            selected = listIndex
         )
     }
 
@@ -267,19 +279,14 @@ fun AnimeListLayout(
             }
         },
         topBar = {
-            AnimeListTopBar(
-                sortOption = {
-                    onSortByUpdated.value = !onSortByUpdated.value
-                    viewModel.fetchAnimeListRefresh(
-                        sortBy(onSortByUpdated.value)
-                    )
-                },
-                onListChange = { isListsPressed.value = !isListsPressed.value },
-                currentList = rememberListIndex.intValue,
-                currentListTitle = lists[rememberListIndex.intValue],
-                backgroundColor = backgroundColor,
-                isAtTop = isAtTop,
-                currentSort = onSortByUpdated.value,
+            MyListTopBar(
+                title = lists.getOrNull(listIndex) ?: "Anime list",
+                searchHint = "Search your anime",
+                query = query,
+                onQueryChange = { query = it },
+                sort = sort,
+                onSortChange = { sort = it },
+                onPickList = { isListsPressed.value = lists.isNotEmpty() },
                 onBackClick = onBackClick
             )
         }
@@ -294,22 +301,30 @@ fun AnimeListLayout(
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(animeList.lists[rememberListIndex.intValue].entries.size) { index ->
+            if (rows.isEmpty()) item {
+                EmptyListMessage(if (searching) "No titles match “${query.trim()}”" else "Nothing here yet")
+            }
+            items(rows.size) { index ->
+                val row = rows[index]
+                // Results come from every list, so say which one.
+                if (searching && row.list != rows.getOrNull(index - 1)?.list) {
+                    CatalogHeading(lists[row.list], Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
                 AnimeListCard(
-                    anime = animeList.lists[rememberListIndex.intValue].entries[index],
+                    anime = row.entry,
                     navController = navController,
                     onPlusOne = {
                         viewModel.enableSaveButton()
                         viewModel.nextEpisodeButton(
-                            rememberListIndex.intValue,
-                            index,
-                            animeList.lists[rememberListIndex.intValue].entries[index].media.mediaListEntry?.id!!
+                            row.list,
+                            row.position,
+                            row.entry.media.mediaListEntry?.id!!
                         )
                     },
                     viewModel = viewModel,
-                    listIndex = rememberListIndex.intValue,
-                    entryIndex = index,
-                    onUpdateList = { viewModel.fetchAnimeListRefresh(sortBy(onSortByUpdated.value)) },
+                    listIndex = row.list,
+                    entryIndex = row.position,
+                    onUpdateList = { viewModel.fetchAnimeListRefresh() },
                     profileColor = user.profileColor.toString()
                 )
             }

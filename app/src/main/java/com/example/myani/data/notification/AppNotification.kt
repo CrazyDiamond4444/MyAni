@@ -37,6 +37,7 @@ data class AppNotification(
     val episode: Int? = null,
     val threadId: Int? = null,
     val threadTitle: String? = null,
+    val activityId: Int? = null,
     val reason: String? = null,
     val deletedMediaTitle: String? = null,
     /** Cover (media notifications) or avatar (user notifications) for the large icon. */
@@ -59,11 +60,13 @@ object NotificationRoutes {
     fun media(id: Int) = "animeDetails/$id"   // the details screen handles anime and manga
     fun profile(userId: Int) = "profile2/$userId"
     fun thread(id: Int) = "thread/$id"
+    fun activity(id: Int) = "activity/$id"
 
     private val allowed = listOf(
         Regex("""animeDetails/\d+"""),
         Regex("""profile2/\d+"""),
         Regex("""thread/\d+"""),
+        Regex("""activity/\d+"""),
         Regex(NOTIFICATIONS),
     )
 
@@ -80,12 +83,11 @@ fun AppNotification.toContent(): NotificationContent {
     val media = mediaTitle ?: "A title on your list"
     val thread = threadTitle?.let { "\"$it\"" } ?: "a thread"
 
-    // Media notifications open the anime/manga page; thread ones open the thread; a new follower
-    // opens their profile. There is no single-activity screen, so activity notifications open
-    // the in-app notifications list.
+    // Media notifications open the anime/manga page; thread and activity ones open the
+    // thread or activity; a new follower opens their profile.
     val mediaRoute = mediaId?.let(NotificationRoutes::media) ?: NotificationRoutes.NOTIFICATIONS
     val threadRoute = threadId?.let(NotificationRoutes::thread) ?: NotificationRoutes.NOTIFICATIONS
-    val activityRoute = NotificationRoutes.NOTIFICATIONS
+    val activityRoute = activityId?.let(NotificationRoutes::activity) ?: NotificationRoutes.NOTIFICATIONS
 
     val (title, text, route) = when (kind) {
         AppNotificationKind.AIRING ->
@@ -134,7 +136,7 @@ private fun withReason(text: String, reason: String?): String =
 
 /**
  * One sample of every [AppNotificationKind], pointing at real AniList pages
- * (Cowboy Bebop = anime 1, ONE PIECE = manga 30013, thread 1), for the debug test tool.
+ * (Cowboy Bebop = anime 1, ONE PIECE = manga 30013, thread 1, activity 6), for the debug test tool.
  */
 fun sampleNotifications(viewerId: Int?, viewerName: String?): List<AppNotification> {
     val userId = viewerId ?: 1
@@ -168,7 +170,14 @@ fun sampleNotifications(viewerId: Int?, viewerName: String?): List<AppNotificati
             AppNotificationKind.THREAD_COMMENT_LIKE,
             AppNotificationKind.THREAD_LIKE ->
                 base.copy(threadId = 1, threadTitle = "New User Intro Thread - Welcome!")
-            else -> base
+            AppNotificationKind.ACTIVITY_MESSAGE,
+            AppNotificationKind.ACTIVITY_MENTION,
+            AppNotificationKind.ACTIVITY_REPLY,
+            AppNotificationKind.ACTIVITY_REPLY_SUBSCRIBED,
+            AppNotificationKind.ACTIVITY_LIKE,
+            AppNotificationKind.ACTIVITY_REPLY_LIKE ->
+                base.copy(activityId = 6)
+            AppNotificationKind.FOLLOWING -> base
         }
     }
 }

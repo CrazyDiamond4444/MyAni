@@ -1,0 +1,32 @@
+query AiringCalendar($page: Int, $after: Int, $before: Int) {
+  Page(page: $page, perPage: 50) {
+    pageInfo {
+      hasNextPage
+    }
+    airingSchedules(airingAt_greater: $after, airingAt_lesser: $before, sort: [TIME]) {
+      id
+      airingAt
+      episode
+      media {
+        id
+        isAdult
+        episodes
+        title {
+          romaji
+          english
+          native
+          userPreferred
+        }
+        coverImage {
+          large
+          medium
+        }
+        mediaListEntry {
+          id
+          status
+          progress
+        }
+      }
+    }
+  }
+}

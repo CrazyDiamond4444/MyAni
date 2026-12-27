@@ -158,6 +158,17 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    /** Loads everything again. What is shown stays until the new answers arrive. */
+    fun refresh() {
+        if (_isLoading.value) return
+        fetchAll()
+        viewModelScope.launch {
+            if (!settingsRepository.getAiringOnlyMyListFlow().first()) return@launch
+            listFailed.value = false
+            fetchMyListAiring()
+        }
+    }
+
     private fun fetchAll() {
         viewModelScope.launch {
             _isLoading.value = true

@@ -14,6 +14,9 @@ class AniListUrlRouterTest {
         assertEquals("studio/11", route("https://anilist.co/studio/11/MADHOUSE"))
         assertEquals("studio/11", route("https://anilist.co/studio/11?tab=anime"))
         assertEquals("thread/12345", route("https://anilist.co/thread/12345"))
+        assertEquals("activity/6", route("https://anilist.co/activity/6"))
+        assertEquals("thread/12345", route("https://anilist.co/forum/thread/12345"))
+        assertEquals("thread/12345", route("https://anilist.co/forum/thread/12345/comment/678"))
     }
 
     @Test
@@ -23,6 +26,7 @@ class AniListUrlRouterTest {
         assertNull(route("https://anilist.co/anime/not-an-id"))
         assertNull(route("https://anilist.co/user/someone"))
         assertNull(route("https://anilist.co/studio/0"))
+        assertNull(route("https://anilist.co/forum/recent"))
         assertNull(route("https://anilist.co/studio/not-an-id"))
     }
 

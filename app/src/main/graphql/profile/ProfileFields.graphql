@@ -1,0 +1,107 @@
+fragment ProfileFields on User {
+  id
+  name
+  about
+  siteUrl
+  createdAt
+  bannerImage
+  avatar {
+    large
+    medium
+  }
+  options {
+    profileColor
+  }
+  isFollower
+  isFollowing
+  unreadNotificationCount
+  statistics {
+    anime {
+      count
+      episodesWatched
+    }
+    manga {
+      count
+      chaptersRead
+    }
+  }
+  favourites {
+    anime(page: 1, perPage: 25) {
+      ...FavoriteMedia
+    }
+    manga(page: 1, perPage: 25) {
+      ...FavoriteMedia
+    }
+    characters(page: 1, perPage: 25) {
+      ...FavoriteCharacters
+    }
+    staff(page: 1, perPage: 25) {
+      ...FavoriteStaff
+    }
+    studios(page: 1, perPage: 25) {
+      ...FavoriteStudios
+    }
+  }
+}
+
+fragment FavoriteMedia on MediaConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    id
+    isAdult
+    title {
+      romaji
+      english
+      native
+      userPreferred
+    }
+    coverImage {
+      large
+      medium
+    }
+  }
+}
+
+fragment FavoriteCharacters on CharacterConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    id
+    name {
+      userPreferred
+    }
+    image {
+      large
+      medium
+    }
+  }
+}
+
+fragment FavoriteStaff on StaffConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    id
+    name {
+      userPreferred
+    }
+    image {
+      large
+      medium
+    }
+  }
+}
+
+fragment FavoriteStudios on StudioConnection {
+  pageInfo {
+    hasNextPage
+  }
+  nodes {
+    id
+    name
+  }
+}

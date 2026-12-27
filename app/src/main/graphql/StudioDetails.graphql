@@ -1,0 +1,23 @@
+query StudioDetails($studioId: Int!, $page: Int!, $sort: [MediaSort!]!) {
+  Studio(id: $studioId) {
+    id
+    name
+    isAnimationStudio
+    isFavourite
+    favourites
+    siteUrl
+    media(page: $page, perPage: 24, sort: $sort) {
+      pageInfo { hasNextPage }
+      nodes {
+        id
+        title { userPreferred romaji english }
+        format
+        startDate { year }
+        averageScore
+        bannerImage
+        coverImage { large }
+        isAdult
+      }
+    }
+  }
+}

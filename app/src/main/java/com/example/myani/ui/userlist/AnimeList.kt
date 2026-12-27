@@ -33,10 +33,13 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.sortBy
+import com.example.myani.ui.EmptyListMessage
+import com.example.myani.ui.adult.LocalAdultContent
 import com.example.myani.ui.items.AnimeListTopBar
 import com.example.myani.ui.items.ListSelectionDialog
 import com.example.myani.ui.items.UserAnimeListCard
 import com.example.myani.ui.lists.animelist.AnimeList
+import com.example.myani.ui.moderation.LocalModeration
 
 @Composable
 fun UserAnimeListScreen(
@@ -77,14 +80,19 @@ fun AnimeListContent(
         mutableStateOf(true)
     }
 
+    val showAdult = LocalAdultContent.current.allowed || userId == LocalModeration.current.viewerId
+    val shown = remember(uiState.animeList, showAdult) {
+        if (showAdult) uiState.animeList else uiState.animeList?.withoutAdult()
+    }
+
     when {
         uiState.animeList == null && uiState.error == null -> {
             LoadingScreen()
         }
-        uiState.animeList != null ->
+        shown != null ->
             Box {
                 AnimeListLayout(
-                    animeList = uiState.animeList,
+                    animeList = shown,
                     lazyListState = lazyListState,
                     navController = navController,
                     profileColor = profileColor,
@@ -158,6 +166,10 @@ fun AnimeListLayout(
         mutableIntStateOf(0)
     }
 
+    // There may be no lists at all, or the selected one may have disappeared in a refresh.
+    val listIndex = rememberListIndex.intValue.takeIf { it in animeList.lists.indices } ?: 0
+    val entries = animeList.lists.getOrNull(listIndex)?.entries.orEmpty()
+
     val isListsPressed = remember {
         mutableStateOf(false)
     }
@@ -172,7 +184,7 @@ fun AnimeListLayout(
                 rememberListIndex.intValue = it
                 isListsPressed.value = false
             },
-            selected = rememberListIndex.intValue
+            selected = listIndex
         )
     }
 
@@ -186,9 +198,9 @@ fun AnimeListLayout(
                         sort = sortBy(onSortByUpdated.value)
                     )
                 },
-                onListChange = { isListsPressed.value = !isListsPressed.value  },
-                currentList = rememberListIndex.intValue,
-                currentListTitle = lists[rememberListIndex.intValue],
+                onListChange = { isListsPressed.value = lists.isNotEmpty() },
+                currentList = listIndex,
+                currentListTitle = lists.getOrNull(listIndex) ?: "Anime list",
                 backgroundColor = backgroundColor,
                 isAtTop = isAtTop,
                 currentSort = onSortByUpdated.value,
@@ -206,9 +218,10 @@ fun AnimeListLayout(
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(animeList.lists[rememberListIndex.intValue].entries.size) { index ->
+            if (entries.isEmpty()) item { EmptyListMessage() }
+            items(entries.size) { index ->
                 UserAnimeListCard(
-                    anime = animeList.lists[rememberListIndex.intValue].entries[index],
+                    anime = entries[index],
                     navController = navController,
                     profileColor = profileColor
                 )

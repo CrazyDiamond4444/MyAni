@@ -1,5 +1,5 @@
-mutation SaveMediaListEntry($status: MediaListStatus, $progress: Int, $progressVolumes: Int, $repeat: Int, $private: Boolean, $hiddenFromStatusLists: Boolean, $customLists: [String], $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput, $mediaId: Int, $saveMediaListEntryId: Int, $score: Float) {
-  SaveMediaListEntry(status: $status, progress: $progress, progressVolumes: $progressVolumes, repeat: $repeat, private: $private, hiddenFromStatusLists: $hiddenFromStatusLists, customLists: $customLists, startedAt: $startedAt, completedAt: $completedAt, mediaId: $mediaId, id: $saveMediaListEntryId, score: $score) {
+mutation SaveMediaListEntry($status: MediaListStatus, $progress: Int, $progressVolumes: Int, $repeat: Int, $private: Boolean, $hiddenFromStatusLists: Boolean, $customLists: [String], $startedAt: FuzzyDateInput, $completedAt: FuzzyDateInput, $mediaId: Int, $saveMediaListEntryId: Int, $score: Float, $notes: String) {
+  SaveMediaListEntry(status: $status, progress: $progress, progressVolumes: $progressVolumes, repeat: $repeat, private: $private, hiddenFromStatusLists: $hiddenFromStatusLists, customLists: $customLists, startedAt: $startedAt, completedAt: $completedAt, mediaId: $mediaId, id: $saveMediaListEntryId, score: $score, notes: $notes) {
     id
     userId
     mediaId
@@ -10,6 +10,7 @@ mutation SaveMediaListEntry($status: MediaListStatus, $progress: Int, $progressV
     repeat
     private
     hiddenFromStatusLists
+    notes
     customLists
     startedAt {
       day

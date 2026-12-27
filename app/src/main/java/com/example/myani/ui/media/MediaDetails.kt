@@ -140,6 +140,8 @@ import com.example.myani.helper.navigateToAnimeDetails
 import com.example.myani.helper.timeConverter
 import com.example.myani.helper.toggleAnimeFavorite
 import com.example.myani.ui.ErrorScreen
+import com.example.myani.ui.adult.AdultTitleNotice
+import com.example.myani.ui.adult.LocalAdultContent
 import com.example.myani.ui.items.AnimatedStatusDot
 import com.example.myani.ui.items.DarkLabelOverlay
 import com.example.myani.ui.items.ListEditor
@@ -193,6 +195,8 @@ private fun MediaDetailsContent(
 
     when {
         uiState.isLoading -> LoadingScreen()
+        uiState.mediaDetails?.isAdult == true && !LocalAdultContent.current.allowed ->
+            AdultTitleNotice { navController.popBackStack() }
         uiState.mediaDetails != null -> MediaDetailsLayout(
             media = uiState.mediaDetails,
             navController = navController,
@@ -225,6 +229,7 @@ private fun MediaDetailsLayout(
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val showAdult = LocalAdultContent.current.allowed
 
     var showStaff by remember { mutableStateOf(false) }
     var showEpisodes by remember { mutableStateOf(false) }
@@ -303,8 +308,20 @@ private fun MediaDetailsLayout(
             item { OverviewSection(media, navController) }
             item { TagsSection(media.tags, media.type, navController) }
             item { CharactersSection(media, navController) }
-            item { RelationsSection(media.relatedMedia, navController) }
-            item { RecommendationsSection(media.recommendations, navController)}
+            item { RelationsSection(
+                    media.relatedMedia?.let { related ->
+                        related.copy(edge = related.edge.filter { showAdult || !it.node.isAdult })
+                    },
+                    navController
+                ) }
+            item {
+                RecommendationsSection(
+                    media.recommendations.copy(
+                        edges = media.recommendations.edges.filter { showAdult || !it.node.isAdult }
+                    ),
+                    navController
+                )
+            }
             item { media.trailer?.let { it1 -> TrailerSection(media.trailer.thumbnail, it1.site) } }
             item { StreamingLinksSection(media.externalLinks) }
         }

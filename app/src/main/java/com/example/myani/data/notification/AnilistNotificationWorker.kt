@@ -9,9 +9,13 @@ import androidx.work.workDataOf
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.NotificationsQuery
+import com.example.myani.data.user.datastore.BlockedUsersRepository
 import com.example.myani.data.user.datastore.UserPreferencesRepository
+import com.example.myani.data.user.datastore.dataStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 
 private const val TAG = "AnilistNotificationWorker"
 
@@ -25,6 +29,9 @@ class AnilistNotificationWorker @AssistedInject constructor(
 
     override suspend fun doWork(): Result {
         return try {
+            // Signed out: AniList would only answer 401, so don't spend requests on it.
+            if (sharedPreferences.getToken().isNullOrBlank()) return Result.success()
+
             // Periodic work retries with backoff until the next period. Cap it so a persistent
             // failure (e.g. API outage) doesn't keep waking the device every few minutes.
             val giveUp = runAttemptCount >= MAX_RETRY_ATTEMPTS
@@ -52,13 +59,15 @@ class AnilistNotificationWorker @AssistedInject constructor(
                 return Result.success()
             }
 
+            val blocked = BlockedUsersRepository(context.dataStore).blocked.first().map { it.id }
+
             // Newest first, as AniList returns them.
             val notifications = response.data?.Page?.notifications
                 .orEmpty()
                 .mapNotNull { it?.toAppNotification() }
 
             if (inputData.getBoolean(KEY_REPLAY_RECENT, false)) {
-                return replayRecent(notifications)
+                return replayRecent(notifications.filterNot { it.userId in blocked })
             }
 
             // AniList's notification `createdAt` is a Unix timestamp in SECONDS,
@@ -76,12 +85,14 @@ class AnilistNotificationWorker @AssistedInject constructor(
                     notifications.filter { (it.createdAt ?: 0) > storedSeconds }
                 }
                 // Post oldest first so the newest ends up on top of the shade.
-                NotificationPoster.postAll(context, toShow.asReversed())
+                NotificationPoster.postAll(context, toShow.filterNot { it.userId in blocked }.asReversed())
             }
 
             sharedPreferences.updateNotificationCheckTime(currentTimeSeconds)
             Result.success()
 
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error in notification worker", e)
             if (runAttemptCount >= MAX_RETRY_ATTEMPTS) Result.success() else Result.retry()

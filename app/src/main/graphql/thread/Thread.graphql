@@ -1,6 +1,7 @@
 query Thread($threadId: Int) {
   Thread(id: $threadId) {
     id
+    title
     body
     createdAt
     isLiked

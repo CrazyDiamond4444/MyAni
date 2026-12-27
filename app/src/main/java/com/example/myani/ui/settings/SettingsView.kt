@@ -21,16 +21,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,15 +48,19 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.navigation.NavController
 import com.example.myani.BuildConfig
+import com.example.myani.ui.adult.LocalAdultContent
+import com.example.myani.ui.adult.rememberAgeCheck
+import com.example.myani.ui.items.usable
+import com.example.myani.ui.moderation.BlockedPeopleSetting
 import com.example.myani.ui.profile.TopBar
 
 @Composable
 fun SettingsView(
     navController: NavController,
     settingsViewModel: SettingsViewModel,
-    canShowAdultAiring: Boolean = false,
     viewerId: Int? = null,
-    viewerName: String? = null
+    viewerName: String? = null,
+    onLogOut: (() -> Unit)? = null
 ) {
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -68,18 +77,63 @@ fun SettingsView(
             item { NotificationSettings(settingsViewModel) }
             item { BatteryOptimizationSetting() }
             item { BannerTextColorSetting(settingsViewModel) }
-            item { AiringSoonSettings(settingsViewModel, canShowAdultAiring) }
+            item { AiringSoonSettings(settingsViewModel) }
+            item { BlockedPeopleSetting() }
             if (BuildConfig.DEBUG) {
                 item { NotificationTestTools(viewerId, viewerName) }
             }
+            if (onLogOut != null) item { LogOutSetting(viewerName, onLogOut) }
         }
     }
 }
 
 @Composable
-fun AiringSoonSettings(viewModel: SettingsViewModel, canShowAdult: Boolean) {
+private fun LogOutSetting(name: String?, onLogOut: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+
+    Column(modifier = Modifier.padding(vertical = 8.dp)) {
+        name.usable()?.let {
+            Text(
+                text = "Logged in as $it",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+        }
+        OutlinedButton(
+            onClick = { confirming = true },
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            modifier = Modifier.fillMaxWidth()
+        ) { Text("Log out") }
+    }
+
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text("Log out?") },
+            text = {
+                Text(
+                    "Your lists stay on AniList. To log in with a different account afterwards, " +
+                        "log out of anilist.co in your browser too."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirming = false
+                    onLogOut()
+                }) { Text("Log out", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } }
+        )
+    }
+}
+
+@Composable
+fun AiringSoonSettings(viewModel: SettingsViewModel) {
     val onlyMyList by viewModel.airingOnlyMyList.collectAsState()
     val showAdult by viewModel.airingShowAdult.collectAsState()
+    val adult = LocalAdultContent.current
+    val checkAge = rememberAgeCheck()
 
     Column {
         SettingSwitchRow(
@@ -87,11 +141,11 @@ fun AiringSoonSettings(viewModel: SettingsViewModel, canShowAdult: Boolean) {
             checked = onlyMyList,
             onCheckedChange = { viewModel.setAiringOnlyMyList(it) }
         )
-        if (canShowAdult) {
+        if (adult.offered) {
             SettingSwitchRow(
                 title = "Airing Soon: show 18+ titles",
-                checked = showAdult,
-                onCheckedChange = { viewModel.setAiringShowAdult(it) }
+                checked = showAdult && adult.allowed,
+                onCheckedChange = { if (it) checkAge { viewModel.setAiringShowAdult(true) } else viewModel.setAiringShowAdult(false) }
             )
         }
     }

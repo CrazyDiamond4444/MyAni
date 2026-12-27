@@ -1,0 +1,35 @@
+query ActivityDetail($id: Int) {
+  Activity(id: $id) {
+    ... on ListActivity {
+      ...ListActivityFields
+      replies {
+        ...ActivityReplyFields
+      }
+    }
+    ... on TextActivity {
+      ...TextActivityFields
+      replies {
+        ...ActivityReplyFields
+      }
+    }
+    ... on MessageActivity {
+      id
+      message
+      replyCount
+      likeCount
+      isLiked
+      isLocked
+      isPrivate
+      createdAt
+      messenger {
+        ...ActivityUser
+      }
+      recipient {
+        ...ActivityUser
+      }
+      replies {
+        ...ActivityReplyFields
+      }
+    }
+  }
+}
