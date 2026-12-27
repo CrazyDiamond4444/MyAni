@@ -107,7 +107,7 @@ fun EditMediaProgressRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.remove_24),
-                contentDescription = "-1"
+                contentDescription = "Decrease"
             )
         }
         FilledTonalIconButton(
@@ -118,7 +118,7 @@ fun EditMediaProgressRow(
         ) {
             Icon(
                 painter = painterResource(R.drawable.add_24),
-                contentDescription = "-1"
+                contentDescription = "Increase"
             )
         }
     }

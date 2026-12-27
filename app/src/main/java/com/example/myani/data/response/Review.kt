@@ -13,5 +13,8 @@ data class Review(
     val summary: String,
     val score: Int,
     val id: Int,
-    val ratingAmount: Int
+    val ratingAmount: Int,
+    val mediaId: Int? = null,
+    val mediaTitle: String? = null,
+    val mediaCover: String? = null
 )

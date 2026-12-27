@@ -12,18 +12,21 @@ import com.example.myani.data.converter.convert
 import com.example.myani.data.network.failureMessage
 import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.MediaList
+import com.example.myani.data.response.MediaListEntry
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.NameBooleanPair
 import com.example.myani.helper.canChangeProgressTo
 import com.example.myani.helper.customListsMutate
 import com.example.myani.helper.parseMultiplePairs
+import com.example.myani.ui.items.dateToSave
 import com.example.myani.ui.lists.ListEdits
 import com.example.myani.ui.lists.ListFreshness
-import com.example.type.FuzzyDateInput
-import com.example.type.MediaListSort
+import com.example.myani.ui.lists.PendingProgress
+import com.example.myani.ui.lists.editEntry
 import com.example.type.MediaListStatus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -31,6 +34,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -74,7 +78,6 @@ class MangaListViewModel @Inject constructor(
     private var _currentIndex: Pair<Int, Int>? = null
 
     private val freshness = ListFreshness(ListEdits.manga)
-    private var lastSort: List<MediaListSort?>? = null
 
     fun currentIndex(list: Int, entry: Int) {
         freshness.touched()
@@ -87,101 +90,37 @@ class MangaListViewModel @Inject constructor(
         private = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.private
         hiddenFromStatusLists = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.hiddenFromStatusLists
         customLists = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.customLists
-        startedAt = MangaListCollectionQuery.StartedAt(
+        startedAt = DateNullable(
             day = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.startedAt?.day,
             month = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.startedAt?.month,
             year = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.startedAt?.year
         )
-        completedAt = MangaListCollectionQuery.CompletedAt(
+        completedAt = DateNullable(
             day = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.completedAt?.day,
             month = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.completedAt?.month,
             year = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.completedAt?.year
         )
         createdAt = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.createdAt
         updatedAt = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.updatedAt
+        notes = _uiState.value.mangaList?.lists?.getOrNull(list)?.entries?.getOrNull(entry)?.media?.mediaListEntry?.notes
     }
 
-    private val _mutatedEntriesMap = mutableMapOf<Int, Int>()
-    private val _mutatedEntriesMapStatus = mutableMapOf<Int, String>()
-    private val _mutatedEntriesRepeat = mutableMapOf<Int, Int>()
+    private val pending = PendingProgress()
 
     fun nextEpisodeButton(listIndex: Int, entryIndex: Int, mediaEntryId: Int) {
         freshness.touched()
-        val currentProgress =
-            _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.progress
-                ?: 0
-
-        val currentRepeat =
-            _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex)?.repeat
-                ?: 0
-
-        _uiState.update {
-            it.copy(
-                mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
-                    if (listIdx == listIndex) list.copy(
-                        entries = list.entries.mapIndexed { entryIdx, entry ->
-                            if (entryIdx == entryIndex) entry.copy(progress = currentProgress.plus(1)) else entry
-                        }) else list
-                })
-            )
-        }
-
-        _mutatedEntriesMap[mediaEntryId] = currentProgress.plus(1)
-
-        if (_uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes == currentProgress.plus(
-                1
-            ) && _uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.media?.episodes != null
-        ) {
-            when (_uiState.value.mangaList?.lists[listIndex]?.entries[entryIndex]?.status) {
-                "CURRENT" -> {
-                    _uiState.update {
-                        it.copy(
-                            mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
-                                if (listIdx == listIndex) list.copy(
-                                    entries = list.entries.mapIndexed { entryIdx, entry ->
-                                        if (entryIdx == entryIndex) entry.copy(status = "COMPLETED") else entry
-                                    }) else list
-                            })
-                        )
-                    }
-                }
-
-                "REPEATING" -> {
-                    _uiState.update {
-                        it.copy(
-                            mangaList = it.mangaList?.copy(lists = it.mangaList.lists.mapIndexed { listIdx, list ->
-                                if (listIdx == listIndex) list.copy(
-                                    entries = list.entries.mapIndexed { entryIdx, entry ->
-                                        if (entryIdx == entryIndex) entry.copy(
-                                            status = "COMPLETED",
-                                            repeat = currentRepeat.plus(1)
-                                        ) else entry
-                                    }) else list
-                            })
-                        )
-                    }
-                    _mutatedEntriesRepeat[mediaEntryId] = currentRepeat.plus(1)
-                }
-            }
-            _mutatedEntriesMapStatus[mediaEntryId] = "COMPLETED"
-        }
+        val entry = _uiState.value.mangaList?.lists?.getOrNull(listIndex)?.entries?.getOrNull(entryIndex) ?: return
+        pending.plusOne(mediaEntryId, entry)
+        _uiState.update { it.copy(mangaList = it.mangaList?.let(pending::showOn)) }
     }
 
     private val _isSaveButtonEnabled = MutableStateFlow(false)
     val isSaveButtonEnabled: StateFlow<Boolean> = _isSaveButtonEnabled.asStateFlow()
 
-    fun getStatus(s: String?): MediaListStatus? {
-        val status = when (s) {
-            "COMPLETED" -> MediaListStatus.COMPLETED
-            "CURRENT" -> MediaListStatus.CURRENT
-            "DROPPED" -> MediaListStatus.DROPPED
-            "PAUSED" -> MediaListStatus.PAUSED
-            "PLANNING" -> MediaListStatus.PLANNING
-            "REPEATING" -> MediaListStatus.REPEATING
-            else -> null
-        }
-        return status
-    }
+    private val _messages = Channel<String>(Channel.BUFFERED)
+
+    /** One-off messages for the screen to show. */
+    val messages: Flow<String> = _messages.receiveAsFlow()
 
     fun enableSaveButton() {
         _isSaveButtonEnabled.value = true
@@ -189,64 +128,51 @@ class MangaListViewModel @Inject constructor(
 
     fun saveButtonClicked() {
         viewModelScope.launch {
-            try {
-                for ((id, progress) in _mutatedEntriesMap.toMap()) {
-                    apolloClient.mutation(
+            var failure: String? = null
+            for ((id, edit) in pending.all()) {
+                try {
+                    val response = apolloClient.mutation(
                         SaveMediaListEntryMutation(
-                            saveMediaListEntryId = Optional.presentIfNotNull(
-                                id
-                            ),
-                            progress = Optional.presentIfNotNull(
-                                progress
-                            ),
-                            status = Optional.presentIfNotNull(
-                                getStatus(_mutatedEntriesMapStatus[id])
-                            ),
-                            repeat = Optional.presentIfNotNull(
-                                _mutatedEntriesRepeat[id]
-                            )
+                            saveMediaListEntryId = Optional.present(id),
+                            progress = Optional.present(edit.progress),
+                            status = Optional.presentIfNotNull(edit.status),
+                            repeat = Optional.presentIfNotNull(edit.repeat)
                         )
                     ).execute()
+                    if (response.data?.SaveMediaListEntry != null) pending.saved(id, edit)
+                    else failure = response.failureMessage()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failure = e.localizedMessage.orEmpty()
                 }
-
-            } catch (e: Exception) {
-                _uiState.update {
-                    it.copy(
-                        error = e.localizedMessage,
-                        isLoading = false
-                    )
-                }
-            } finally {
-                // Otherwise the next save would send these again, over any newer edit.
-                _mutatedEntriesMap.clear()
-                _mutatedEntriesMapStatus.clear()
-                _mutatedEntriesRepeat.clear()
-                _isSaveButtonEnabled.value = false
-                fetchMangaList()
             }
+
+            _isSaveButtonEnabled.value = !pending.isEmpty
+            // What wasn't saved stays on screen with the save button, to try again.
+            if (failure == null) fetchMangaList() else _messages.send("Progress not saved. $failure".trim())
         }
     }
 
     private val _isRefreshing = MutableStateFlow(false)
     val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
 
-    fun fetchMangaListRefresh(sort: List<MediaListSort?>) {
+    fun fetchMangaListRefresh() {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val snapshot = freshness.snapshot()
-            lastSort = sort
             try {
                 _isRefreshing.value = true
                 apolloClient.query(
                     MangaListCollectionQuery(
-                        userId = Optional.presentIfNotNull(user.value?.id?.toInt()),
-                        sort = Optional.presentIfNotNull(sort)
+                        userId = Optional.presentIfNotNull(user.value?.id?.toInt())
                     )
                 ).execute().let { response ->
                     if (response.data != null) freshness.loaded(snapshot)
+                    val loaded = response.data?.convert()?.let(pending::reconcile)
                     _uiState.update {
                         it.copy(
-                            mangaList = response.data?.convert() ?: it.mangaList,
+                            mangaList = loaded ?: it.mangaList,
                             isLoading = false,
                             error = if (response.data == null) response.failureMessage() else null
                         )
@@ -260,8 +186,7 @@ class MangaListViewModel @Inject constructor(
                     )
                 }
             } finally {
-                _mutatedEntriesMap.clear()
-                _isSaveButtonEnabled.value = false
+                _isSaveButtonEnabled.value = !pending.isEmpty
                 _isRefreshing.value = false
             }
         }
@@ -287,8 +212,7 @@ class MangaListViewModel @Inject constructor(
                 val currentUser = user.filterNotNull().first()
                 val list = apolloClient.query(
                     MangaListCollectionQuery(
-                        userId = Optional.presentIfNotNull(currentUser.id?.toInt()),
-                        sort = Optional.presentIfNotNull(lastSort)
+                        userId = Optional.presentIfNotNull(currentUser.id?.toInt())
                     )
                 ).execute().data?.convert()
                 if (list != null && freshness.untouchedSince(snapshot)) {
@@ -309,22 +233,22 @@ class MangaListViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             val snapshot = freshness.snapshot()
-            lastSort = null
             try {
                 val currentUser = user.filterNotNull().first()
 
                 apolloClient.query(MangaListCollectionQuery(userId = Optional.presentIfNotNull(currentUser.id?.toInt())))
                     .execute().let { response ->
                     if (response.data != null) freshness.loaded(snapshot)
+                    val loaded = response.data?.convert()?.let(pending::reconcile)
                     _uiState.update {
                         it.copy(
-                            mangaList = response.data?.convert() ?: it.mangaList,
+                            mangaList = loaded ?: it.mangaList,
                             isLoading = false,
                             error = if (response.data == null) response.failureMessage() else null
                         )
                     }
                 }
-                _isSaveButtonEnabled.value = false
+                _isSaveButtonEnabled.value = !pending.isEmpty
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(
@@ -344,10 +268,11 @@ class MangaListViewModel @Inject constructor(
     var private: Boolean? = null
     var hiddenFromStatusLists: Boolean? = null
     var customLists: List<NameBooleanPair>? = listOf(NameBooleanPair(null, null))
-    var startedAt: MangaListCollectionQuery.StartedAt? = null
-    var completedAt: MangaListCollectionQuery.CompletedAt? = null
+    private var startedAt: DateNullable? = null
+    private var completedAt: DateNullable? = null
     var createdAt: Int? = null
     var updatedAt: Int? = null
+    private var notes: String? = null
 
     fun setStatus(status: String) {
 
@@ -834,6 +759,17 @@ class MangaListViewModel @Inject constructor(
         }
     }
 
+    fun setStartedAt(date: DateNullable) = editEntry { it.copy(startedAt = date) }
+
+    fun setCompletedAt(date: DateNullable) = editEntry { it.copy(completedAt = date) }
+
+    fun setNotes(notes: String) = editEntry { it.copy(notes = notes) }
+
+    private fun editEntry(change: (MediaListEntry) -> MediaListEntry) {
+        val (list, position) = _currentIndex ?: return
+        _uiState.update { it.copy(mangaList = it.mangaList?.editEntry(list, position, change)) }
+    }
+
     fun cancel() {
         _uiState.update { currentState ->
             currentState.copy(
@@ -858,17 +794,18 @@ class MangaListViewModel @Inject constructor(
                                                     hiddenFromStatusLists = hiddenFromStatusLists,
                                                     customLists = customLists,
                                                     startedAt = DateNullable(
-                                                        day = completedAt?.day,
-                                                        month = completedAt?.month,
-                                                        year = completedAt?.year
-                                                    ),
-                                                    completedAt = DateNullable(
                                                         day = startedAt?.day,
                                                         month = startedAt?.month,
                                                         year = startedAt?.year
                                                     ),
+                                                    completedAt = DateNullable(
+                                                        day = completedAt?.day,
+                                                        month = completedAt?.month,
+                                                        year = completedAt?.year
+                                                    ),
                                                     createdAt = createdAt,
-                                                    updatedAt = updatedAt
+                                                    updatedAt = updatedAt,
+                                                    notes = notes
                                                 )
                                             )
                                         )
@@ -915,22 +852,18 @@ class MangaListViewModel @Inject constructor(
                                     it
                                 )
                             }),
-                            startedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.year)
-                                )
-                            ),
-                            completedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.year),
-                                )
-                            )
+                            startedAt = dateToSave(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt, _uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.startedAt),
+                            completedAt = dateToSave(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt, _uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.completedAt),
+                            notes = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.notes)
                         )
                     ).execute().let { response ->
+                        val saved = response.data?.SaveMediaListEntry
+                        if (saved == null) {
+                            // The editor stays open with the user's changes, to try again.
+                            _messages.send("Not saved. ${response.failureMessage()}")
+                            return@launch
+                        }
+                        pending.discard(saved.id)
                         _uiState.update { currentState ->
                             currentState.copy(
                                 mangaList = currentState.mangaList?.copy(
@@ -967,7 +900,8 @@ class MangaListViewModel @Inject constructor(
                                                                             year = response.data?.SaveMediaListEntry?.completedAt?.year
                                                                         ),
                                                                         createdAt = response.data?.SaveMediaListEntry?.createdAt,
-                                                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                                                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                                                        notes = response.data?.SaveMediaListEntry?.notes
                                                                     )
                                                                 )
                                                             )
@@ -994,14 +928,14 @@ class MangaListViewModel @Inject constructor(
                             parseMultiplePairs(it)
                         }
                         startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
-                            MangaListCollectionQuery.StartedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
                             )
                         }
                         completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
-                            MangaListCollectionQuery.CompletedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
@@ -1009,6 +943,7 @@ class MangaListViewModel @Inject constructor(
                         }
                         createdAt = response.data?.SaveMediaListEntry?.createdAt
                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                        notes = response.data?.SaveMediaListEntry?.notes
 
                     }
                 } else {
@@ -1027,22 +962,18 @@ class MangaListViewModel @Inject constructor(
                                     it
                                 )
                             }),
-                            startedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt?.year)
-                                )
-                            ),
-                            completedAt = Optional.presentIfNotNull(
-                                FuzzyDateInput(
-                                    day = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.day),
-                                    month = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.month),
-                                    year = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt?.year),
-                                )
-                            )
+                            startedAt = dateToSave(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.startedAt, _uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.startedAt),
+                            completedAt = dateToSave(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.completedAt, _uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.completedAt),
+                            notes = Optional.presentIfNotNull(_uiState.value.mangaList?.lists[_currentIndex?.first!!]?.entries[_currentIndex?.second!!]?.media?.mediaListEntry?.notes)
                         )
                     ).execute().let { response ->
+                        val saved = response.data?.SaveMediaListEntry
+                        if (saved == null) {
+                            // The editor stays open with the user's changes, to try again.
+                            _messages.send("Not saved. ${response.failureMessage()}")
+                            return@launch
+                        }
+                        pending.discard(saved.id)
                         _uiState.update { currentState ->
                             currentState.copy(
                                 mangaList = currentState.mangaList?.copy(
@@ -1079,7 +1010,8 @@ class MangaListViewModel @Inject constructor(
                                                                             year = response.data?.SaveMediaListEntry?.completedAt?.year
                                                                         ),
                                                                         createdAt = response.data?.SaveMediaListEntry?.createdAt,
-                                                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                                                                        updatedAt = response.data?.SaveMediaListEntry?.updatedAt,
+                                                                        notes = response.data?.SaveMediaListEntry?.notes
                                                                     )
                                                                 )
                                                             )
@@ -1106,14 +1038,14 @@ class MangaListViewModel @Inject constructor(
                             parseMultiplePairs(it)
                         }
                         startedAt = response.data?.SaveMediaListEntry?.startedAt.let {
-                            MangaListCollectionQuery.StartedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
                             )
                         }
                         completedAt = response.data?.SaveMediaListEntry?.completedAt.let {
-                            MangaListCollectionQuery.CompletedAt(
+                            DateNullable(
                                 day = it?.day,
                                 month = it?.month,
                                 year = it?.year
@@ -1121,15 +1053,18 @@ class MangaListViewModel @Inject constructor(
                         }
                         createdAt = response.data?.SaveMediaListEntry?.createdAt
                         updatedAt = response.data?.SaveMediaListEntry?.updatedAt
+                        notes = response.data?.SaveMediaListEntry?.notes
 
                     }
                 }
 
-            } catch (e: Exception) {
-                println(e.localizedMessage)
-            } finally {
                 savingState.value = false
                 fetchMangaList()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                println(e.localizedMessage)
+                _messages.send("Not saved. Couldn’t save this to AniList.")
             }
         }
     }
@@ -1180,6 +1115,8 @@ class MangaListViewModel @Inject constructor(
                 ).execute()
 
                 if (response.data?.DeleteMediaListEntry?.deleted == true) {
+                    pending.discard(entryId)
+                    _isSaveButtonEnabled.value = !pending.isEmpty
                     // The same entry can appear in its status list and in custom lists, so drop it everywhere.
                     _uiState.update { currentState ->
                         currentState.copy(

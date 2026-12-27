@@ -16,21 +16,27 @@ fun NotificationsQuery.Notification.toAppNotification(): AppNotification? {
     }
     onActivityMessageNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_MESSAGE, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onActivityMentionNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_MENTION, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onActivityReplyNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_REPLY, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onActivityReplySubscribedNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_REPLY_SUBSCRIBED, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onActivityLikeNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_LIKE, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onActivityReplyLikeNotification?.let {
         return userNotification(it.id, AppNotificationKind.ACTIVITY_REPLY_LIKE, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)
+            .copy(activityId = it.activityId)
     }
     onThreadCommentMentionNotification?.let {
         return userNotification(it.id, AppNotificationKind.THREAD_COMMENT_MENTION, it.createdAt, it.userId, it.user?.name, it.user?.avatar?.medium)

@@ -61,7 +61,8 @@ class UserViewModel @Inject constructor(private val repository: UserPreferencesR
     ) {
         CoroutineScope(Dispatchers.IO).launch {
             viewModelScope.launch {
-                repository.saveViewer(jsonString)
+                // The user may have logged out while this was loading.
+                if (repository.isLoggedIn()) repository.saveViewer(jsonString)
             }
         }
     }

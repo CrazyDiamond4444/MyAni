@@ -1,13 +1,13 @@
 package com.example.myani.data.converter
 
-import com.example.ThreadCommentsQuery
+import com.example.CommentTreeQuery
 import com.example.myani.data.response.CharacterImage
 import com.example.myani.data.response.Comment
 import com.example.myani.data.response.PageInfo
 import com.example.myani.data.response.ThreadComments
 import com.example.myani.data.response.User
 
-fun ThreadCommentsQuery.Data.converter() : ThreadComments {
+fun CommentTreeQuery.Data.converter() : ThreadComments {
     return ThreadComments(
         pageInfo = PageInfo(
             total = this.Page?.pageInfo?.total ?: 0,

@@ -26,7 +26,11 @@ object NotificationScheduler {
     /** WorkManager's hard floor for periodic work is 15 minutes. */
     private const val NOTIFICATION_INTERVAL_MINUTES = 15L
 
-    fun schedule(context: Context) {
+    /**
+     * Normal starts keep the existing work: replacing it while WorkManager is starting the app to
+     * run it would cancel that run. [replace] is for app updates, the only time the spec changes.
+     */
+    fun schedule(context: Context, replace: Boolean = false) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
@@ -39,11 +43,9 @@ object NotificationScheduler {
 
         val workManager = WorkManager.getInstance(context)
 
-        // UPDATE (not KEEP) so a previously enqueued request with stale constraints or a broken
-        // spec is replaced on the next app start instead of sticking forever.
         workManager.enqueueUniquePeriodicWork(
             NOTIFICATION_WORK_NAME,
-            ExistingPeriodicWorkPolicy.UPDATE,
+            if (replace) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.KEEP,
             notificationWork
         )
 

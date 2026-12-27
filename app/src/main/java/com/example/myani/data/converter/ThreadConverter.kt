@@ -8,6 +8,7 @@ import com.example.myani.data.response.User
 fun ThreadQuery.Data.converter(): ThreadDetail {
     return ThreadDetail(
         id = this.Thread?.id,
+        title = this.Thread?.title,
         body = this.Thread?.body,
         createdAt = this.Thread?.createdAt,
         isLiked = this.Thread?.isLiked,

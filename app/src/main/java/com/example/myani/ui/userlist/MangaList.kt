@@ -33,10 +33,13 @@ import androidx.navigation.NavHostController
 import com.example.myani.data.response.MediaList
 import com.example.myani.helper.LoadingScreen
 import com.example.myani.helper.sortBy
+import com.example.myani.ui.EmptyListMessage
+import com.example.myani.ui.adult.LocalAdultContent
 import com.example.myani.ui.items.AnimeListTopBar
 import com.example.myani.ui.items.ListSelectionDialog
 import com.example.myani.ui.items.UserMangaListCard
 import com.example.myani.ui.lists.mangalist.MangaList
+import com.example.myani.ui.moderation.LocalModeration
 
 
 @Composable
@@ -78,14 +81,19 @@ fun MangaListContent(
         mutableStateOf(true)
     }
 
+    val showAdult = LocalAdultContent.current.allowed || userId == LocalModeration.current.viewerId
+    val shown = remember(uiState.mangaList, showAdult) {
+        if (showAdult) uiState.mangaList else uiState.mangaList?.withoutAdult()
+    }
+
     when {
         uiState.mangaList == null && uiState.error == null -> {
             LoadingScreen()
         }
-        uiState.mangaList != null ->
+        shown != null ->
             Box {
                 MangaListLayout(
-                    animeList = uiState.mangaList,
+                    animeList = shown,
                     lazyListState = lazyListState,
                     navController = navController,
                     profileColor = profileColor,
@@ -159,6 +167,10 @@ fun MangaListLayout(
         mutableIntStateOf(0)
     }
 
+    // There may be no lists at all, or the selected one may have disappeared in a refresh.
+    val listIndex = rememberListIndex.intValue.takeIf { it in animeList.lists.indices } ?: 0
+    val entries = animeList.lists.getOrNull(listIndex)?.entries.orEmpty()
+
     val isListsPressed = remember {
         mutableStateOf(false)
     }
@@ -173,7 +185,7 @@ fun MangaListLayout(
                 rememberListIndex.intValue = it
                 isListsPressed.value = false
             },
-            selected = rememberListIndex.intValue
+            selected = listIndex
         )
     }
 
@@ -187,9 +199,9 @@ fun MangaListLayout(
                         sort = sortBy(onSortByUpdated.value)
                     )
                 },
-                onListChange = { isListsPressed.value = !isListsPressed.value  },
-                currentList = rememberListIndex.intValue,
-                currentListTitle = lists[rememberListIndex.intValue],
+                onListChange = { isListsPressed.value = lists.isNotEmpty() },
+                currentList = listIndex,
+                currentListTitle = lists.getOrNull(listIndex) ?: "Manga list",
                 backgroundColor = backgroundColor,
                 isAtTop = isAtTop,
                 currentSort = onSortByUpdated.value,
@@ -207,9 +219,10 @@ fun MangaListLayout(
             contentPadding = PaddingValues(vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            items(animeList.lists[rememberListIndex.intValue].entries.size) { index ->
+            if (entries.isEmpty()) item { EmptyListMessage() }
+            items(entries.size) { index ->
                 UserMangaListCard(
-                    anime = animeList.lists[rememberListIndex.intValue].entries[index],
+                    anime = entries[index],
                     navController = navController,
                     profileColor = profileColor
                 )

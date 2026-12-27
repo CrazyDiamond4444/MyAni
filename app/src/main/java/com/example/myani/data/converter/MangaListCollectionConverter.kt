@@ -1,6 +1,7 @@
 package com.example.myani.data.converter
 
 import com.example.MangaListCollectionQuery
+import com.example.myani.data.response.DateNullable
 import com.example.myani.data.response.Entry
 import com.example.myani.data.response.Lists
 import com.example.myani.data.response.Media
@@ -69,11 +70,16 @@ fun MangaListCollectionQuery.Data.convert(): MediaList? {
                                 ),
                                 updatedAt = it?.media?.mediaListEntry?.updatedAt,
                                 createdAt = it?.media?.mediaListEntry?.createdAt,
+                                notes = it?.media?.mediaListEntry?.notes,
                             ),
                             meanScore = it?.media?.meanScore ?: 0
                         ),
                         progressVolumes = it?.progressVolumes ?: 0,
                         repeat = it?.repeat ?: 0,
+                        updatedAt = it?.updatedAt,
+                        createdAt = it?.createdAt,
+                        startedAt = it?.startedAt?.let { date -> DateNullable(date.day, date.month, date.year) },
+                        completedAt = it?.completedAt?.let { date -> DateNullable(date.day, date.month, date.year) },
                     )
 
                 } ?: emptyList(),

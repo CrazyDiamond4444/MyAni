@@ -1,4 +1,4 @@
-query SearchStuffQuery($search: String, $page: Int, $perPage: Int) {
+query SearchStuffQuery($search: String, $sort: [StaffSort], $page: Int, $perPage: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {
       currentPage
@@ -7,7 +7,7 @@ query SearchStuffQuery($search: String, $page: Int, $perPage: Int) {
       perPage
       total
     }
-    staff(search: $search) {
+    staff(search: $search, sort: $sort) {
       id
       image {
         large

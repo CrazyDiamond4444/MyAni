@@ -54,17 +54,19 @@ class AppNotificationTest {
     }
 
     @Test
-    fun followOpensProfileAndActivityOpensNotificationsList() {
+    fun activityNotificationsOpenTheActivity() {
+        val samples = sampleNotifications(42, "Tester").filter { it.kind.name.startsWith("ACTIVITY_") }
+        assertEquals(6, samples.size)
+        samples.forEach { assertEquals(it.kind.name, "activity/${it.activityId}", it.toContent().route) }
+    }
+
+    @Test
+    fun followOpensProfileAndDeletionOpensNotificationsList() {
         val samples = sampleNotifications(42, "Tester").associateBy { it.kind }
         assertEquals("profile2/42", samples.getValue(AppNotificationKind.FOLLOWING).toContent().route)
-        listOf(
-            AppNotificationKind.ACTIVITY_MESSAGE, AppNotificationKind.ACTIVITY_MENTION,
-            AppNotificationKind.ACTIVITY_REPLY, AppNotificationKind.ACTIVITY_REPLY_SUBSCRIBED,
-            AppNotificationKind.ACTIVITY_LIKE, AppNotificationKind.ACTIVITY_REPLY_LIKE,
-            AppNotificationKind.MEDIA_DELETION,
-        ).forEach { kind ->
-            assertEquals(kind.name, NotificationRoutes.NOTIFICATIONS, samples.getValue(kind).toContent().route)
-        }
+        assertEquals(
+            NotificationRoutes.NOTIFICATIONS, samples.getValue(AppNotificationKind.MEDIA_DELETION).toContent().route
+        )
     }
 
     @Test
@@ -72,6 +74,8 @@ class AppNotificationTest {
         val airing = AppNotification(id = 1, kind = AppNotificationKind.AIRING, createdAt = 0, episode = 3)
         assertEquals(NotificationRoutes.NOTIFICATIONS, airing.toContent().route)
         assertTrue(airing.toContent().text.contains("Episode 3"))
+        val like = AppNotification(id = 2, kind = AppNotificationKind.ACTIVITY_LIKE, createdAt = 0)
+        assertEquals(NotificationRoutes.NOTIFICATIONS, like.toContent().route)
     }
 
     @Test
@@ -136,6 +140,19 @@ class AppNotificationTest {
     }
 
     @Test
+    fun mapsActivityReplyFromApollo() {
+        val n = notification(
+            "ActivityReplyNotification",
+            activityReply = NotificationsQuery.OnActivityReplyNotification(
+                id = 10, context = null, activityId = 777, userId = 55,
+                user = NotificationsQuery.User3(name = "Ed", avatar = null), type = null, createdAt = 1
+            )
+        ).toAppNotification()!!
+
+        assertEquals("activity/777", n.toContent().route)
+    }
+
+    @Test
     fun mapsFollowingFromApollo() {
         val n = notification(
             "FollowingNotification",
@@ -160,13 +177,14 @@ class AppNotificationTest {
         airing: NotificationsQuery.OnAiringNotification? = null,
         following: NotificationsQuery.OnFollowingNotification? = null,
         threadReply: NotificationsQuery.OnThreadCommentReplyNotification? = null,
+        activityReply: NotificationsQuery.OnActivityReplyNotification? = null,
     ) = NotificationsQuery.Notification(
         __typename = typename,
         onAiringNotification = airing,
         onFollowingNotification = following,
         onActivityMessageNotification = null,
         onActivityMentionNotification = null,
-        onActivityReplyNotification = null,
+        onActivityReplyNotification = activityReply,
         onActivityReplySubscribedNotification = null,
         onActivityLikeNotification = null,
         onActivityReplyLikeNotification = null,

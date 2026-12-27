@@ -1,63 +1,50 @@
 package com.example.myani.ui.thread
 
-import androidx.compose.material3.MaterialTheme
-import com.example.myani.ui.theme.appColors
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import android.view.WindowManager
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.Reply
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
 import com.apollographql.apollo.ApolloClient
 import com.apollographql.apollo.api.Optional
 import com.example.ToggleLikeMutation
 import com.example.myani.data.response.Comment
 import com.example.myani.data.response.ThreadDetail
-import com.example.myani.helper.FullscreenImageViewer
-import com.example.myani.helper.LinkDirectDialog
-import com.example.myani.helper.provideMarkDownTextStyle
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.character.SpoilerDialog
-import com.example.myani.ui.media.HeaderInfo
-import com.example.myani.ui.media.review.formatCount
-import com.example.myani.ui.media.review.formatCreatedAt
+import com.example.myani.ui.items.*
+import com.example.myani.ui.moderation.BlockedNotice
+import com.example.myani.ui.moderation.LocalModeration
+import com.example.myani.ui.moderation.Reportable
+import com.example.myani.ui.moderation.without
 import com.example.myani.utils.ANILIST_THREAD_URL
 import com.example.myani.utils.ContextUtils.openActionView
-import com.example.myani.utils.MarkDownUtils.formatCompatibleMarkdown
-import com.example.myani.utils.MarkDownUtils.onMarkdownLinkClicked
 import com.example.type.LikeableType
-import dev.jeziellago.compose.markdowntext.MarkdownText
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ThreadView(
     threadId: Int,
@@ -65,46 +52,44 @@ fun ThreadView(
     navController: NavController,
     apolloClient: ApolloClient
 ) {
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val thread = uiState.thread
 
     LaunchedEffect(threadId) { viewModel.fetchThread(threadId) }
 
-    var spoilerText by remember { mutableStateOf<String?>(null) }
-    var imageUrl by remember { mutableStateOf<String?>(null) }
-    var externalLink by remember { mutableStateOf<String?>(null) }
-
-    spoilerText?.let { SpoilerDialog(it) { spoilerText = null } }
-    imageUrl?.let { FullscreenImageViewer(it) { imageUrl = null } }
-    externalLink?.let { LinkDirectDialog(it) { externalLink = null } }
+    ResizeForKeyboard()
 
     var commentText by rememberSaveable(threadId) { mutableStateOf("") }
     var replyingTo by remember(threadId) { mutableStateOf<Comment?>(null) }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    when (uiState.isLoading) {
-                        true -> Text("Loading")
-                        false -> Text("${uiState.thread?.user?.name}'s Thread")
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onBackground)
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { context.openActionView("$ANILIST_THREAD_URL$threadId") }) {
-                        Icon(Icons.AutoMirrored.Filled.ExitToApp, "Open on AniList")
-                    }
-                }
-            )
-        },
-        bottomBar = {
-            if (uiState.thread != null && uiState.thread?.isLocked != true) {
-                CommentComposer(
+    PageFrame(
+        label = "Thread",
+        onBack = { navController.popBackStack() },
+        actions = {
+            IconButton(onClick = { context.openActionView("$ANILIST_THREAD_URL$threadId") }) {
+                Icon(Icons.AutoMirrored.Filled.OpenInNew, "Open on AniList",
+                    tint = MaterialTheme.colorScheme.onBackground)
+            }
+        }
+    ) {
+        when {
+            thread != null -> {
+                ThreadContent(
+                    apolloClient = apolloClient,
+                    thread = thread,
+                    comments = uiState.comments?.comments.orEmpty(),
+                    totalComments = uiState.comments?.pageInfo?.total,
+                    error = uiState.error,
+                    hasMoreComments = uiState.hasMoreComments,
+                    isLoadingMoreComments = uiState.isLoadingMoreComments,
+                    loadMoreError = uiState.loadMoreCommentsError,
+                    onLoadMore = { viewModel.loadMoreComments(threadId) },
+                    onProfile = { navController.navigate("profile2/$it") },
+                    onReply = if (thread.isLocked == true) null else { comment -> replyingTo = comment },
+                    modifier = Modifier.weight(1f)
+                )
+                if (thread.isLocked != true) CommentComposer(
                     text = commentText,
                     onTextChange = {
                         commentText = it
@@ -122,38 +107,23 @@ fun ThreadView(
                     }
                 )
             }
-        }
-    ) { padding ->
-        when {
-            threadId > 0 && uiState.thread == null && uiState.error == null -> Loading(Modifier.padding(padding))
-            uiState.thread == null -> Box(Modifier
-                .fillMaxSize()
-                .padding(padding)) { ErrorScreen(uiState.error) { viewModel.fetchThread(threadId) } }
-            else -> ThreadContent(
-                thread = uiState.thread!!,
-                comments = uiState.comments?.comments.orEmpty(),
-                totalComments = uiState.comments?.pageInfo?.total,
-                error = uiState.error,
-                hasMoreComments = uiState.hasMoreComments,
-                isLoadingMoreComments = uiState.isLoadingMoreComments,
-                loadMoreError = uiState.loadMoreCommentsError,
-                onLoadMore = { viewModel.loadMoreComments(threadId) },
-                navController = navController,
-                modifier = Modifier.padding(padding),
-                onSpoiler = { spoilerText = it },
-                onImage = { imageUrl = it },
-                onLink = { externalLink = it },
-                onReply = if (uiState.thread?.isLocked == true) null else { comment -> replyingTo = comment },
-                apolloClient = apolloClient
-            )
+            uiState.error != null || threadId <= 0 ->
+                ErrorScreen(uiState.error) { viewModel.fetchThread(threadId) }
+            else -> PageAction(loading = true, failed = false, onLoad = {}, modifier = Modifier.fillMaxSize())
         }
     }
 }
 
+/** For pages that make room for the keyboard themselves; by default the window would slide up as well. */
 @Composable
-private fun Loading(modifier: Modifier = Modifier) = Box(
-    modifier.fillMaxSize(), contentAlignment = Alignment.Center
-) { CircularProgressIndicator() }
+internal fun ResizeForKeyboard() {
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        val before = window?.attributes?.softInputMode
+        window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        onDispose { before?.let { window.setSoftInputMode(it) } }
+    }
+}
 
 @Composable
 private fun ThreadContent(
@@ -166,14 +136,13 @@ private fun ThreadContent(
     isLoadingMoreComments: Boolean,
     loadMoreError: String?,
     onLoadMore: () -> Unit,
-    navController: NavController,
-    modifier: Modifier,
-    onSpoiler: (String) -> Unit,
-    onImage: (String) -> Unit,
-    onLink: (String) -> Unit,
-    onReply: ((Comment) -> Unit)?
+    onProfile: (Int) -> Unit,
+    onReply: ((Comment) -> Unit)?,
+    modifier: Modifier
 ) {
     val listState = rememberLazyListState()
+    val moderation = LocalModeration.current
+    val shown = remember(comments, moderation) { comments.without(moderation::hides) }
 
     // Request the next page once the user scrolls within a few items of the end.
     // A failed load isn't retried automatically; the footer offers a retry instead.
@@ -190,411 +159,179 @@ private fun ThreadContent(
 
     LazyColumn(
         state = listState,
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(start = CatalogGutter, end = CatalogGutter, top = 8.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            ThreadCard(apolloClient, thread, navController, onSpoiler, onImage, onLink)
+            if (moderation.hides(thread.user?.id)) BlockedNotice(thread.user?.id, thread.user?.name)
+            else ThreadPost(apolloClient, thread, onProfile)
         }
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Outlined.ChatBubbleOutline, null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
+            Row(
+                Modifier.fillMaxWidth().padding(top = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                CatalogHeading("Comments")
                 Text(
-                    "Comments (${totalComments?.takeIf { it > 0 } ?: comments.size})",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    "${totalComments?.takeIf { it > 0 } ?: comments.size}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium
                 )
+                Spacer(Modifier.weight(1f))
+                if (thread.isLocked == true) LockedLabel()
             }
         }
         error?.let {
             item { Text(it, color = MaterialTheme.colorScheme.error) }
         }
-        if (comments.isEmpty() && error == null) {
-            item {
-                Text(
-                    "No comments yet.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 24.dp)
-                )
-            }
-        } else {
-            items(comments, key = Comment::id) { comment ->
-                CommentTree(
-                    apolloClient, comment, navController,
-                    onSpoiler = onSpoiler, onImage = onImage, onLink = onLink, onReply = onReply
-                )
-            }
+        if (comments.isEmpty() && error == null) item {
+            Text("No comments yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (isLoadingMoreComments) {
-            item(key = "loading_more") {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp) }
-            }
-        } else if (loadMoreError != null && hasMoreComments) {
-            item(key = "load_more_error") {
-                Column(
-                    Modifier.fillMaxWidth(),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(loadMoreError, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = onLoadMore) { Text("Retry") }
-                }
+        items(shown, key = Comment::id) { comment ->
+            Column(
+                Modifier.fillMaxWidth().clip(FeatureShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp)
+            ) { CommentTree(apolloClient, thread.id, comment, 0, onProfile, onReply) }
+        }
+        if (isLoadingMoreComments || (loadMoreError != null && hasMoreComments)) item(key = "more") {
+            PageAction(isLoadingMoreComments, loadMoreError != null, onLoadMore,
+                Modifier.fillMaxWidth().padding(vertical = 12.dp))
+        }
+    }
+}
+
+@Composable
+private fun ThreadPost(apolloClient: ApolloClient, thread: ThreadDetail, onProfile: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        thread.title.usable()?.let {
+            Text(
+                it, color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp
+            )
+        }
+        AuthorLine(
+            thread.user, thread.createdAt?.let { postedOn(it) }, Modifier.fillMaxWidth(),
+            Reportable("thread", "$ANILIST_THREAD_URL${thread.id}"), onProfile
+        )
+        RichText(thread.body.orEmpty())
+        thread.id?.let { id ->
+            LikePill(id, thread.isLiked == true, thread.likesCount ?: 0) {
+                togglethreadCommentLike(apolloClient, id)
             }
         }
     }
 }
 
 @Composable
-private fun ThreadCard(
-    apolloClient: ApolloClient,
-    thread: ThreadDetail,
-    navController: NavController,
-    onSpoiler: (String) -> Unit,
-    onImage: (String) -> Unit,
-    onLink: (String) -> Unit
-) {
-    ContentCard {
-        UserHeader(
-            thread.user?.name,
-            thread.user?.avatar?.large ?: thread.user?.avatar?.medium,
-            thread.createdAt,
-            thread.user?.id,
-            navController
-        )
-        HorizontalDivider(
-            Modifier.padding(vertical = 14.dp),
-            color = MaterialTheme.colorScheme.outlineVariant
-        )
-        ThreadMarkdown(thread.body.orEmpty(), onSpoiler, onImage, onLink)
-        Spacer(Modifier.height(14.dp))
-        LikeInfoThread(apolloClient, thread.id!!, thread.likesCount ?: 0, thread.isLiked == true)
+internal fun LockedLabel() {
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Filled.Lock, null, Modifier.size(15.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Locked", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
     }
 }
 
-@Composable
-private fun ContentCard(content: @Composable ColumnScope.() -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer),
-        elevation = CardDefaults.cardElevation(0.dp)
-    ) { Column(Modifier.padding(16.dp), content = content) }
-}
-
+/** A comment and its replies. Replies sit in the same card, set off by a line on the left. */
 @Composable
 private fun CommentTree(
     apolloClient: ApolloClient,
+    threadId: Int?,
     comment: Comment,
-    navController: NavController,
-    depth: Int = 0,
-    onSpoiler: (String) -> Unit,
-    onImage: (String) -> Unit,
-    onLink: (String) -> Unit,
+    depth: Int,
+    onProfile: (Int) -> Unit,
     onReply: ((Comment) -> Unit)?
 ) {
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = (depth.coerceAtMost(3) * 14).dp)
-    ) {
-        Card(
-            modifier = Modifier
-                .fillMaxWidth()
-                .then(
-                    if (depth > 0) Modifier.border(
-                        1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(14.dp)
-                    ) else Modifier
-                ),
-            shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(
-                if (depth == 0) MaterialTheme.colorScheme.surfaceContainer
-                else MaterialTheme.colorScheme.surfaceContainerLow
-            ),
-            elevation = CardDefaults.cardElevation(0.dp)
-        ) {
-            Column(Modifier.padding(14.dp)) {
-                UserHeader(
-                    comment.user.name,
-                    comment.user.avatar?.large ?: comment.user.avatar?.medium,
-                    comment.createdAt,
-                    comment.user.id,
-                    navController,
-                    compact = true
-                )
-                Spacer(Modifier.height(12.dp))
-                ThreadMarkdown(comment.comment.orEmpty(), onSpoiler, onImage, onLink)
-                Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    LikeInfoComment(apolloClient, comment.id, comment.likeCount ?: 0, comment.isLiked == true)
-                    if (onReply != null && comment.isLocked != true) {
-                        Spacer(Modifier.width(16.dp))
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .clickable { onReply(comment) }
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.AutoMirrored.Filled.Reply, null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                "Reply",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                    if (comment.isLocked == true) {
-                        Spacer(Modifier.width(12.dp))
-                        Icon(
-                            Icons.Default.Lock, "Locked",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            "Locked",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+    // Only still here because someone else replied to it.
+    if (LocalModeration.current.hides(comment.user.id)) Text(
+        "Comment by someone you blocked", color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium
+    ) else Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        AuthorLine(
+            comment.user, comment.createdAt?.let { postedOn(it) }, Modifier.fillMaxWidth(),
+            Reportable("comment", "$ANILIST_THREAD_URL$threadId/comment/${comment.id}"), onProfile
+        )
+        RichText(comment.comment.orEmpty(), style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            LikePill(comment.id, comment.isLiked == true, comment.likeCount ?: 0) {
+                togglethreadCommentLike(apolloClient, comment.id, LikeableType.THREAD_COMMENT)
             }
+            if (comment.isLocked == true) LockedLabel()
+            else if (onReply != null) ActionPill(Icons.AutoMirrored.Filled.Reply, "Reply", null) { onReply(comment) }
         }
-        comment.childComments.forEach { child ->
-            Spacer(Modifier.height(8.dp))
-            CommentTree(apolloClient, child, navController, depth + 1, onSpoiler, onImage, onLink, onReply)
+    }
+    val line = MaterialTheme.colorScheme.outlineVariant
+    comment.childComments.forEach { child ->
+        // Deep replies stop moving right, so the text keeps a readable width.
+        val nested = if (depth < 3) Modifier
+            .drawBehind {
+                val x = 1.dp.toPx()
+                drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+            }
+            .padding(start = 14.dp) else Modifier
+        Column(Modifier.padding(top = 14.dp).then(nested)) {
+            CommentTree(apolloClient, threadId, child, depth + 1, onProfile, onReply)
         }
     }
 }
 
 @Composable
-private fun CommentComposer(
+internal fun CommentComposer(
     text: String,
     onTextChange: (String) -> Unit,
-    replyingTo: Comment?,
-    onCancelReply: () -> Unit,
     isPosting: Boolean,
     error: String?,
-    onSend: () -> Unit
+    onSend: () -> Unit,
+    replyingTo: Comment? = null,
+    onCancelReply: () -> Unit = {},
+    hint: String = if (replyingTo != null) "Write a reply…" else "Write a comment…"
 ) {
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        tonalElevation = 2.dp
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-        ) {
-            replyingTo?.let {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.Reply, null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "Replying to ${it.user.name}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = onCancelReply, modifier = Modifier.size(28.dp)) {
-                        Icon(Icons.Default.Close, "Cancel reply", modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-            error?.let {
+    val colors = MaterialTheme.colorScheme
+    HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.65f))
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+        replyingTo?.let {
+            Row(
+                Modifier.padding(start = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.AutoMirrored.Filled.Reply, null, Modifier.size(16.dp), tint = colors.primary)
                 Text(
-                    it,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(bottom = 4.dp)
+                    "Replying to ${it.user.name}", Modifier.weight(1f), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text(if (replyingTo != null) "Write a reply..." else "Write a comment...") },
-                    enabled = !isPosting,
-                    maxLines = 5,
-                    shape = RoundedCornerShape(20.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                if (isPosting) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
-                    }
-                } else {
-                    IconButton(onClick = onSend, enabled = text.isNotBlank()) {
-                        Icon(
-                            Icons.AutoMirrored.Filled.Send, "Send",
-                            tint = if (text.isNotBlank()) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                IconButton(onClick = onCancelReply) {
+                    Icon(Icons.Filled.Close, "Cancel reply", Modifier.size(18.dp), tint = colors.onSurfaceVariant)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun UserHeader(
-    name: String?,
-    avatar: String?,
-    createdAt: Int?,
-    userId: Int?,
-    navController: NavController,
-    compact: Boolean = false
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(if (userId != null) Modifier.clickable { navController.navigate("profile2/$userId") }
-            else Modifier),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AsyncImage(
-            model = avatar,
-            contentDescription = "User avatar",
-            modifier = Modifier
-                .size(if (compact) 40.dp else 52.dp)
-                .clip(CircleShape)
-                .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
-            contentScale = ContentScale.Crop
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                name ?: "Unknown user",
-                style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            createdAt?.let {
-                Spacer(Modifier.height(3.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Default.DateRange, null,
-                        modifier = Modifier.size(13.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(
-                        formatCreatedAt(it),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        error?.let {
+            Text(it, Modifier.padding(start = 8.dp, bottom = 6.dp), color = colors.error,
+                style = MaterialTheme.typography.labelMedium)
+        }
+        TextField(
+            value = text,
+            onValueChange = onTextChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = { Text(hint) },
+            enabled = !isPosting,
+            maxLines = 5,
+            shape = RoundedCornerShape(28.dp),
+            colors = TextFieldDefaults.colors(
+                focusedTextColor = colors.onBackground, unfocusedTextColor = colors.onBackground,
+                focusedContainerColor = colors.surfaceContainer, unfocusedContainerColor = colors.surfaceContainer,
+                disabledContainerColor = colors.surfaceContainer,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent
+            ),
+            trailingIcon = {
+                if (isPosting) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp)
+                else IconButton(onClick = onSend, enabled = text.isNotBlank()) {
+                    Icon(Icons.AutoMirrored.Filled.Send, "Send",
+                        tint = if (text.isNotBlank()) colors.primary else colors.onSurfaceVariant)
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun ThreadMarkdown(
-    text: String,
-    onSpoiler: (String) -> Unit,
-    onImage: (String) -> Unit,
-    onLink: (String) -> Unit
-) {
-    MarkdownText(
-        markdown = text.formatCompatibleMarkdown(),
-        linkColor = MaterialTheme.colorScheme.primary,
-        linkifyMask = 0,
-        onLinkClicked = { link ->
-            link.onMarkdownLinkClicked(
-                onImageClicked = onImage,
-                onSpoilerClicked = onSpoiler,
-                onLinkClicked = onLink
-            )
-        },
-        style = provideMarkDownTextStyle(MaterialTheme.colorScheme.onSurface)
-    )
-}
-
-@Composable
-private fun LikeInfoThread(apolloClient: ApolloClient, id: Int, count: Int, isLiked: Boolean) {
-
-    var isFavorite by remember { mutableStateOf(isLiked) }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = {
-                CoroutineScope(Dispatchers.IO).launch {
-                    if (togglethreadCommentLike(apolloClient, id)) isFavorite = !isFavorite!!
-                }
-            },
-            modifier = Modifier.size(18.dp)
-        ) {
-            Icon(
-                Icons.Default.Favorite, null,
-                tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(17.dp)
-            )
-        }
-        Spacer(Modifier.width(5.dp))
-        Text(
-            formatCount(count),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
-fun LikeInfoComment(apolloClient: ApolloClient, id: Int, count: Int, isLiked: Boolean) {
-    var isFavorite by remember { mutableStateOf(isLiked) }
-
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(
-            onClick = {
-                CoroutineScope(Dispatchers.IO).launch {
-                    if (togglethreadCommentLike(
-                            apolloClient,
-                            id,
-                            type = LikeableType.THREAD_COMMENT
-                        )
-                    ) isFavorite = !isFavorite!!
-                }
-            },
-            modifier = Modifier.size(18.dp)
-        ) {
-            Icon(
-                Icons.Default.Favorite, null,
-                tint = if (isFavorite == true) MaterialTheme.appColors.favorite else MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(17.dp)
-            )
-        }
-        Spacer(Modifier.width(5.dp))
-        Text(
-            formatCount(count),
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }

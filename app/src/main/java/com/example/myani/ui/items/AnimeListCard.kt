@@ -82,7 +82,7 @@ fun AnimeListCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .pointerInput(Unit) {
+            .pointerInput(anime.media.id, listIndex, entryIndex) {
                 detectTapGestures(
                     onLongPress = {
                         viewModel.currentIndex(listIndex, entryIndex)

@@ -1,0 +1,60 @@
+fragment ActivityUser on User {
+  id
+  name
+  avatar {
+    medium
+    large
+  }
+}
+
+fragment ListActivityFields on ListActivity {
+  id
+  status
+  progress
+  replyCount
+  likeCount
+  isLiked
+  isLocked
+  createdAt
+  user {
+    ...ActivityUser
+  }
+  media {
+    id
+    isAdult
+    title {
+      romaji
+      english
+      native
+      userPreferred
+    }
+    coverImage {
+      medium
+      large
+    }
+  }
+}
+
+fragment TextActivityFields on TextActivity {
+  id
+  text
+  replyCount
+  likeCount
+  isLiked
+  isLocked
+  createdAt
+  user {
+    ...ActivityUser
+  }
+}
+
+fragment ActivityReplyFields on ActivityReply {
+  id
+  text
+  likeCount
+  isLiked
+  createdAt
+  user {
+    ...ActivityUser
+  }
+}

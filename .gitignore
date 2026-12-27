@@ -13,3 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# The Google Play upload key and its passwords
+keystore.properties
+*.jks
+*.keystore

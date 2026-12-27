@@ -1,0 +1,18 @@
+# Only pageInfo.hasNextPage can be used here: AniList reports lastPage 1 for these even when there are more.
+query ActivityFeed($page: Int, $userId: Int, $isFollowing: Boolean, $hasRepliesOrTypeText: Boolean) {
+  Page(page: $page, perPage: 25) {
+    pageInfo {
+      hasNextPage
+    }
+    activities(
+      userId: $userId
+      isFollowing: $isFollowing
+      hasRepliesOrTypeText: $hasRepliesOrTypeText
+      type_in: [TEXT, ANIME_LIST, MANGA_LIST]
+      sort: ID_DESC
+    ) {
+      ...ListActivityFields
+      ...TextActivityFields
+    }
+  }
+}

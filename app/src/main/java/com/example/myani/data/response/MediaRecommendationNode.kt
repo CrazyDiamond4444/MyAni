@@ -8,4 +8,5 @@ data class MediaRecommendationNode(
     val format: String,
     val rating: Int,
     val meanScore: Int,
+    val isAdult: Boolean = false,
 )

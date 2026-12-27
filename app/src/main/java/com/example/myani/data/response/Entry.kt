@@ -8,4 +8,8 @@ data class Entry(
     val progress: Int,
     val progressVolumes: Int? = null,
     val repeat: Int?,
+    val updatedAt: Int? = null,
+    val createdAt: Int? = null,
+    val startedAt: DateNullable? = null,
+    val completedAt: DateNullable? = null,
 )

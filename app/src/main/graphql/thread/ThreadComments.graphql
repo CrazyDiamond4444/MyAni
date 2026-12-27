@@ -1,4 +1,5 @@
-query ThreadComments($threadId: Int, $page: Int, $perPage: Int) {
+# Keep "ThreadComment" out of this name: AniList then returns null for every childComments.
+query CommentTree($threadId: Int, $page: Int, $perPage: Int) {
   Page(page: $page, perPage: $perPage) {
     threadComments(threadId: $threadId) {
       id

@@ -1,941 +1,622 @@
 package com.example.myani.ui.profile
 
-import android.annotation.SuppressLint
-import android.content.Context
 import android.content.Intent
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Notifications
-import androidx.compose.material.icons.filled.Settings // Added import for Settings icon
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Movie
 import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.PlatformTextStyle
-import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.LineHeightStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
-import coil.compose.SubcomposeAsyncImage
-import coil.request.ImageRequest
-import coil.transform.CircleCropTransformation
-import com.example.myani.R
-import com.example.myani.data.response.FollowersSection
-import com.example.myani.data.response.ViewerDetails
 import com.example.myani.helper.FullscreenImageViewer
 import com.example.myani.helper.LoadingScreen
-import com.example.myani.helper.airingAt
-import com.example.myani.helper.copyToClipboard
+import com.example.myani.helper.formatNumber
 import com.example.myani.helper.getColorHex
-import com.example.myani.helper.htmlToSpanned
+import com.example.myani.helper.navigateToAnimeDetails
+import com.example.myani.ui.EmptyListMessage
 import com.example.myani.ui.ErrorScreen
-import com.example.myani.ui.items.AnimeCardFavorite
-import com.example.myani.ui.home.ShimmerAnimationBanner
-import com.example.myani.ui.staff.EmptyStateMessage
+import com.example.myani.ui.activity.ActivityCard
+import com.example.myani.ui.activity.ActivityFeedViewModel
+import com.example.myani.ui.activity.LoadMoreNearEnd
+import com.example.myani.ui.activity.ShowMessages
+import com.example.myani.ui.activity.feedEnd
+import com.example.myani.ui.activity.statusWriter
+import com.example.myani.ui.items.Artwork
+import com.example.myani.ui.items.AuthorLine
+import com.example.myani.ui.items.Biography
+import com.example.myani.ui.items.CatalogGutter
+import com.example.myani.ui.items.CatalogHeading
+import com.example.myani.ui.items.CatalogPoster
+import com.example.myani.ui.items.FeatureShape
+import com.example.myani.ui.items.PageAction
+import com.example.myani.ui.items.PosterShape
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import com.example.myani.data.response.User
+import com.example.myani.data.user.datastore.BlockedUser
+import com.example.myani.ui.adult.LocalAdultContent
+import com.example.myani.ui.items.BackToTop
+import com.example.myani.ui.moderation.BlockedNotice
+import com.example.myani.ui.moderation.LocalModeration
+import com.example.myani.ui.moderation.ModerationMenu
+import com.example.myani.ui.moderation.Reportable
+import com.example.myani.ui.moderation.userUrl
 
+private val BannerHeight = 196.dp
+private val AvatarSize = 96.dp
 
+/** Your own profile and other people's. Their activity is the last part of the page and scrolls with it. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(
-    viewModel: ProfileScreenViewModel,
     navController: NavController,
-    authUserId: Int,
-    isViewer: Boolean,
+    viewModel: ProfileViewModel,
+    activityViewModel: ActivityFeedViewModel
 ) {
-
-
-    val fetchUser = remember {
-        { viewModel.fetchViewerInformation() }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val activity by activityViewModel.state.collectAsStateWithLifecycle()
+    ShowMessages(viewModel.messages)
+    ShowMessages(activityViewModel.messages)
+    val profile = state.profile
+    val listState = rememberLazyListState()
+    val headerGone by remember {
+        derivedStateOf {
+            listState.firstVisibleItemIndex > 0 || listState.layoutInfo.visibleItemsInfo.firstOrNull()
+                ?.let { listState.firstVisibleItemScrollOffset > it.size / 2 } == true
+        }
     }
 
-    LaunchedEffect(fetchUser) {
-        fetchUser()
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        when {
+            profile == null && state.error != null -> ErrorScreen(state.error, viewModel::load)
+            profile == null -> LoadingScreen()
+            else -> {
+                val writeStatus = statusWriter(activity, activityViewModel)
+                var people by rememberSaveable { mutableStateOf<PeopleKind?>(null) }
+                // Kept here, as the favorites themselves are dropped while the activity is scrolled through.
+                var favorites by rememberSaveable { mutableStateOf(FavoriteCategory.ANIME) }
+                val feed = activity.feed
+                val showAdult = state.isOwn || LocalAdultContent.current.allowed
+                val shownFavorites = remember(profile.favorites, showAdult) {
+                    if (showAdult) profile.favorites
+                    else profile.favorites.mapValues { (_, list) -> list.copy(items = list.items.filter { !it.isAdult }) }
+                }
+                val isBlocked = !state.isOwn && LocalModeration.current.hides(profile.id)
+                // Header, lists and favorites, then About when there is one, then the heading above the activity.
+                val itemsBefore = if (profile.about != null) 5 else 4
+                if (activity.ready && !isBlocked) {
+                    LoadMoreNearEnd(feed, listState, itemsBefore, activityViewModel::loadMore)
+                }
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing || feed.isRefreshing,
+                    onRefresh = {
+                        viewModel.refresh()
+                        if (feed.items != null) activityViewModel.refresh()
+                    },
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    LazyColumn(
+                        Modifier.fillMaxSize(), state = listState,
+                        contentPadding = PaddingValues(
+                            bottom = 24.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                        )
+                    ) {
+                        item(key = "header") { ProfileHeader(profile, state, isBlocked, viewModel::toggleFollow) }
+                        if (isBlocked) {
+                            item(key = "blocked") { BlockedNotice(profile.id, profile.name) }
+                            return@LazyColumn
+                        }
+                        item(key = "lists") {
+                            ListsAndPeople(
+                                profile,
+                                onAnime = { navController.navigate("anime_list/${profile.id}/${profile.color}") },
+                                onManga = { navController.navigate("manga_list/${profile.id}/${profile.color}") },
+                                onPeople = { people = it }
+                            )
+                        }
+                        item(key = "favorites") {
+                            Favorites(
+                                shownFavorites, favorites, { favorites = it }, state, viewModel::loadMoreFavorites
+                            ) { category, id ->
+                                when (category) {
+                                    FavoriteCategory.ANIME, FavoriteCategory.MANGA -> navigateToAnimeDetails(id, navController)
+                                    FavoriteCategory.CHARACTERS -> navController.navigate("character/$id")
+                                    FavoriteCategory.STAFF -> navController.navigate("staff/$id")
+                                    FavoriteCategory.STUDIOS -> navController.navigate("studio/$id")
+                                }
+                            }
+                        }
+                        if (profile.about != null) item(key = "about") {
+                            Box(Modifier.padding(top = 20.dp)) { Biography(profile.about) }
+                        }
+                        item(key = "activity") {
+                            Row(
+                                Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp, top = 20.dp)
+                                    .heightIn(min = 48.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                CatalogHeading("Activity", Modifier.weight(1f))
+                                if (activity.canPost) IconButton(onClick = writeStatus) {
+                                    Icon(Icons.Outlined.Edit, "Write a status", tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                        if (feed.items?.isEmpty() == true) item(key = "no activity") {
+                            EmptyListMessage("No activity to show")
+                        }
+                        items(feed.items.orEmpty(), key = { it.id }) {
+                            ActivityCard(
+                                it,
+                                onLike = activityViewModel::toggleLike,
+                                onOpen = { id -> navController.navigate("activity/$id") },
+                                onMedia = { id -> navigateToAnimeDetails(id, navController) },
+                                onProfile = null,
+                                modifier = Modifier.padding(horizontal = CatalogGutter, vertical = 6.dp)
+                            )
+                        }
+                        if (feed.items == null && feed.error == null && !feed.isLoading) item(key = "waiting") {
+                            PageAction(true, false, {}, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                        }
+                        feedEnd(feed, activityViewModel::loadMore)
+                    }
+                    BackToTop(
+                        listState, after = itemsBefore,
+                        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+                    )
+                }
+                people?.let { kind ->
+                    PeopleSheet(
+                        kind, state.people[kind] ?: PeopleList(),
+                        onLoad = { viewModel.loadPeople(kind) },
+                        onClose = { people = null }
+                    ) {
+                        people = null
+                        navController.navigate("profile2/$it")
+                    }
+                }
+            }
+        }
+        ProfileTopBar(
+            profile, state.isOwn, solid = profile == null || headerGone,
+            onBack = { navController.popBackStack() },
+            onNotifications = {
+                viewModel.notificationsOpened()
+                navController.navigate("notifications")
+            },
+            onSettings = { navController.navigate("settings") }
+        )
     }
+}
 
-    val state = viewModel.uiState.collectAsState()
-
-
+/** Lies on the banner, and turns into a normal bar with the name once the banner has scrolled away. */
+@Composable
+private fun ProfileTopBar(
+    profile: ProfileDetails?,
+    isOwn: Boolean,
+    solid: Boolean,
+    onBack: () -> Unit,
+    onNotifications: () -> Unit,
+    onSettings: () -> Unit
+) {
     val context = LocalContext.current
-
-    when {
-        state.value.isLoading -> {
-            LoadingScreen()
+    val solidness by animateFloatAsState(if (solid) 1f else 0f, label = "Top bar")
+    val background = MaterialTheme.colorScheme.background
+    Row(
+        Modifier.fillMaxWidth().background(background.copy(alpha = solidness))
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .heightIn(min = 56.dp).padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        BarButton(Icons.AutoMirrored.Filled.ArrowBack, "Back", solidness, onClick = onBack)
+        Text(
+            if (solid) profile?.name.orEmpty() else "", Modifier.weight(1f).padding(start = 6.dp).alpha(solidness),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground, maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+        if (profile != null) BarButton(Icons.Filled.Share, "Share", solidness) {
+            val link = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, profile.siteUrl ?: "https://anilist.co/user/${profile.id}")
+            }
+            context.startActivity(Intent.createChooser(link, "Share profile"))
         }
-        state.value.error != null -> {
-            ErrorScreen(errorMessage = state.value.error, onRetry = fetchUser)
+        if (profile != null && !isOwn) {
+            val user = User(profile.id, profile.name, null)
+            ModerationMenu(user, Reportable("profile", userUrl(BlockedUser(profile.id, profile.name)))) { open ->
+                BarButton(Icons.Filled.MoreVert, "More about this profile", solidness, onClick = open)
+            }
         }
-        state.value.viewer != null -> {
-            ProfileScreenContent(
-                viewer = state.value.viewer!!,
-                context,
-                navController,
-                viewModel,
-                isViewer,
-                state.value.viewer?.options?.profileColor,
-                authUserId
+        if (isOwn) {
+            if (profile != null) BarButton(
+                Icons.Outlined.Notifications, "Notifications", solidness,
+                badge = profile.unreadNotifications, onClick = onNotifications
             )
+            // Also there when the profile can't load: logging out is in Settings, and may be what fixes it.
+            BarButton(Icons.Outlined.Settings, "Settings", solidness, onClick = onSettings)
         }
     }
 }
 
-@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
-fun ProfileScreenContent(
-    viewer: ViewerDetails,
-    context: Context,
-    navController: NavController,
-    viewModel: ProfileScreenViewModel,
-    isViewer: Boolean,
-    profileColor: String? = null,
-    authUserId: Int
+private fun BarButton(
+    icon: ImageVector,
+    description: String,
+    solidness: Float,
+    badge: Int = 0,
+    onClick: () -> Unit
 ) {
-
-    var onFollowersClick by remember { mutableStateOf(false) }
-    var onFollowingClick by remember { mutableStateOf(false) }
-
-    val followersUIState = viewModel.followers.collectAsState()
-    val followingUIState = viewModel.following.collectAsState()
-    val loadingFavorites = viewModel.uiState.collectAsState().value.loadingFavorites
-
-
-    Scaffold(
-        modifier = Modifier.fillMaxSize(),
-        topBar = {
-            TopBar(onBackPress = { navController.popBackStack() }, title = null)
+    BadgedBox(badge = {
+        if (badge > 0) Badge(Modifier.offset(x = (-10).dp, y = 8.dp)) { Text(if (badge > 99) "99+" else "$badge") }
+    }) {
+        IconButton(onClick = onClick) {
+            Box(
+                Modifier.size(38.dp).background(
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.72f * (1 - solidness)), CircleShape
+                ),
+                contentAlignment = Alignment.Center
+            ) { Icon(icon, description, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onBackground) }
         }
+    }
+}
+
+private val joined = DateTimeFormatter.ofPattern("MMM yyyy", Locale.ENGLISH)
+
+@Composable
+private fun ProfileHeader(
+    profile: ProfileDetails,
+    state: ProfileState,
+    isBlocked: Boolean,
+    onFollow: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val accent = getColorHex(profile.color.orEmpty(), colors.primary)
+    var fullscreen by rememberSaveable { mutableStateOf<String?>(null) }
+    Box {
+        Box(
+            Modifier.fillMaxWidth().height(BannerHeight)
+                .background(Brush.linearGradient(listOf(accent.copy(alpha = 0.55f), colors.primaryContainer)))
+        ) {
+            if (profile.banner != null) AsyncImage(
+                model = profile.banner, contentDescription = "View profile banner",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.matchParentSize().clickable { fullscreen = profile.banner }
+            )
+            // Keeps the status bar readable on any banner, and lets the bottom run into the page.
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(
+                0f to colors.background.copy(alpha = 0.6f),
+                0.35f to Color.Transparent,
+                0.55f to Color.Transparent,
+                1f to colors.background
+            )))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = CatalogGutter)
+                .padding(top = BannerHeight - AvatarSize / 2),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Artwork(
+                profile.avatar, profile.name,
+                Modifier.size(AvatarSize).clip(CircleShape).border(3.dp, accent, CircleShape)
+                    .clickable(enabled = profile.avatar != null, onClickLabel = "View picture") {
+                        fullscreen = profile.avatar
+                    }
+            )
+            Column(Modifier.weight(1f).padding(top = 28.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    profile.name, color = colors.onBackground, style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.ExtraBold, letterSpacing = (-0.6).sp,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
+                )
+                val facts = listOfNotNull(
+                    profile.createdAt?.let {
+                        "Joined " + joined.format(Instant.ofEpochSecond(it.toLong()).atZone(ZoneId.systemDefault()))
+                    },
+                    "Follows you".takeIf { profile.followsYou && !state.isOwn }
+                )
+                if (facts.isNotEmpty()) Text(
+                    facts.joinToString("  ·  "), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            if (state.canFollow && !isBlocked) FollowButton(
+                profile.isFollowing, state.isTogglingFollow, Modifier.padding(top = 28.dp), onFollow
+            )
+        }
+    }
+    fullscreen?.let { FullscreenImageViewer(it) { fullscreen = null } }
+}
+
+@Composable
+private fun FollowButton(following: Boolean, busy: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Button(
+        onClick = onClick, enabled = !busy, modifier = modifier,
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        colors = if (following) ButtonDefaults.buttonColors(colors.surfaceContainerHigh, colors.onSurface)
+        else ButtonDefaults.buttonColors()
+    ) { Text(if (following) "Following" else "Follow") }
+}
+
+@Composable
+private fun ListsAndPeople(
+    profile: ProfileDetails,
+    onAnime: () -> Unit,
+    onManga: () -> Unit,
+    onPeople: (PeopleKind) -> Unit
+) {
+    Column(
+        Modifier.padding(horizontal = CatalogGutter).padding(top = 20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        LazyColumn {
-            item {
-                ProfileTop(viewer, context)
-            }
-            item {
-                ProfileDetails(viewer, context, navController, isViewer)
-            }
-            item {
-                ListsSection(
-                    onAnimeListClicked = { navController.navigate("anime_list/$authUserId/$profileColor") },
-                    onMangaListClicked = { navController.navigate("manga_list/$authUserId/$profileColor") }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ListTile(
+                Icons.Outlined.Movie, "Anime", profile.animeCount,
+                "${number(profile.episodesWatched)} episodes", Modifier.weight(1f), onAnime
+            )
+            ListTile(
+                Icons.AutoMirrored.Outlined.MenuBook, "Manga", profile.mangaCount,
+                "${number(profile.chaptersRead)} chapters", Modifier.weight(1f), onManga
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(FeatureShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            PeopleKind.entries.forEachIndexed { index, kind ->
+                if (index > 0) VerticalDivider(
+                    Modifier.padding(vertical = 14.dp), color = MaterialTheme.colorScheme.outlineVariant
                 )
+                Row(
+                    Modifier.weight(1f).clickable(role = Role.Button) { onPeople(kind) }
+                        .padding(start = 18.dp, end = 12.dp, top = 15.dp, bottom = 15.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        kind.label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground,
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
             }
-            item {
-                FollowersSection(
-                    onFollowersClicked = { onFollowersClick = true },
-                    onFollowingClicked = { onFollowingClick = true }
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
-            item {
-                FavoritesSection(
-                    viewer, context, navController,
-                    loadingCategories = loadingFavorites,
-                    onLoadMore = viewModel::loadMoreFavorites
-                )
-            }
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+        }
+    }
+}
 
-            if (viewer.about != null)
-                item { Description(viewer.about) }
+private fun number(value: Int) = formatNumber(value.toString())
+
+@Composable
+private fun ListTile(
+    icon: ImageVector,
+    label: String,
+    count: Int,
+    detail: String,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Column(
+        modifier.clip(FeatureShape)
+            .background(colors.surfaceContainerLow)
+            .clickable(onClickLabel = "Open $label list", role = Role.Button, onClick = onClick)
+            .padding(18.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, Modifier.size(20.dp), tint = colors.primary)
+            Text(
+                label, Modifier.weight(1f), color = colors.onBackground,
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold
+            )
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = colors.primary)
         }
-        LaunchedEffect(onFollowersClick) {
-            if (onFollowersClick) viewModel.fetchFollowers(userId = authUserId)
+        Text(
+            number(count), Modifier.padding(top = 10.dp), color = colors.onBackground,
+            style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp
+        )
+        Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun Favorites(
+    favorites: Map<FavoriteCategory, FavoriteList>,
+    chosen: FavoriteCategory,
+    onChoose: (FavoriteCategory) -> Unit,
+    state: ProfileState,
+    onLoadMore: (FavoriteCategory) -> Unit,
+    onOpen: (FavoriteCategory, Int) -> Unit
+) {
+    Column(Modifier.padding(top = 26.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CatalogHeading("Favorites", Modifier.padding(horizontal = CatalogGutter))
+        val category = chosen.takeIf { it in favorites } ?: favorites.keys.firstOrNull()
+        val list = favorites[category]
+        if (category == null || list == null) {
+            Text(
+                "No favorites yet", Modifier.padding(horizontal = CatalogGutter),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium
+            )
+            return@Column
         }
-        LaunchedEffect(onFollowingClick) {
-            if (onFollowingClick) viewModel.fetchFollowing(userId = authUserId)
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = CatalogGutter),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items(favorites.keys.toList(), key = { it.name }) {
+                FilterChip(selected = it == category, onClick = { onChoose(it) }, label = { Text(it.label) })
+            }
         }
-        if (onFollowersClick) {
-            if (followersUIState.value.followers != null) {
-                FollowersScreen(
-                    onDismiss = { onFollowersClick = false },
-                    followers = followersUIState.value,
-                    navController = navController,
-                    viewModel = viewModel
+        val loading = category in state.loadingFavorites
+        val failed = category in state.failedFavorites
+        // Each category starts at its own beginning.
+        key(category) {
+            if (category == FavoriteCategory.STUDIOS) {
+                Studios(list, loading, failed, { onLoadMore(category) }) { onOpen(category, it) }
+            } else {
+                Posters(list, loading, failed, { onLoadMore(category) }) { onOpen(category, it) }
+            }
+        }
+    }
+}
+
+/** Asks for more when the last items come into view. Not after a failure, which has a retry button. */
+@Composable
+private fun LoadMoreFavorites(list: FavoriteList, idle: Boolean, lastVisible: () -> Int?, onLoadMore: () -> Unit) {
+    val nearEnd by remember(list.items.size) {
+        derivedStateOf { (lastVisible() ?: -1) >= list.items.size - 4 }
+    }
+    LaunchedEffect(nearEnd, list, idle) {
+        if (nearEnd && idle && list.hasMore) onLoadMore()
+    }
+}
+
+@Composable
+private fun Posters(
+    list: FavoriteList,
+    loading: Boolean,
+    failed: Boolean,
+    onLoadMore: () -> Unit,
+    onOpen: (Int) -> Unit
+) {
+    val row = rememberLazyListState()
+    LoadMoreFavorites(list, !loading && !failed, { row.layoutInfo.visibleItemsInfo.lastOrNull()?.index }, onLoadMore)
+    LazyRow(
+        state = row,
+        contentPadding = PaddingValues(horizontal = CatalogGutter),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(list.items, key = { it.id }) {
+            CatalogPoster(it.name, it.image, Modifier.width(116.dp), minTitleLines = 2) { onOpen(it.id) }
+        }
+        if (loading || failed) item(key = "more") {
+            PageAction(loading, failed, onLoadMore, Modifier.size(144.dp, 166.dp))
+        }
+    }
+}
+
+/** AniList has no pictures of studios, so they are name cards, three above each other. */
+@Composable
+private fun Studios(
+    list: FavoriteList,
+    loading: Boolean,
+    failed: Boolean,
+    onLoadMore: () -> Unit,
+    onOpen: (Int) -> Unit
+) {
+    val grid = rememberLazyGridState()
+    LoadMoreFavorites(list, !loading && !failed, { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index }, onLoadMore)
+    val rows = list.items.size.coerceIn(1, 3)
+    val cardHeight = 62.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+    val colors = MaterialTheme.colorScheme
+    LazyHorizontalGrid(
+        rows = GridCells.Fixed(rows), state = grid,
+        modifier = Modifier.fillMaxWidth().height(cardHeight * rows + 10.dp * (rows - 1)),
+        contentPadding = PaddingValues(horizontal = CatalogGutter),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        gridItems(list.items, key = { it.id }) { studio ->
+            Row(
+                Modifier.width(212.dp).fillMaxHeight().clip(PosterShape).background(colors.surfaceContainerLow)
+                    .clickable(onClickLabel = "Open studio") { onOpen(studio.id) }.padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(38.dp).background(colors.primaryContainer, CircleShape),
+                    contentAlignment = Alignment.Center
+                ) { Icon(Icons.Outlined.Movie, null, Modifier.size(20.dp), tint = colors.onPrimaryContainer) }
+                Text(
+                    studio.name, Modifier.weight(1f), color = colors.onBackground,
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
             }
         }
-        if (onFollowingClick) {
-            if (followingUIState.value.followers != null) {
-                FollowersScreen(
-                    onDismiss = { onFollowingClick = false },
-                    followers = followingUIState.value,
-                    navController = navController,
-                    viewModel = viewModel
-                )
-            }
+        if (loading || failed) item(key = "more") {
+            PageAction(loading, failed, onLoadMore, Modifier.width(144.dp).fillMaxHeight())
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun FollowersScreen(
-    onDismiss: () -> Unit,
-    followers: FollowersUIState,
-    navController: NavController,
-    viewModel: ProfileScreenViewModel
+private fun PeopleSheet(
+    kind: PeopleKind,
+    list: PeopleList,
+    onLoad: () -> Unit,
+    onClose: () -> Unit,
+    onOpen: (Int) -> Unit
 ) {
-    ModalBottomSheet(
-        onDismissRequest = { onDismiss() },
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.wrapContentHeight(),
-        contentWindowInsets = { WindowInsets(0, 0, 0, 0) }
-
-    ) {
-
-        if(followers.followers?.followers?.size == 0) {
-            EmptyStateMessage(message = "No followers found")
-        }
-        else {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-                modifier = Modifier.height(180.dp)
-            ) {
-                items(followers.followers?.followers?.size ?: 0) { index ->
-                    FollowCard(
-                        followers = followers.followers?.followers!![index],
-                        navController = navController,
-                        viewModel = viewModel
-                    )
-                }
+    ModalBottomSheet(onDismissRequest = onClose, containerColor = MaterialTheme.colorScheme.background) {
+        CatalogHeading(kind.label, Modifier.padding(horizontal = CatalogGutter).padding(bottom = 8.dp))
+        val moderation = LocalModeration.current
+        val people = list.people?.filterNot { moderation.hides(it.id) }
+        val listState = rememberLazyListState()
+        val nearEnd by remember(people?.size) {
+            derivedStateOf {
+                (listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1) >= (people?.size ?: 0) - 4
             }
         }
-    }
-}
-
-@Composable
-fun FollowCard(followers: FollowersSection, navController: NavController, viewModel: ProfileScreenViewModel) {
-
-    val followersId = followers.id
-
-    Box(modifier = Modifier
-        .wrapContentWidth()
-        .height(180.dp)
-        .clickable {
-            navController.navigate("profile2/$followersId")
+        LaunchedEffect(kind, list, nearEnd) {
+            if ((people == null || nearEnd) && list.hasMore && !list.isLoading && !list.failed) onLoad()
         }
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AsyncImage(
-                model = ImageRequest.Builder(LocalContext.current).data(followers.avatar.large)
-                    .transformations(listOf(CircleCropTransformation()))
-                    .build(),
-                contentDescription = "Follow Card",
-                modifier = Modifier
-                    .size(100.dp)
-                    .clip(RectangleShape),
-                contentScale = ContentScale.Crop,
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Text(text = followers.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
-@Composable
-fun FollowersSection(
-    onFollowersClicked: () -> Unit,
-    onFollowingClicked: () -> Unit,
-) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp)) {
-        OutlinedButton(
-            onClick = onFollowersClicked,
-            shape = RoundedCornerShape(92.dp),
-            modifier = Modifier.weight(1f)
+        LazyColumn(
+            Modifier.fillMaxWidth(), state = listState,
+            contentPadding = PaddingValues(start = CatalogGutter, end = CatalogGutter, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                "Followers",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        OutlinedButton(
-            onClick = onFollowingClicked,
-            shape = RoundedCornerShape(92.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                "Following",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-
-@Composable
-fun ProfileTop(viewer: ViewerDetails, context: Context) {
-
-    var showFullscreenBanner by remember { mutableStateOf(false) }
-
-    Box(modifier = Modifier
-        .height(150.dp)
-        .fillMaxWidth()
-    ) {
-        if(viewer.bannerImage != null) {
-            SubcomposeAsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(viewer.bannerImage)
-                    .crossfade(true)
-                    .build(),
-                contentDescription = "Banner Image",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(150.dp)
-                    .clickable {
-                        showFullscreenBanner = true
-                    },
-                loading = {
-                    ShimmerAnimationBanner()
-                }
-            )
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.67f)
-                .align(Alignment.BottomCenter)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            Color.Transparent, MaterialTheme.colorScheme.background
-                        ), startY = 0f, endY = Float.POSITIVE_INFINITY
-                    )
-                )
-        )
-    }
-
-    if (showFullscreenBanner)
-        viewer.bannerImage?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenBanner = false}) }
-
-}
-
-@Composable
-fun ProfileDetails(
-    viewer: ViewerDetails,
-    context: Context,
-    navController: NavController,
-    isViewer: Boolean,
-    notAuth: Boolean = false,
-    onFollowClick: () -> Unit = {},
-    isTogglingFollow: Boolean = false
-) {
-
-    var showFullscreenAvatar by remember { mutableStateOf(false) }
-
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .wrapContentHeight(),
-        color = MaterialTheme.colorScheme.background
-    ) {
-        Box(modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-        ) {
-            Row(modifier = Modifier.align(Alignment.TopStart), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                AsyncImage(
-                    model = ImageRequest.Builder(context)
-                        .data(viewer.avatar?.large ?: viewer.avatar?.medium)
-                        .crossfade(true)
-                        .build(),
-                    contentDescription = "Avatar",
-                    modifier = Modifier
-                        .background(Color.White, CircleShape)
-                        .align(Alignment.CenterVertically)
-//                        .border(
-//                            2.dp, MaterialTheme.colorScheme.onBackground, CircleShape
-//                        )
-                        .clip(CircleShape)
-                        .size(72.dp)
-                        .clickable { showFullscreenAvatar = true }
-                )
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(
-                        text = viewer.name.toString(),
-                        color = MaterialTheme.colorScheme.onBackground,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
-                    if (notAuth) {
-                        FollowButton(
-                            isFollowing = viewer.isFollowing == true,
-                            isLoading = isTogglingFollow,
-                            onClick = onFollowClick
-                        )
-                    }
-                }
+            if (people?.isEmpty() == true) item {
+                EmptyListMessage(if (kind == PeopleKind.FOLLOWERS) "No followers yet" else "Not following anyone yet")
             }
-
-            Row(modifier = Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = {
-                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                        type = "text/plain"
-                        putExtra(Intent.EXTRA_TEXT, viewer.siteUrl)
-                    }
-                    context.startActivity(Intent.createChooser(shareIntent, "Share profile"))
-                }, modifier = Modifier.size(24.dp)) {
-                    Icon(
-                        imageVector = Icons.Filled.Share,
-                        contentDescription = "Share",
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                if(isViewer) {
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    IconButton(
-                        onClick = { navController.navigate("settings") },
-                        modifier = Modifier.size(24.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.Settings,
-                            contentDescription = "Settings",
-                            tint = MaterialTheme.colorScheme.onBackground,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(12.dp))
-
-                    Box(modifier = Modifier.padding(end = 8.dp)) {
-                        IconButton(
-                            onClick = { navController.navigate("notifications") },
-                            modifier = Modifier.size(24.dp)
-                        ) {
-                            when (viewer.unreadNotificationCount) {
-                                0 -> Icon(
-                                    imageVector = Icons.Outlined.Notifications,
-                                    contentDescription = "Notifications",
-                                    tint = MaterialTheme.colorScheme.onBackground
-                                )
-                                else -> Icon(
-                                    imageVector = Icons.Filled.Notifications,
-                                    contentDescription = "Notifications",
-                                    tint = MaterialTheme.colorScheme.onBackground
-                                )
-                            }
-                        }
-
-                        if (viewer.unreadNotificationCount != null && viewer.unreadNotificationCount > 0) {
-                            val badgeText = if (viewer.unreadNotificationCount <= 99)
-                                viewer.unreadNotificationCount.toString() else "99+"
-
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.TopEnd)
-                                    .offset(x = 6.dp, y = (-4).dp)
-                                    .size(16.dp)
-                                    .background(
-                                        getColorHex(viewer.options?.profileColor.toString()),
-                                        CircleShape
-                                    )
-                                    .border(1.dp, Color.White, CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = badgeText,
-                                    color = Color.White,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    style = TextStyle(
-                                        lineHeight = 10.sp,
-                                        platformStyle = PlatformTextStyle(
-                                            includeFontPadding = false
-                                        ),
-                                        lineHeightStyle = LineHeightStyle(
-                                            alignment = LineHeightStyle.Alignment.Center,
-                                            trim = LineHeightStyle.Trim.Both
-                                        )
-                                    ),
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    if (showFullscreenAvatar)
-        viewer.avatar?.large?.let { FullscreenImageViewer(it, onDismiss = {showFullscreenAvatar = false}) }
-}
-
-@Composable
-private fun FollowButton(
-    isFollowing: Boolean,
-    isLoading: Boolean,
-    onClick: () -> Unit
-) {
-    val containerColor = if (isFollowing)
-        MaterialTheme.colorScheme.surfaceVariant
-    else
-        MaterialTheme.colorScheme.primary
-    val contentColor = if (isFollowing)
-        MaterialTheme.colorScheme.onSurfaceVariant
-    else
-        MaterialTheme.colorScheme.onPrimary
-
-    Button(
-        onClick = onClick,
-        enabled = !isLoading,
-        shape = RoundedCornerShape(50),
-        colors = ButtonDefaults.buttonColors(
-            containerColor = containerColor,
-            contentColor = contentColor,
-            disabledContainerColor = containerColor.copy(alpha = 0.7f),
-            disabledContentColor = contentColor.copy(alpha = 0.7f)
-        ),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
-        modifier = Modifier.height(36.dp)
-    ) {
-        if (isLoading) {
-            CircularProgressIndicator(
-                modifier = Modifier.size(16.dp),
-                strokeWidth = 2.dp,
-                color = contentColor
-            )
-        } else {
-            Icon(
-                imageVector = if (isFollowing) Icons.Filled.Check else Icons.Filled.Add,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = if (isFollowing) "Following" else "Follow",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
-@Composable
-private fun ListsSection(onAnimeListClicked: () -> Unit, onMangaListClicked: () -> Unit) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier
-        .fillMaxWidth()
-        .padding(horizontal = 16.dp)) {
-        OutlinedButton(
-            onClick = onAnimeListClicked,
-            shape = RoundedCornerShape(92.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                "Anime List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-        OutlinedButton(
-            onClick = onMangaListClicked,
-            shape = RoundedCornerShape(92.dp),
-            modifier = Modifier.weight(1f)
-        ) {
-            Text(
-                "Manga List",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        }
-    }
-}
-
-
-@Composable
-fun FavoritesSection(
-    viewer: ViewerDetails,
-    context: Context,
-    navController: NavController,
-    loadingCategories: Set<FavoriteCategory> = emptySet(),
-    onLoadMore: (FavoriteCategory) -> Unit = {}
-) {
-
-    val scrollState = rememberLazyListState()
-    var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
-
-    val selectedCategory = FavoriteCategory.entries[selectedIndex]
-    val hasMore = viewer.favourites?.hasMore(selectedCategory) == true
-    val isLoadingMore = selectedCategory in loadingCategories
-
-    // Request the next page once the user scrolls within a few cards of the end of the row.
-    val nearEnd by remember {
-        derivedStateOf {
-            val info = scrollState.layoutInfo
-            val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: return@derivedStateOf false
-            lastVisible >= info.totalItemsCount - 4
-        }
-    }
-    LaunchedEffect(nearEnd, hasMore, selectedCategory, scrollState.layoutInfo.totalItemsCount) {
-        if (nearEnd && hasMore) onLoadMore(selectedCategory)
-    }
-
-    // Determine if scrolled based on horizontal scroll position
-    val isScrolled = remember {
-        derivedStateOf {
-            scrollState.firstVisibleItemIndex > 0 ||
-                    (scrollState.firstVisibleItemScrollOffset > 10 && scrollState.firstVisibleItemIndex == 0)
-        }
-    }
-
-    Box {
-        Column {
-            Text(
-                text = "Favorites",
-                modifier = Modifier.padding(16.dp),
-                color = MaterialTheme.colorScheme.onBackground,
-                fontWeight = FontWeight.Medium,
-                fontSize = 20.sp
-            )
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Start
-            ) {
-                // Pill button that collapses on scroll
-                VerticalPillSegmentedButton(
-                    modifier = Modifier.padding(start = 16.dp, end = 8.dp),
-                    items = listOf(
-                        SegmentedButtonItem2(R.drawable.ic_film, "Anime"),
-                        SegmentedButtonItem2(R.drawable.ic_chapter, "Manga"),
-                        SegmentedButtonItem2(R.drawable.ic_profile, "Character"),
-                        SegmentedButtonItem2(R.drawable.ic_voice, "Staff")
-                    ),
-                    selectedItemIndex = selectedIndex,
-                    onItemSelected = { selectedIndex = it },
-                    isCollapsed = isScrolled.value
-                )
-
-                // Content
-                LazyRow(
-                    state = scrollState,
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    when(selectedIndex) {
-                        0 -> {
-                            if (viewer.favourites?.animeFavorites?.nodes?.size != 0)
-                                items(count = viewer.favourites?.animeFavorites?.nodes?.size!!) {
-                                    AnimeCardFavorite(
-                                        title = viewer.favourites.animeFavorites.nodes[it].title?.userPreferred,
-                                        coverImage = viewer.favourites.animeFavorites.nodes[it].coverImage?.large,
-                                        navController = navController,
-                                        context = context,
-                                        id = viewer.favourites.animeFavorites.nodes[it].id!!,
-                                        type = "ANIME",
-                                    )
-                                }
-                            else
-                                item {
-                                    EmptyStateMessage(message = "No favorite anime found")
-                                }
-                        }
-                        1 -> {
-                            if (viewer.favourites?.mangaFavorites?.nodes?.size != 0)
-                                items(count = viewer.favourites?.mangaFavorites?.nodes?.size!!) {
-                                    AnimeCardFavorite(
-                                        title = viewer.favourites.mangaFavorites.nodes[it].title?.userPreferred,
-                                        coverImage = viewer.favourites.mangaFavorites.nodes[it].coverImage?.large,
-                                        navController = navController,
-                                        context = context,
-                                        id = viewer.favourites.mangaFavorites.nodes[it].id!!,
-                                        type = "MANGA",
-                                    )
-                                }
-                            else
-                                item {
-                                    EmptyStateMessage(message = "No favorite manga found")
-                                }
-                        }
-                        2 -> {
-                            if (viewer.favourites?.charactersFavorites?.nodes?.size != 0)
-                                items(count = viewer.favourites?.charactersFavorites?.nodes?.size!!) {
-                                    AnimeCardFavorite(
-                                        title = viewer.favourites.charactersFavorites.nodes[it].name.userPreferred,
-                                        navController = navController,
-                                        context = context,
-                                        coverImage = viewer.favourites.charactersFavorites.nodes[it].image.large,
-                                        id = viewer.favourites.charactersFavorites.nodes[it].id,
-                                        type = "CHARACTER"
-                                    )
-                                }
-                            else
-                                item {
-                                    EmptyStateMessage(message = "No favorite characters found")
-                                }
-                        }
-                        3 -> {
-                            if (viewer.favourites?.staffFavorites?.nodes?.size != 0)
-                                items(count = viewer.favourites?.staffFavorites?.nodes?.size!!) {
-                                    AnimeCardFavorite(
-                                        title = viewer.favourites.staffFavorites.nodes[it]?.name,
-                                        coverImage = viewer.favourites.staffFavorites.nodes[it]?.image?.large,
-                                        navController = navController,
-                                        context = context,
-                                        id = viewer.favourites.staffFavorites.nodes[it]?.id!!,
-                                        type = "STAFF"
-                                    )
-                                }
-                            else
-                                item {
-                                    EmptyStateMessage(message = "No favorite staff found")
-                                }
-                        }
-                    }
-                    if (isLoadingMore) {
-                        item(key = "favorites_loading_more") {
-                            Box(
-                                Modifier
-                                    .height(160.dp)
-                                    .padding(horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) { CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 2.5.dp) }
-                        }
-                    }
-                }
-            }
-
-        }
-    }
-
-}
-
-
-
-data class SegmentedButtonItem2(
-    val icon: Int,
-    val label: String
-)
-
-@Composable
-fun VerticalPillSegmentedButton(
-    modifier: Modifier = Modifier,
-    items: List<SegmentedButtonItem2>,
-    selectedItemIndex: Int,
-    onItemSelected: (Int) -> Unit,
-    isCollapsed: Boolean,
-    primaryColor: Color = Color(0xFF6C63FF),
-    backgroundColor: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-    showLabels: Boolean = true
-) {
-    // Animate width change for collapsing effect
-    val buttonWidth by animateDpAsState(
-        targetValue = if (isCollapsed) 0.dp else 64.dp,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
-        label = "button width"
-    )
-
-    // Animate alpha for smooth fade in/out
-    val alpha by animateFloatAsState(
-        targetValue = if (isCollapsed) 0f else 1f,
-        animationSpec = tween(300),
-        label = "button alpha"
-    )
-
-    Box(
-        modifier = modifier
-            .width(buttonWidth)
-            .height(210.dp)
-            .clip(RoundedCornerShape(32.dp))
-            .background(backgroundColor)
-            .alpha(alpha)
-
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxSize()
-        ) {
-            val maxHeight = this.maxHeight
-            val itemHeight = maxHeight / items.size
-
-            // Animated pill indicator
-            val indicatorOffset by animateDpAsState(
-                targetValue = (itemHeight * selectedItemIndex),
-                animationSpec = tween(
-                    durationMillis = 300,
-                    easing = FastOutSlowInEasing
-                ),
-                label = "pill offset"
-            )
-
-            Box(
-                modifier = Modifier
-                    .offset(y = indicatorOffset)
-                    .height(itemHeight)
-                    .fillMaxWidth()
-                    .shadow(elevation = 3.dp, shape = RectangleShape)
-                    .background(primaryColor)
-                    .zIndex(1f)
-            )
-
-            // Items
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .zIndex(2f)
-            ) {
-                items.forEachIndexed { index, item ->
-                    val isSelected = index == selectedItemIndex
-
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxWidth()
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = { onItemSelected(index) }),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (showLabels && isSelected) {
-                            Icon(
-                                painter = painterResource(id = item.icon),
-                                contentDescription = item.label,
-                                tint = Color.White,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(id = item.icon),
-                                contentDescription = item.label,
-                                tint = if (isSelected) Color.White else Color.DarkGray,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-
-
-@SuppressLint("ServiceCast")
-@Composable
-private fun Description(description: String?) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-
-    val htmlText = description?.trimIndent()
-
-    Column(
-        modifier = Modifier
-            .padding(16.dp)
-            .animateContentSize()
-    ) {
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Description",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.tertiary,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(modifier = Modifier.weight(1f))
-            Icon(
-                painter = painterResource(id = R.drawable.ic_copy),
-                contentDescription = "Copy",
-                tint = MaterialTheme.colorScheme.tertiary,
-                modifier = Modifier
-                    .size(20.dp)
-                    .clickable {
-                        if (description != null) {
-                            copyToClipboard(context, description)
-                        }
-                    }
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = htmlText?.let { htmlToSpanned(it) }?.toString() ?: "No description available.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.tertiaryContainer,
-            maxLines = if (expanded) Int.MAX_VALUE else 5,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.clickable { expanded = !expanded }
-        )
-        if (!expanded) {
-            TextButton(onClick = { expanded = true }) {
-                Text("Show More")
+            items(people.orEmpty()) { AuthorLine(it, null, Modifier.fillMaxWidth(), onOpen = onOpen) }
+            if (people == null || list.isLoading || list.failed) item(key = "more") {
+                PageAction(!list.failed, list.failed, onLoad, Modifier.fillMaxWidth().padding(12.dp))
             }
         }
     }

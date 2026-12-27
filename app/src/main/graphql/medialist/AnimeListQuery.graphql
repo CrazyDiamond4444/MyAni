@@ -4,6 +4,18 @@ query AnimeListCollection($userId: Int, $type: MediaType = ANIME, $format: Score
       entries {
         score(format: $format)
         status
+        updatedAt
+        createdAt
+        startedAt {
+          day
+          month
+          year
+        }
+        completedAt {
+          day
+          month
+          year
+        }
         media {
           id
           bannerImage
@@ -44,6 +56,7 @@ query AnimeListCollection($userId: Int, $type: MediaType = ANIME, $format: Score
             repeat
             private
             hiddenFromStatusLists
+            notes
             customLists
             startedAt {
               day

@@ -1,0 +1,11 @@
+query SearchStudio($search: String, $sort: [StudioSort!]!, $page: Int!) {
+  Page(page: $page, perPage: 25) {
+    pageInfo { hasNextPage }
+    studios(search: $search, sort: $sort) {
+      id
+      name
+      isAnimationStudio
+      favourites
+    }
+  }
+}

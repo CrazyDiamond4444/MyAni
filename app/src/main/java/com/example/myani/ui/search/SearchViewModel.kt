@@ -21,11 +21,13 @@ import com.example.myani.data.response.Staff
 import com.example.myani.data.response.StaffName
 import com.example.myani.data.response.UserSearchCard
 import com.example.myani.helper.parseMultiplePairs
+import com.example.type.CharacterSort
 import com.example.type.MediaFormat
 import com.example.type.MediaSeason
 import com.example.type.MediaSort
 import com.example.type.MediaStatus
 import com.example.type.MediaType
+import com.example.type.StaffSort
 import com.example.type.StudioSort
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
@@ -82,7 +84,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         "Drama",
         "Ecchi",
         "Fantasy",
-        "Hentai",
+        ADULT_GENRE,
         "Horror",
         "Mahou Shoujo",
         "Mecha",
@@ -127,7 +129,9 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     val isAdult: StateFlow<Boolean> = _isAdult.asStateFlow()
     val isOnMyList: StateFlow<Boolean> = _isOnMyList.asStateFlow()
 
-    private var searchQuery: String = ""
+    /** The term behind the results on screen, which can lag behind the text field. Blank means browsing. */
+    private val _activeQuery = MutableStateFlow("")
+    val activeQuery: StateFlow<String> = _activeQuery.asStateFlow()
 
     private val _currentPage = MutableStateFlow(1)
     val currentPage: StateFlow<Int> = _currentPage.asStateFlow()
@@ -178,8 +182,19 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
         _characterSearchResults.value = emptyList()
         _staffSearchResults.value = emptyList()
         _userSearchResults.value = emptyList()
-        searchQuery = search.trim()
-        performSearch(searchQuery, debounce)
+        _activeQuery.value = search.trim()
+        if (_selectedType.value == "USER" && _activeQuery.value.isEmpty()) {
+            // AniList has no popularity order for users, so there is nothing to browse.
+            _isLoading.value = false
+            _isLoadingMore.value = false
+            return
+        }
+        performSearch(_activeQuery.value, debounce)
+    }
+
+    /** Fills the screen on first open, unless a genre or tag link has already started a search. */
+    fun loadInitialResults(search: String) {
+        if (searchJob == null) performSearchResetPage(search)
     }
 
     private fun performSearch(query: String, debounce: Boolean = false) {
@@ -249,7 +264,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 ),
                                                 sort = Optional.presentIfNotNull(
                                                     listOf(
-                                                        mapSortOption(_currentSortOption.value)
+                                                        mediaSearchSort(_currentSortOption.value, query)
                                                     )
                                                 ),
                                                 perPage = Optional.present(50),
@@ -294,7 +309,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 ),
                                                 sort = Optional.presentIfNotNull(
                                                     listOf(
-                                                        mapSortOption(_currentSortOption.value)
+                                                        mediaSearchSort(_currentSortOption.value, query)
                                                     )
                                                 ),
                                                 perPage = Optional.present(50),
@@ -343,7 +358,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 ),
                                                 sort = Optional.presentIfNotNull(
                                                     listOf(
-                                                        mapSortOption(_currentSortOption.value)
+                                                        mediaSearchSort(_currentSortOption.value, query)
                                                     )
                                                 ),
                                                 perPage = Optional.present(50),
@@ -388,7 +403,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                                                 ),
                                                 sort = Optional.presentIfNotNull(
                                                     listOf(
-                                                        mapSortOption(_currentSortOption.value)
+                                                        mediaSearchSort(_currentSortOption.value, query)
                                                     )
                                                 ),
                                                 perPage = Optional.present(50),
@@ -475,11 +490,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                     try {
                         val response: com.apollographql.apollo.api.ApolloResponse<SearchCharacterQuery.Data> =
                             apolloClient.query(
-                                SearchCharacterQuery(
-                                    search = Optional.presentIfNotNull(query),
-                                    page = Optional.present(_currentPage.value),
-                                    perPage = Optional.present(50)
-                                )
+                                characterSearchQuery(query, page)
                             ).execute()
 
                         ensureActive()
@@ -518,11 +529,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
                     try {
                         val response: com.apollographql.apollo.api.ApolloResponse<SearchStuffQuery.Data> =
                             apolloClient.query(
-                                SearchStuffQuery(
-                                    search = Optional.presentIfNotNull(query),
-                                    page = Optional.present(_currentPage.value),
-                                    perPage = Optional.present(50)
-                                )
+                                staffSearchQuery(query, page)
                             ).execute()
 
                         ensureActive()
@@ -610,7 +617,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     fun retry() {
         if (_isLoading.value || _isLoadingMore.value) return
         // Loaded rows with a next page mean that page is what failed.
-        if (_hasNextPage.value) loadNextPage() else performSearchResetPage(searchQuery)
+        if (_hasNextPage.value) loadNextPage() else performSearchResetPage(_activeQuery.value)
     }
 
     fun resetFilters(search: String = "") {
@@ -649,6 +656,9 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     fun setAdult(isAdult: Boolean) {
         _isAdult.value = isAdult
+        if (!isAdult && _selectedGenre.value?.contains(ADULT_GENRE) == true) {
+            _selectedGenre.value = _selectedGenre.value.orEmpty().minus(ADULT_GENRE).ifEmpty { null }
+        }
     }
 
     fun setGenre(genre: List<String>?) {
@@ -685,7 +695,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     fun setSortOption(option: String) {
         _currentSortOption.value = option
-        performSearchResetPage(searchQuery)
+        performSearchResetPage(_activeQuery.value)
     }
 
     fun setSortOption2(option: String) {
@@ -693,7 +703,7 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     }
 
     fun applyFilters() {
-        performSearchResetPage(searchQuery)
+        performSearchResetPage(_activeQuery.value)
     }
 
     private fun MediaType.Companion.safeValue(value: String): MediaType? =
@@ -707,18 +717,6 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
 
     private fun MediaStatus.Companion.safeValue(value: String): MediaStatus? =
         MediaStatus.entries.find { it.name == value }
-
-    private fun mapSortOption(option: String): MediaSort {
-        return when (option) {
-            "Matching" -> MediaSort.SEARCH_MATCH
-            "Score" -> MediaSort.SCORE_DESC
-            "Popularity" -> MediaSort.POPULARITY_DESC
-            "Trending" -> MediaSort.TRENDING_DESC
-            "Just Updated" -> MediaSort.UPDATED_AT_DESC
-            "Favorites" -> MediaSort.FAVOURITES_DESC
-            else -> MediaSort.SEARCH_MATCH
-        }
-    }
 
     fun deleteGenre(genre: String) {
         _selectedGenre.value = _selectedGenre.value?.filter { it != genre }
@@ -746,9 +744,43 @@ class SearchViewModel @Inject constructor(private val apolloClient: ApolloClient
     fun loadNextPage() {
         if (_hasNextPage.value && !_isLoadingMore.value && !_isLoading.value) {
             _currentPage.value++
-            performSearch(searchQuery)
+            performSearch(_activeQuery.value)
         }
     }
+}
+
+/** Without a term there is nothing to match, so the default order becomes the most popular titles. */
+internal fun mediaSearchSort(option: String, query: String): MediaSort = when (option) {
+    "Score" -> MediaSort.SCORE_DESC
+    "Popularity" -> MediaSort.POPULARITY_DESC
+    "Trending" -> MediaSort.TRENDING_DESC
+    "Just Updated" -> MediaSort.UPDATED_AT_DESC
+    "Favorites" -> MediaSort.FAVOURITES_DESC
+    else -> if (query.isBlank()) MediaSort.POPULARITY_DESC else MediaSort.SEARCH_MATCH
+}
+
+internal fun characterSearchQuery(input: String, page: Int): SearchCharacterQuery {
+    val term = input.trim().ifBlank { null }
+    return SearchCharacterQuery(
+        search = Optional.presentIfNotNull(term),
+        sort = Optional.present(
+            listOf(if (term == null) CharacterSort.FAVOURITES_DESC else CharacterSort.SEARCH_MATCH)
+        ),
+        page = Optional.present(page),
+        perPage = Optional.present(50)
+    )
+}
+
+internal fun staffSearchQuery(input: String, page: Int): SearchStuffQuery {
+    val term = input.trim().ifBlank { null }
+    return SearchStuffQuery(
+        search = Optional.presentIfNotNull(term),
+        sort = Optional.present(
+            listOf(if (term == null) StaffSort.FAVOURITES_DESC else StaffSort.SEARCH_MATCH)
+        ),
+        page = Optional.present(page),
+        perPage = Optional.present(50)
+    )
 }
 
 internal fun studioSearchQuery(input: String, page: Int): SearchStudioQuery {
@@ -776,3 +808,6 @@ class SearchViewModelFactory(private val apolloClient: ApolloClient) : ViewModel
         throw IllegalArgumentException("Unknown ViewModel class")
     }
 }
+
+/** The one genre that only 18+ titles have. */
+internal const val ADULT_GENRE = "Hentai"

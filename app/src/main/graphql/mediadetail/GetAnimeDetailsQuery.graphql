@@ -113,6 +113,7 @@ query GetAnimeDetailsQuery($id: Int!, $page: Int, $perPage: Int, $version: Int, 
       repeat
       private
       hiddenFromStatusLists
+      notes
       customLists
       startedAt {
         day
@@ -169,6 +170,7 @@ query GetAnimeDetailsQuery($id: Int!, $page: Int, $perPage: Int, $version: Int, 
           averageScore
           meanScore
           format
+          isAdult
         }
       }
     }
@@ -193,6 +195,7 @@ query GetAnimeDetailsQuery($id: Int!, $page: Int, $perPage: Int, $version: Int, 
             averageScore
             meanScore
             format
+            isAdult
           }
           rating
         }

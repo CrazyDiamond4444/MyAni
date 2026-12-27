@@ -153,6 +153,7 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                 ),
                 updatedAt = media?.mediaListEntry?.updatedAt,
                 createdAt = media?.mediaListEntry?.createdAt,
+                notes = media?.mediaListEntry?.notes,
             ),
             siteUrl = media?.siteUrl,
             recommendations = Recommendation(
@@ -175,7 +176,8 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                             averageScore = it.node?.mediaRecommendation?.averageScore ?: 0,
                             format = it.node?.mediaRecommendation?.format?.toString() ?: "",
                             rating = it.node?.rating ?: 0,
-                            meanScore = it.node?.mediaRecommendation?.meanScore ?: 0
+                            meanScore = it.node?.mediaRecommendation?.meanScore ?: 0,
+                            isAdult = it.node?.mediaRecommendation?.isAdult == true
                         )
                     )
                 } ?: listOf()
@@ -200,7 +202,8 @@ fun GetAnimeDetailsQuery.Data.convert(): MediaDetails {
                             ),
                             averageScore = it.node?.averageScore ?: 0,
                             format = it.node?.format?.toString() ?: "",
-                            meanScore = it.node?.meanScore ?: 0
+                            meanScore = it.node?.meanScore ?: 0,
+                            isAdult = it.node?.isAdult == true
                         )
                     )
                 } ?: listOf()

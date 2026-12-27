@@ -3,6 +3,7 @@ package com.example.myani.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -27,4 +28,15 @@ fun ErrorScreen(errorMessage: String? = null, onRetry: (() -> Unit)? = null) {
         )
         if (onRetry != null) OutlinedButton(onClick = onRetry) { Text("Retry") }
     }
+}
+
+
+@Composable
+fun EmptyListMessage(message: String = "Nothing here yet") {
+    Text(
+        message,
+        modifier = Modifier.fillMaxWidth().padding(32.dp),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center
+    )
 }

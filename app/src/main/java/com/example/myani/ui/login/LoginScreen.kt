@@ -57,7 +57,7 @@ fun LoginView(navController: NavController) {
             Button(
                 onClick = {
                     context.openActionView(MYANI_AUTH_URL)
-                    navController.navigate("home1") // Will remove it after implementation of anime and manga screens
+                    navController.popBackStack()
                 },
                 modifier = Modifier
                     .fillMaxWidth()

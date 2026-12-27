@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -89,11 +90,16 @@ import com.example.myani.data.response.CharacterNode
 import com.example.myani.data.response.Media
 import com.example.myani.data.response.Staff
 import com.example.myani.data.response.UserSearchCard
+import com.example.myani.ui.adult.LocalAdultContent
+import com.example.myani.ui.adult.rememberAgeCheck
 import com.example.myani.ui.items.CharacterCard
 import com.example.myani.ui.items.StaffCard
 import com.example.myani.ui.items.UserCard
+import com.example.myani.ui.items.CatalogHeading
 import com.example.myani.ui.items.PageAction
+import com.example.myani.ui.moderation.LocalModeration
 import com.example.myani.ui.studio.StudioResults
+import com.example.type.MediaSort
 
 private enum class SearchSheet { NONE, FILTER, SORT, GENRE, TAG }
 
@@ -123,6 +129,7 @@ fun SearchScreenRewrite(
     val isLoadingMore by viewModel.isLoadingMore.collectAsStateWithLifecycle()
     val hasNextPage by viewModel.hasNextPage.collectAsStateWithLifecycle()
     val failed by viewModel.searchFailed.collectAsStateWithLifecycle()
+    val activeQuery by viewModel.activeQuery.collectAsStateWithLifecycle()
 
     val selectedGenres by viewModel.selectedGenre.collectAsStateWithLifecycle()
     val selectedTags by viewModel.selectedTag.collectAsStateWithLifecycle()
@@ -144,6 +151,16 @@ fun SearchScreenRewrite(
             listOf(selectedSeasonYear, selectedSeason, selectedFormat, selectedCountry, selectedStatus)
                 .count { it != null } +
             (if (isAdult) 1 else 0) + (if (isOnMyList) 1 else 0)
+    }
+
+    LaunchedEffect(Unit) { viewModel.loadInitialResults(searchQuery) }
+
+    val adultAllowed = LocalAdultContent.current.allowed
+    LaunchedEffect(adultAllowed, isAdult) {
+        if (isAdult && !adultAllowed) {
+            viewModel.setAdult(false)
+            viewModel.performSearchResetPage(activeQuery)
+        }
     }
 
     // The tag list is only needed by its picker, so don't spend a request on every visit.
@@ -176,6 +193,9 @@ fun SearchScreenRewrite(
                     searchQuery = it
                     if (selectedType == "STUDIO") {
                         viewModel.performSearchResetPage(it, debounce = it.isNotBlank())
+                    } else if (it.isBlank() && activeQuery.isNotEmpty()) {
+                        // Clearing the field goes back to the popular list.
+                        viewModel.performSearchResetPage("")
                     }
                 },
                 onSearch = {
@@ -203,7 +223,7 @@ fun SearchScreenRewrite(
             Box(modifier = Modifier.fillMaxSize()) {
                 SearchBody(
                     selectedType = selectedType,
-                    query = searchQuery,
+                    query = activeQuery,
                     isLoading = isLoading,
                     isLoadingMore = isLoadingMore,
                     // After a failure only the retry button loads more, not scrolling.
@@ -264,16 +284,20 @@ private fun SearchBody(
 ) {
     when (selectedType) {
         "ANIME", "MANGA" -> {
+            val sortOption by viewModel.currentSortOption.collectAsStateWithLifecycle()
             val results by viewModel.mediaSearchResults.collectAsStateWithLifecycle()
             when {
                 isLoading && results.isEmpty() -> LoadingState()
                 results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
-                    if (query.isBlank()) "Search for anime and manga"
+                    if (query.isBlank()) "No titles found"
                     else "No results for \"$query\""
                 )
                 else -> SearchResults(
-                    results, navController, imageLoader, viewModel, isLoadingMore, hasNextPage
+                    results, navController, imageLoader, viewModel, isLoadingMore, hasNextPage,
+                    heading = "Popular ${selectedType.lowercase()}".takeIf {
+                        query.isBlank() && mediaSearchSort(sortOption, query) == MediaSort.POPULARITY_DESC
+                    }
                 )
             }
         }
@@ -284,10 +308,11 @@ private fun SearchBody(
                 isLoading && results.isEmpty() -> LoadingState()
                 results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
-                    if (query.isBlank()) "Search for characters" else "No results for \"$query\""
+                    if (query.isBlank()) "No characters available" else "No results for \"$query\""
                 )
                 else -> SearchResultsCharacter(
-                    results, navController, imageLoader, apolloClient, isLoadingMore, hasNextPage, viewModel
+                    results, navController, imageLoader, apolloClient, isLoadingMore, hasNextPage, viewModel,
+                    heading = "Popular characters".takeIf { query.isBlank() }
                 )
             }
         }
@@ -298,10 +323,11 @@ private fun SearchBody(
                 isLoading && results.isEmpty() -> LoadingState()
                 results.isEmpty() && failed -> Unit
                 results.isEmpty() -> EmptyState(
-                    if (query.isBlank()) "Search for staff" else "No results for \"$query\""
+                    if (query.isBlank()) "No staff available" else "No results for \"$query\""
                 )
                 else -> SearchResultsStaff(
-                    results, navController, imageLoader, apolloClient, isLoadingMore, hasNextPage, viewModel
+                    results, navController, imageLoader, apolloClient, isLoadingMore, hasNextPage, viewModel,
+                    heading = "Popular staff".takeIf { query.isBlank() }
                 )
             }
         }
@@ -541,6 +567,8 @@ private fun FilterSheet(
     onApply: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val adultOffered = LocalAdultContent.current.offered
+    val checkAge = rememberAgeCheck()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val type by viewModel.selectedType.collectAsStateWithLifecycle()
     val genres by viewModel.selectedGenre.collectAsStateWithLifecycle()
@@ -614,8 +642,10 @@ private fun FilterSheet(
                 ) { viewModel.setStatus(it) }
             }
 
-            item {
-                ToggleRow("Adult (18+)", isAdult) { viewModel.setAdult(it) }
+            if (adultOffered) item {
+                ToggleRow("Adult (18+)", isAdult) { on ->
+                    if (on) checkAge { viewModel.setAdult(true) } else viewModel.setAdult(false)
+                }
             }
             item {
                 ToggleRow("On my list", isOnMyList) { viewModel.setOnMyList(it) }
@@ -627,7 +657,7 @@ private fun FilterSheet(
                     modifier = Modifier.padding(top = 16.dp)
                 ) {
                     TextButton(
-                        onClick = { viewModel.resetFilters() },
+                        onClick = { viewModel.resetFilters(viewModel.activeQuery.value) },
                         modifier = Modifier.weight(1f)
                     ) { Text("Reset") }
                     Spacer(modifier = Modifier.width(8.dp))
@@ -742,8 +772,10 @@ private fun GenrePickerSheet(viewModel: SearchViewModel, onDone: () -> Unit) {
     val selectedSet = selected.orEmpty().toSet()
     var query by remember { mutableStateOf("") }
 
-    val shown = remember(query) {
-        viewModel.genres.filter { it.contains(query, ignoreCase = true) }
+    val isAdult by viewModel.isAdult.collectAsStateWithLifecycle()
+
+    val shown = remember(query, isAdult) {
+        viewModel.genres.filter { it.contains(query, ignoreCase = true) && (isAdult || it != ADULT_GENRE) }
     }
 
     ModalBottomSheet(onDismissRequest = onDone, sheetState = sheetState) {
@@ -940,7 +972,8 @@ fun SearchResults(
     imageLoader: ImageLoader,
     viewModel: SearchViewModel,
     isLoadingMore: Boolean,
-    hasNextPage: Boolean
+    hasNextPage: Boolean,
+    heading: String? = null
 ) {
     val context = LocalContext.current
 
@@ -951,6 +984,7 @@ fun SearchResults(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (heading != null) item(span = { GridItemSpan(maxLineSpan) }) { CatalogHeading(heading) }
         items(results.size) { index ->
             AnimeSearchCard(anime = results[index], navController, imageLoader, context)
 
@@ -971,7 +1005,8 @@ fun SearchResultsCharacter(
     apolloClient: ApolloClient,
     isLoadingMore: Boolean,
     hasNextPage: Boolean,
-    viewModel: SearchViewModel
+    viewModel: SearchViewModel,
+    heading: String? = null
 ) {
     val context = LocalContext.current
 
@@ -982,6 +1017,7 @@ fun SearchResultsCharacter(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (heading != null) item(span = { GridItemSpan(maxLineSpan) }) { CatalogHeading(heading) }
         items(results.size) { index ->
             CharacterCard(character = results[index], navController, imageLoader, context,apolloClient)
 
@@ -1002,7 +1038,8 @@ fun SearchResultsStaff(
     apolloClient: ApolloClient,
     isLoadingMore: Boolean,
     hasNextPage: Boolean,
-    viewModel: SearchViewModel
+    viewModel: SearchViewModel,
+    heading: String? = null
 ) {
     val context = LocalContext.current
 
@@ -1013,6 +1050,7 @@ fun SearchResultsStaff(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (heading != null) item(span = { GridItemSpan(maxLineSpan) }) { CatalogHeading(heading) }
         items(results.size) { index ->
             StaffCard(staff = results[index], navController, imageLoader, context,apolloClient)
 
@@ -1035,14 +1073,14 @@ fun SearchResultsUsers(
     hasNextPage: Boolean,
     viewModel: SearchViewModel
 ) {
-
+    val moderation = LocalModeration.current
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(results.size) { index ->
-            UserCard(user = results[index], navController, apolloClient)
+            if (!moderation.hides(results[index].id)) UserCard(user = results[index], navController, apolloClient)
 
             if (index == results.size - 4 && !isLoadingMore && hasNextPage) {
                 LaunchedEffect(Unit) {

@@ -41,7 +41,7 @@ fun TopBar(
         title = {
             Box(modifier = Modifier.height(24.dp)) {
                 Text(
-                    text = title.toString(),
+                    text = title.orEmpty(),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleMedium,

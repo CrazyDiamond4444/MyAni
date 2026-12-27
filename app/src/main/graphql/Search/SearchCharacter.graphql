@@ -1,4 +1,4 @@
-query SearchCharacterQuery($search: String, $page: Int, $perPage: Int) {
+query SearchCharacterQuery($search: String, $sort: [CharacterSort], $page: Int, $perPage: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo {
       currentPage
@@ -7,7 +7,7 @@ query SearchCharacterQuery($search: String, $page: Int, $perPage: Int) {
       perPage
       total
     }
-    characters(search: $search) {
+    characters(search: $search, sort: $sort) {
       name {
         full
         native

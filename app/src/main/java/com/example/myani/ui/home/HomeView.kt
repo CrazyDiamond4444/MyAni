@@ -22,9 +22,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -52,20 +55,31 @@ import com.example.myani.data.response.Media
 import com.example.myani.data.user.datastore.BannerTextColor
 import com.example.myani.data.user.datastore.User
 import com.example.myani.helper.*
+import com.example.myani.ui.EmptyListMessage
+import com.example.myani.ui.activity.ActivityCard
+import com.example.myani.ui.activity.ActivityFeedViewModel
+import com.example.myani.ui.activity.FeedTabs
+import com.example.myani.ui.activity.LoadMoreNearEnd
+import com.example.myani.ui.activity.ShowMessages
+import com.example.myani.ui.activity.emptyFeedMessage
+import com.example.myani.ui.activity.feedEnd
+import com.example.myani.ui.activity.withoutBlocked
 import com.example.myani.ui.items.*
+import com.example.myani.ui.items.BackToTop
 import com.example.myani.ui.navbar.BottomNavBar
 import com.example.myani.utils.mediaCoverImageHeight
 import com.example.myani.utils.mediaCoverImageWidth
 import com.example.type.MediaSeason
 
-@OptIn(ExperimentalAnimationApi::class)
+@OptIn(ExperimentalAnimationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun HomeView(
     navController: NavHostController,
     imageLoader: ImageLoader,
     user: User,
     apolloClient: ApolloClient,
-    viewModel: HomeViewModel
+    viewModel: HomeViewModel,
+    activityViewModel: ActivityFeedViewModel
 ) {
     val trending by viewModel.trendingAnime.collectAsStateWithLifecycle()
     val seasonal by viewModel.seasonAnime.collectAsStateWithLifecycle()
@@ -75,6 +89,8 @@ fun HomeView(
     val loading by viewModel.isLoading.collectAsStateWithLifecycle()
     val failed by viewModel.loadFailed.collectAsStateWithLifecycle()
     val textColor by viewModel.bannerTextColor.collectAsStateWithLifecycle()
+    val activity by activityViewModel.state.collectAsStateWithLifecycle()
+    ShowMessages(activityViewModel.messages)
     val list = rememberLazyListState()
     val showBar by remember { derivedStateOf { !list.lastScrolledForward || !list.canScrollBackward } }
     val bottomBarHeight = 80.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
@@ -100,50 +116,106 @@ fun HomeView(
             ) { BottomNavBar(navController, user.isLoggedIn) }
         }
     ) { insets ->
-        LazyColumn(
-            state = list,
-            // Draw behind the bottom bar: padding the list by the bar's height would leave an empty
-            // panel in its place until it has finished sliding away.
-            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding()),
-            // Room to scroll the last shelf clear of the bar. Constant, so the list doesn't jump
-            // when the bar comes and goes.
-            contentPadding = PaddingValues(bottom = bottomBarHeight + 28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+        val feed = activity.feed.withoutBlocked()
+        val showError = failed && !loading
+        val showAiring = loading || airing.isNotEmpty() || listEmpty
+        val showSeason = loading || seasonal.isNotEmpty()
+        val showTrending = loading || trending.isNotEmpty()
+        val showUpcoming = loading || upcoming.isNotEmpty()
+        // These, plus the header and the heading above the activity.
+        val itemsBefore = 2 + listOf(showError, showAiring, showSeason, showTrending, showUpcoming).count { it }
+        // Logged out this would be everyone's posts, which AniList doesn't rate for age.
+        val showActivity = user.isLoggedIn == true
+        if (showActivity && activity.ready) LoadMoreNearEnd(feed, list, itemsBefore, activityViewModel::loadMore)
+        PullToRefreshBox(
+            isRefreshing = feed.isRefreshing || loading && trending.isNotEmpty(),
+            onRefresh = {
+                viewModel.refresh()
+                if (feed.items != null) activityViewModel.refresh()
+            },
+            modifier = Modifier.fillMaxSize().padding(top = insets.calculateTopPadding())
         ) {
-            item(key = "header") {
-                HomeHeader(user, textColor, imageLoader) { navController.navigate(it) }
+            LazyColumn(
+                state = list,
+                // Draw behind the bottom bar: padding the list by the bar's height would leave an empty
+                // panel in its place until it has finished sliding away.
+                modifier = Modifier.fillMaxSize(),
+                // Room to scroll the last shelf clear of the bar. Constant, so the list doesn't jump
+                // when the bar comes and goes.
+                contentPadding = PaddingValues(bottom = bottomBarHeight + 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                item(key = "header") {
+                    HomeHeader(user, textColor, imageLoader) { navController.navigate(it) }
+                }
+                if (showError) item(key = "error") {
+                    PageAction(false, true, viewModel::retry, Modifier.fillMaxWidth())
+                }
+                if (showAiring) item(key = "airing") {
+                    AiringSection(
+                        modifier = Modifier.padding(top = 8.dp),
+                        airing, listEmpty,
+                        onCalendar = { navController.navigate("calendar") },
+                        onSettings = { navController.navigate("settings") },
+                        onOpen = openMedia, onEdit = editMedia
+                    )
+                }
+                if (showSeason) item(key = "season") {
+                    AnimeShelf(
+                        modifier = Modifier.padding(top = 8.dp),
+                        title = "This season", subtitle = seasonLabel(getSeason()),
+                        media = seasonal, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                        onAll = { navController.navigate("seasonal") }
+                    )
+                }
+                if (showTrending) item(key = "trending") {
+                    AnimeShelf(
+                        modifier = Modifier.padding(top = 8.dp),
+                        title = "Trending now",
+                        media = trending, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                        onAll = { navController.navigate("trending") }
+                    )
+                }
+                if (showUpcoming) item(key = "next") {
+                    AnimeShelf(
+                        modifier = Modifier.padding(top = 8.dp),
+                        title = "Next season", subtitle = seasonLabel(getNextSeason()),
+                        media = upcoming, loading = loading, onOpen = openMedia, onEdit = editMedia,
+                        onAll = { navController.navigate("nextSeasonal") }
+                    )
+                }
+                if (showActivity) item(key = "activity") {
+                    Column(Modifier.padding(top = 8.dp)) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CatalogHeading("Activity", Modifier.weight(1f))
+                            SeeAll { navController.navigate("activities") }
+                        }
+                        FeedTabs(activity, activityViewModel::select)
+                    }
+                }
+                if (!showActivity) return@LazyColumn
+                if (feed.items?.isEmpty() == true) item(key = "no activity") {
+                    EmptyListMessage(emptyFeedMessage(activity.tab))
+                }
+                items(feed.items.orEmpty(), key = { it.id }) {
+                    ActivityCard(
+                        it,
+                        onLike = activityViewModel::toggleLike,
+                        onOpen = { id -> navController.navigate("activity/$id") },
+                        onMedia = openMedia,
+                        onProfile = { id -> navController.navigate("profile2/$id") },
+                        modifier = Modifier.padding(horizontal = CatalogGutter)
+                    )
+                }
+                if (feed.items == null && feed.error == null && !feed.isLoading) item(key = "waiting") {
+                    PageAction(true, false, {}, Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                }
+                feedEnd(feed, activityViewModel::loadMore)
             }
-            if (failed && !loading) item(key = "error") {
-                PageAction(false, true, viewModel::retry, Modifier.fillMaxWidth())
-            }
-            if (loading || airing.isNotEmpty() || listEmpty) item(key = "airing") {
-                AiringSection(
-                    airing, listEmpty,
-                    onSettings = { navController.navigate("settings") },
-                    onOpen = openMedia, onEdit = editMedia
-                )
-            }
-            if (loading || seasonal.isNotEmpty()) item(key = "season") {
-                AnimeShelf(
-                    title = "This season", subtitle = seasonLabel(getSeason()),
-                    media = seasonal, loading = loading, onOpen = openMedia, onEdit = editMedia,
-                    onAll = { navController.navigate("seasonal") }
-                )
-            }
-            if (loading || trending.isNotEmpty()) item(key = "trending") {
-                AnimeShelf(
-                    title = "Trending now",
-                    media = trending, loading = loading, onOpen = openMedia, onEdit = editMedia,
-                    onAll = { navController.navigate("trending") }
-                )
-            }
-            if (loading || upcoming.isNotEmpty()) item(key = "next") {
-                AnimeShelf(
-                    title = "Next season", subtitle = seasonLabel(getNextSeason()),
-                    media = upcoming, loading = loading, onOpen = openMedia, onEdit = editMedia,
-                    onAll = { navController.navigate("nextSeasonal") }
-                )
-            }
+            BackToTop(list, after = itemsBefore, bottom = bottomBarHeight)
         }
     }
 }
@@ -210,6 +282,10 @@ private fun HomeHeader(
                         )
                     }
                     IconButton(
+                        onClick = { navigate("activities") },
+                        modifier = Modifier.background(wash.copy(alpha = 0.66f), CircleShape)
+                    ) { Icon(Icons.Outlined.DynamicFeed, "Activity", tint = ink) }
+                    IconButton(
                         onClick = { navigate("notifications") },
                         modifier = Modifier.background(wash.copy(alpha = 0.66f), CircleShape)
                     ) { Icon(Icons.Outlined.Notifications, "Notifications", tint = ink) }
@@ -252,16 +328,18 @@ private fun HomeHeader(
 
 @Composable
 private fun AiringSection(
+    modifier: Modifier,
     schedule: List<AiringSchedule>,
     listEmpty: Boolean,
+    onCalendar: () -> Unit,
     onSettings: () -> Unit,
     onOpen: (Int) -> Unit,
     onEdit: (Int) -> Unit
 ) {
     val pager = rememberPagerState { schedule.size }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = CatalogGutter),
+            Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -277,6 +355,9 @@ private fun AiringSection(
                     "$position / ${schedule.size}", color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.labelMedium
                 )
+            }
+            IconButton(onClick = onCalendar) {
+                Icon(Icons.Outlined.CalendarMonth, "Airing calendar", tint = MaterialTheme.colorScheme.primary)
             }
         }
         when {
@@ -311,7 +392,16 @@ private fun AiringSection(
 }
 
 @Composable
+private fun SeeAll(onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text("See all")
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(19.dp))
+    }
+}
+
+@Composable
 private fun AnimeShelf(
+    modifier: Modifier,
     title: String,
     media: List<Media>,
     loading: Boolean,
@@ -320,7 +410,7 @@ private fun AnimeShelf(
     onOpen: (Int) -> Unit,
     onEdit: (Int) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(
             Modifier.fillMaxWidth().padding(start = CatalogGutter, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -332,10 +422,7 @@ private fun AnimeShelf(
                         style = MaterialTheme.typography.bodySmall)
                 }
             }
-            TextButton(onClick = onAll) {
-                Text("See all")
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(19.dp))
-            }
+            SeeAll(onAll)
         }
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),

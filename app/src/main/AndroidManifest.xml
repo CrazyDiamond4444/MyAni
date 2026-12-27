@@ -124,6 +124,16 @@
                     android:pathPrefix="/thread/"
                     android:scheme="https" />
 
+                <data
+                    android:host="anilist.co"
+                    android:pathPrefix="/forum/thread/"
+                    android:scheme="https" />
+
+                <data
+                    android:host="anilist.co"
+                    android:pathPrefix="/activity/"
+                    android:scheme="https" />
+
             </intent-filter>
 
         </activity>
