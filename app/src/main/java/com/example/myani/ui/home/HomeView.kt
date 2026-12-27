@@ -23,7 +23,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.DynamicFeed
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.*
@@ -281,10 +280,6 @@ private fun HomeHeader(
                             stats.joinToString("  ·  "), style = MaterialTheme.typography.labelMedium, color = ink
                         )
                     }
-                    IconButton(
-                        onClick = { navigate("activities") },
-                        modifier = Modifier.background(wash.copy(alpha = 0.66f), CircleShape)
-                    ) { Icon(Icons.Outlined.DynamicFeed, "Activity", tint = ink) }
                     IconButton(
                         onClick = { navigate("notifications") },
                         modifier = Modifier.background(wash.copy(alpha = 0.66f), CircleShape)

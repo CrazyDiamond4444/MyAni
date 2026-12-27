@@ -186,6 +186,7 @@ class HomeActivityTest {
         compose.onNodeWithContentDescription("Back to top").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Notifications").assertIsDisplayed()
+        compose.onAllNodesWithContentDescription("Activity").assertCountEquals(0)
         compose.onAllNodesWithContentDescription("Back to top").assertCountEquals(0)
     }
 
